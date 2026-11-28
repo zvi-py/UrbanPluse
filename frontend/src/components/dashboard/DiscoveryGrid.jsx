@@ -60,9 +60,9 @@ export default function DiscoveryGrid({
       actionText: 'Launch Form',
       onClick: onOpenHostModal,
       isPrimary: true,
-      color: 'var(--agent-gemini)',
-      bg: 'var(--agent-gemini-bg)',
-      border: 'var(--agent-gemini-border)',
+      color: 'var(--accent)',
+      bg: 'var(--accent-light)',
+      border: 'var(--border-accent)',
     },
     {
       id: 'activities',

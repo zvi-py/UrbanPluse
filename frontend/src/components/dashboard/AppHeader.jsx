@@ -9,7 +9,7 @@ export default function AppHeader({
   loading,
   theme,
   onToggleTheme,
-  onOpenGeminiModal,
+  onOpenChat,
 }) {
   const isLight = theme === 'light'
 
@@ -103,36 +103,14 @@ export default function AppHeader({
           <span>Belagavi, KA</span>
         </div>
 
-        {/* All Four Agents Standing Next To Each Other */}
+        {/* All Four Agents Standing Next To Each Other - Click to Chat */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <AgentLineup size={24} gap={3} />
+          <AgentLineup size={24} gap={3} onSelectAgent={onOpenChat} />
         </div>
       </div>
 
-      {/* Right Controls: Gemini AI, Sync Status, Theme Toggle, Refresh */}
+      {/* Right Controls: Sync Status, Theme Toggle, Refresh */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        {/* Gemini AI Urban Assistant Trigger Pill */}
-        <button
-          onClick={onOpenGeminiModal}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 14px',
-            borderRadius: 'var(--radius-pill)',
-            backgroundColor: 'var(--agent-gemini-bg)',
-            border: '1px solid var(--agent-gemini-border)',
-            color: 'var(--agent-gemini)',
-            fontSize: '12px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <Bot size={13} />
-          <span>Gemini AI</span>
-        </button>
-
         {/* Sync Status Badge in Sage Style */}
         <div
           style={{

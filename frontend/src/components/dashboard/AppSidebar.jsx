@@ -16,7 +16,7 @@ export default function AppSidebar({
   activeTab,
   onSelectTab,
   onOpenHostModal,
-  onOpenGeminiModal,
+  onOpenChat,
   theme = 'light',
 }) {
   const isLight = theme === 'light'
@@ -106,36 +106,10 @@ export default function AppSidebar({
             </div>
           </div>
 
-          {/* All 4 Agents standing next to each other */}
+          {/* All 4 Agents standing next to each other - Click to Chat */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <AgentLineup size={26} gap={4} onSelectAgent={onSelectTab} />
+            <AgentLineup size={26} gap={4} onSelectAgent={onOpenChat} />
           </div>
-        </div>
-
-        {/* Gemini AI Quick Access Pill */}
-        <div style={{ padding: '14px 14px 6px' }}>
-          <button
-            onClick={onOpenGeminiModal}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              padding: '9px 14px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--agent-gemini-bg)',
-              border: '1px solid var(--agent-gemini-border)',
-              color: 'var(--agent-gemini)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Bot size={14} />
-            <span>Ask Gemini AI</span>
-          </button>
         </div>
 
         {/* Primary Navigation */}
@@ -222,7 +196,7 @@ export default function AppSidebar({
           </span>
         </div>
         <div style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '4px', fontFamily: 'monospace' }}>
-          Gemini Orchestrator v2.4
+          Autonomous Multi-Agent v2.4
         </div>
       </div>
     </aside>

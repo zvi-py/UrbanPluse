@@ -31,6 +31,7 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
 
 class GeminiChatRequest(BaseModel):
     message: str = Field(..., min_length=1, description="User query about Belagavi urban conditions")
+    agent: Optional[str] = Field("all", description="Specific agent mascot: 'traffic', 'events', 'student', 'environment', or 'all'")
     api_key: Optional[str] = Field(None, description="Optional user-provided Gemini API key")
 
 
@@ -136,11 +137,11 @@ def _call_google_gemini_api(prompt: str, snapshot: Dict[str, Any], api_key: str)
     return None
 
 
-def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any]) -> str:
+def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str = "all") -> str:
     """Generates deterministic, highly authentic synthesis when no API key is available."""
     p_lower = prompt.lower()
 
-    if any(k in p_lower for k in ["traffic", "congestion", "road", "route", "bypass", "delay"]):
+    if agent == "traffic" or any(k in p_lower for k in ["traffic", "congestion", "road", "route", "bypass", "delay"]):
         return (
             "### 🚦 Belagavi Traffic & Transit Advisory\n\n"
             "Based on live telemetry across Belagavi's 12 arterial corridors:\n\n"
@@ -149,7 +150,7 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any]) -> str:
             "* **College Road (BIMS):** Minor roadwork maintenance in progress with single-lane constriction. Allow an extra 6-8 minutes if traveling toward Rani Channamma Circle (RCC)."
         )
 
-    if any(k in p_lower for k in ["event", "fest", "gathering", "weekend", "hackathon", "food"]):
+    if agent == "events" or any(k in p_lower for k in ["event", "fest", "gathering", "weekend", "hackathon", "food"]):
         return (
             "### 🏛️ Belagavi Gatherings & Campus Activities\n\n"
             "Top active campus and cultural activities happening across Belagavi:\n\n"
@@ -159,7 +160,7 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any]) -> str:
             "* **Belagavi Classical Music Evening:** Gandharva Mahavidyalaya performance at Town Hall Auditorium."
         )
 
-    if any(k in p_lower for k in ["student", "college", "kle", "git", "vtu", "peer", "project"]):
+    if agent == "student" or any(k in p_lower for k in ["student", "college", "kle", "git", "vtu", "peer", "project"]):
         return (
             "### 🎓 Belagavi Collegiate Peer Intelligence\n\n"
             "Connecting students across VTU Jnana Sangama, KLE Tech, KLS GIT, and BIMS:\n\n"
@@ -168,7 +169,7 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any]) -> str:
             "* **Peer Collaboration:** 6 verified student leads available for Python, ROS2, and Full-Stack urban analytics collaboration."
         )
 
-    if any(k in p_lower for k in ["air", "pollution", "noise", "environment", "ward", "quiet"]):
+    if agent == "environment" or any(k in p_lower for k in ["air", "pollution", "noise", "environment", "ward", "quiet"]):
         return (
             "### 🌿 Environmental Vitals (58 BCC Wards)\n\n"
             "* **Air Quality Overview:** City-wide average AQI is currently **48 (Good)**, optimal for outdoor walking and sports.\n"
@@ -204,18 +205,18 @@ def gemini_chat(req: GeminiChatRequest, x_gemini_key: Optional[str] = Header(Non
             model = GEMINI_MODEL
 
     if not ai_response:
-        ai_response = _grounded_local_synthesis(req.message, snapshot)
+        ai_response = _grounded_local_synthesis(req.message, snapshot, agent=req.agent or "all")
 
-    # Determine cited agents based on content
+    # Determine cited agents based on content and requesting agent
     citations = []
     resp_lower = ai_response.lower()
-    if "traffic" in resp_lower or "road" in resp_lower or "corridor" in resp_lower:
+    if req.agent == "traffic" or "traffic" in resp_lower or "road" in resp_lower or "corridor" in resp_lower:
         citations.append("Traffic Intelligence")
-    if "event" in resp_lower or "fest" in resp_lower or "gathering" in resp_lower:
+    if req.agent == "events" or "event" in resp_lower or "fest" in resp_lower or "gathering" in resp_lower:
         citations.append("Event Intelligence")
-    if "student" in resp_lower or "college" in resp_lower or "peer" in resp_lower:
+    if req.agent == "student" or "student" in resp_lower or "college" in resp_lower or "peer" in resp_lower:
         citations.append("Student Connectivity")
-    if "air" in resp_lower or "aqi" in resp_lower or "noise" in resp_lower or "ward" in resp_lower:
+    if req.agent == "environment" or "air" in resp_lower or "aqi" in resp_lower or "noise" in resp_lower or "ward" in resp_lower:
         citations.append("Environmental Vitals")
 
     if not citations:

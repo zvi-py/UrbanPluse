@@ -41,3 +41,20 @@ def test_gemini_chat_events_query():
     data = res.json()
     assert "Event Intelligence" in data["citations"]
     assert "KLE" in data["response"] or "Festival" in data["response"] or "Hackathon" in data["response"]
+
+
+def test_gemini_chat_student_query():
+    res = client.post("/gemini/chat", json={"message": "Find study partners for machine learning", "agent": "student"})
+    assert res.status_code == 200
+    data = res.json()
+    assert "Student Connectivity" in data["citations"]
+    assert "KLE Tech" in data["response"] or "GIT" in data["response"] or "Peer" in data["response"]
+
+
+def test_gemini_chat_environment_query():
+    res = client.post("/gemini/chat", json={"message": "What is the air quality and quietest study ward?", "agent": "environment"})
+    assert res.status_code == 200
+    data = res.json()
+    assert "Environmental Vitals" in data["citations"]
+    assert "AQI" in data["response"] or "Ward" in data["response"] or "Camp Area" in data["response"]
+

@@ -133,7 +133,6 @@ export default function CityMap({
   trafficData = null,
   theme = 'dark',
   embedded = false,
-  onOpenGeminiModal = null,
   onOpenHostModal = null,
 }) {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'events' | 'traffic' | 'high'
@@ -244,51 +243,28 @@ export default function CityMap({
 
         {/* Action Controls & Layer Filter */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
-          {(onOpenGeminiModal || onOpenHostModal) && (
+          {onOpenHostModal && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              {onOpenGeminiModal && (
-                <button
-                  onClick={onOpenGeminiModal}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    padding: '8px 16px',
-                    borderRadius: 'var(--radius-pill)',
-                    backgroundColor: 'var(--agent-gemini-bg)',
-                    border: '1px solid var(--agent-gemini-border)',
-                    color: 'var(--agent-gemini)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <span>Gemini AI Briefing</span>
-                </button>
-              )}
-              {onOpenHostModal && (
-                <button
-                  onClick={onOpenHostModal}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 16px',
-                    borderRadius: 'var(--radius-pill)',
-                    backgroundColor: 'var(--accent)',
-                    border: 'none',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(147, 4, 0, 0.22)',
-                    transition: 'opacity 0.15s ease',
-                  }}
-                >
-                  <span>+ Host Gathering</span>
-                </button>
-              )}
+              <button
+                onClick={onOpenHostModal}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-pill)',
+                  backgroundColor: 'var(--accent)',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(147, 4, 0, 0.22)',
+                  transition: 'opacity 0.15s ease',
+                }}
+              >
+                <span>+ Host Gathering</span>
+              </button>
             </div>
           )}
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Bot, Calendar, Plus, ChevronRight, Navigation, Activity } from 'lucide-react'
 
-export default function AiInsightsPanel({ alerts = [], events = [], onOpenHostModal, onOpenGeminiModal }) {
+export default function AiInsightsPanel({ alerts = [], events = [], onOpenHostModal, onOpenChat }) {
   const [activeCategory, setActiveCategory] = useState('all')
 
   const validEvents = Array.isArray(events) ? events : events?.events || []
@@ -24,13 +24,13 @@ export default function AiInsightsPanel({ alerts = [], events = [], onOpenHostMo
         overflowY: 'auto',
       }}
     >
-      {/* Header: Gemini AI Urban Synthesis */}
+      {/* Header: Multi-Agent Urban Synthesis */}
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Bot size={15} color="var(--agent-gemini)" />
+            <Bot size={15} color="var(--accent)" />
             <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-              Gemini Urban Synthesis
+              Multi-Agent Urban Synthesis
             </span>
           </div>
           <span style={{ fontSize: '10px', color: 'var(--text-dim)', fontFamily: 'monospace' }}>
@@ -62,10 +62,10 @@ export default function AiInsightsPanel({ alerts = [], events = [], onOpenHostMo
           </p>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
             <span
-              onClick={onOpenGeminiModal}
+              onClick={() => onOpenChat && onOpenChat('events')}
               style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
             >
-              <span>Ask Gemini AI</span>
+              <span>Ask Gathering Scout</span>
               <ChevronRight size={12} />
             </span>
           </div>
@@ -94,10 +94,10 @@ export default function AiInsightsPanel({ alerts = [], events = [], onOpenHostMo
           </p>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
             <span
-              onClick={onOpenGeminiModal}
+              onClick={() => onOpenChat && onOpenChat('traffic')}
               style={{ fontSize: '11px', color: 'var(--agent-traffic)', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
             >
-              <span>Reroute Advice</span>
+              <span>Ask Transit Rover</span>
               <ChevronRight size={12} />
             </span>
           </div>

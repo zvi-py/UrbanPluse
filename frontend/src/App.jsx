@@ -10,7 +10,8 @@ import StudentPanel from './components/StudentPanel.jsx'
 import EnvironmentPanel from './components/EnvironmentPanel.jsx'
 import CityMap from './components/CityMap.jsx'
 import HostEventModal from './components/HostEventModal.jsx'
-import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
+import AgentChatbotModal from './components/AgentChatbotModal.jsx'
+import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
@@ -23,7 +24,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
   const [searchQuery, setSearchQuery] = useState('')
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
-  const [isGeminiModalOpen, setIsGeminiModalOpen] = useState(false)
+  const [activeChatAgent, setActiveChatAgent] = useState(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search)
+        const agentParam = params.get('agent')
+        if (agentParam && ['traffic', 'events', 'student', 'environment'].includes(agentParam)) {
+          return agentParam
+        }
+      }
+    } catch {}
+    return null
+  }) // null | 'traffic' | 'events' | 'student' | 'environment'
 
   const [theme, setTheme] = useState(() => {
     try {
@@ -157,13 +169,13 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenHostModal={() => setIsHostModalOpen(true)}
-        onOpenGeminiModal={() => setIsGeminiModalOpen(true)}
+        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
         theme={theme}
       />
 
       {/* Main Column (Header + Dynamic Stage) */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
-        {/* 2. Top Header matching Video Frame 5 & 6 */}
+        {/* 2. Top Header */}
         <AppHeader
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -171,7 +183,7 @@ export default function App() {
           loading={loading}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenGeminiModal={() => setIsGeminiModalOpen(true)}
+          onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           alertCount={alerts.length || 3}
         />
 
@@ -187,7 +199,7 @@ export default function App() {
               studentData={studentData}
               alerts={alerts}
               onOpenHostModal={() => setIsHostModalOpen(true)}
-              onOpenGeminiModal={() => setIsGeminiModalOpen(true)}
+              onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
               onSelectTab={setActiveTab}
               theme={theme}
               agentSources={agentSources}
@@ -265,7 +277,7 @@ export default function App() {
               <AgentNetworkVisualizer
                 agentSources={agentSources}
                 onSelectAgent={setActiveTab}
-                onOpenGeminiModal={() => setIsGeminiModalOpen(true)}
+                onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
               />
             </div>
           )}
@@ -301,7 +313,7 @@ export default function App() {
                   events={resolvedEvents}
                   trafficData={resolvedTrafficData}
                   theme={theme}
-                  onOpenGeminiModal={() => setIsGeminiModalOpen(true)}
+                  onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
                   onOpenHostModal={() => setIsHostModalOpen(true)}
                 />
               </div>
@@ -317,10 +329,17 @@ export default function App() {
         onEventCreated={fetchData}
       />
 
-      {/* Gemini AI Urban Assistant Modal */}
-      <GeminiAssistantModal
-        isOpen={isGeminiModalOpen}
-        onClose={() => setIsGeminiModalOpen(false)}
+      {/* Live Draggable 3D Mascot Companions Across the Dashboard */}
+      <DraggableAgentCompanions
+        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+      />
+
+      {/* Domain-Specialized Agent Chatbot Modal */}
+      <AgentChatbotModal
+        agent={activeChatAgent}
+        isOpen={!!activeChatAgent}
+        onClose={() => setActiveChatAgent(null)}
+        onSelectAgent={setActiveChatAgent}
       />
     </div>
   )

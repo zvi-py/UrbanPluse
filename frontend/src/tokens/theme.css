@@ -4,84 +4,6 @@
 */
 
 :root,
-[data-theme="dark"] {
-  /* Color Palette - Midnight Wine Editorial (Dark) */
-  --bg-base: #141111;
-  --bg-surface: #1C1717;
-  --bg-surface-raised: #251F1F;
-  --bg-glass: rgba(255, 247, 230, 0.04);
-  --bg-glass-hover: rgba(255, 247, 230, 0.08);
-  --bg-glass-active: rgba(255, 247, 230, 0.12);
-
-  /* Hairline Borders */
-  --border-hairline: #2E2525;
-  --border-glass: rgba(255, 247, 230, 0.09);
-  --border-glass-bright: rgba(255, 247, 230, 0.18);
-  --border-accent: rgba(147, 4, 0, 0.35);
-
-  /* Typography Colors */
-  --text-primary: #FFF7E6; /* MILK */
-  --text-secondary: #C4B9B4;
-  --text-dim: #857874;
-
-  /* Accent - WINE */
-  --accent: #E0534F;
-  --accent-hover: #F26E6A;
-  --accent-light: #2A1717;
-  --accent-dim: rgba(224, 83, 79, 0.16);
-  --accent-glow: rgba(224, 83, 79, 0.25);
-
-  /* Four Agent Color Signatures - EXACT PALETTE */
-  /* 1. Traffic: WINE */
-  --agent-traffic: #E0534F;
-  --agent-traffic-bg: rgba(147, 4, 0, 0.22);
-  --agent-traffic-border: rgba(224, 83, 79, 0.4);
-
-  /* 2. Events: STRAWBERRY */
-  --agent-events: #F9D1D9;
-  --agent-events-bg: rgba(249, 209, 217, 0.15);
-  --agent-events-border: rgba(249, 209, 217, 0.4);
-
-  /* 3. Student: HEAVENLY */
-  --agent-student: #95BAEB;
-  --agent-student-bg: rgba(149, 186, 235, 0.15);
-  --agent-student-border: rgba(149, 186, 235, 0.4);
-
-  /* 4. Environment: MATCHA */
-  --agent-env: #9EB06D;
-  --agent-env-bg: rgba(131, 143, 88, 0.2);
-  --agent-env-border: rgba(131, 143, 88, 0.45);
-
-  /* Central Gemini Synthesis */
-  --agent-gemini: #E0534F;
-  --agent-gemini-bg: rgba(147, 4, 0, 0.2);
-  --agent-gemini-border: rgba(224, 83, 79, 0.4);
-
-  /* Status Colors */
-  --status-ok: #9EB06D;
-  --status-ok-bg: rgba(131, 143, 88, 0.18);
-  --status-warning: #F9D1D9;
-  --status-warning-bg: rgba(249, 209, 217, 0.15);
-  --status-critical: #E0534F;
-  --status-critical-bg: rgba(147, 4, 0, 0.22);
-  --status-info: #95BAEB;
-  --status-info-bg: rgba(149, 186, 235, 0.15);
-
-  /* Shadows & Highlights */
-  --shadow-glass: 0 20px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 247, 230, 0.08);
-  --shadow-glow: 0 0 32px -4px var(--accent-glow);
-
-  /* Thematic Accents */
-  --grain-opacity: 0.035;
-  --glow-color: rgba(147, 4, 0, 0.14);
-  --chapter-stroke: rgba(255, 247, 230, 0.14);
-  --btn-primary-bg: #930400;
-  --btn-primary-text: #FFF7E6;
-  --btn-primary-hover: #AA0E0A;
-  --topbar-bg: rgba(20, 17, 17, 0.92);
-  --map-bg: #141111;
-}
-
 [data-theme="light"] {
   /* Color Palette - Crisp White with WINE, MILK, HEAVENLY, STRAWBERRY & MATCHA */
   --bg-base: #FFFFFF;
@@ -158,8 +80,86 @@
   --btn-primary-bg: #930400;
   --btn-primary-text: #FFFFFF;
   --btn-primary-hover: #780300;
-  --topbar-bg: rgba(255, 255, 255, 0.96);
+  --topbar-bg: rgba(255, 255, 255, 0.95);
   --map-bg: #FFFFFF;
+}
+
+[data-theme="dark"] {
+  /* Color Palette - Midnight Wine Editorial (Dark) */
+  --bg-base: #141111;
+  --bg-surface: #1C1717;
+  --bg-surface-raised: #251F1F;
+  --bg-glass: rgba(255, 247, 230, 0.04);
+  --bg-glass-hover: rgba(255, 247, 230, 0.08);
+  --bg-glass-active: rgba(255, 247, 230, 0.12);
+
+  /* Hairline Borders */
+  --border-hairline: #2E2525;
+  --border-glass: rgba(255, 247, 230, 0.09);
+  --border-glass-bright: rgba(255, 247, 230, 0.18);
+  --border-accent: rgba(147, 4, 0, 0.35);
+
+  /* Typography Colors */
+  --text-primary: #FFF7E6; /* MILK */
+  --text-secondary: #C4B9B4;
+  --text-dim: #857874;
+
+  /* Accent - WINE */
+  --accent: #E0534F;
+  --accent-hover: #F26E6A;
+  --accent-light: #2A1717;
+  --accent-dim: rgba(224, 83, 79, 0.16);
+  --accent-glow: rgba(224, 83, 79, 0.25);
+
+  /* Four Agent Color Signatures - EXACT PALETTE */
+  /* 1. Traffic: WINE */
+  --agent-traffic: #E0534F;
+  --agent-traffic-bg: rgba(147, 4, 0, 0.22);
+  --agent-traffic-border: rgba(224, 83, 79, 0.4);
+
+  /* 2. Events: STRAWBERRY */
+  --agent-events: #F9D1D9;
+  --agent-events-bg: rgba(249, 209, 217, 0.15);
+  --agent-events-border: rgba(249, 209, 217, 0.4);
+
+  /* 3. Student: HEAVENLY */
+  --agent-student: #95BAEB;
+  --agent-student-bg: rgba(149, 186, 235, 0.15);
+  --agent-student-border: rgba(149, 186, 235, 0.4);
+
+  /* 4. Environment: MATCHA */
+  --agent-env: #9EB06D;
+  --agent-env-bg: rgba(131, 143, 88, 0.2);
+  --agent-env-border: rgba(131, 143, 88, 0.45);
+
+  /* Central Gemini Synthesis */
+  --agent-gemini: #E0534F;
+  --agent-gemini-bg: rgba(147, 4, 0, 0.2);
+  --agent-gemini-border: rgba(224, 83, 79, 0.4);
+
+  /* Status Colors */
+  --status-ok: #9EB06D;
+  --status-ok-bg: rgba(131, 143, 88, 0.18);
+  --status-warning: #F9D1D9;
+  --status-warning-bg: rgba(249, 209, 217, 0.15);
+  --status-critical: #E0534F;
+  --status-critical-bg: rgba(147, 4, 0, 0.22);
+  --status-info: #95BAEB;
+  --status-info-bg: rgba(149, 186, 235, 0.15);
+
+  /* Shadows & Highlights */
+  --shadow-glass: 0 20px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 247, 230, 0.08);
+  --shadow-glow: 0 0 32px -4px var(--accent-glow);
+
+  /* Thematic Accents */
+  --grain-opacity: 0.035;
+  --glow-color: rgba(147, 4, 0, 0.14);
+  --chapter-stroke: rgba(255, 247, 230, 0.14);
+  --btn-primary-bg: #930400;
+  --btn-primary-text: #FFF7E6;
+  --btn-primary-hover: #AA0E0A;
+  --topbar-bg: rgba(20, 17, 17, 0.92);
+  --map-bg: #141111;
 }
 
 :root {

@@ -15,7 +15,7 @@ export default function DashboardMain({
   studentData,
   alerts = [],
   onOpenHostModal,
-  onOpenGeminiModal,
+  onOpenChat,
   onSelectTab,
   theme = 'light',
   agentSources,
@@ -82,7 +82,7 @@ export default function DashboardMain({
           trafficData={trafficData}
           theme={theme}
           embedded={true}
-          onOpenGeminiModal={onOpenGeminiModal}
+          onOpenChat={onOpenChat}
           onOpenHostModal={onOpenHostModal}
         />
       </div>
@@ -103,14 +103,14 @@ export default function DashboardMain({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-          {/* All 4 Agents standing next to each other */}
-          <AgentLineup size={38} gap={6} onSelectAgent={onSelectTab} />
+          {/* All 4 Agents standing next to each other - click to chat */}
+          <AgentLineup size={38} gap={6} onSelectAgent={(id) => onOpenChat && onOpenChat(id)} />
           <div>
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-              Four Autonomous Intelligent Agents
+              Four Autonomous Intelligent Companions
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              Traffic (WINE) · Events (STRAWBERRY) · Student (HEAVENLY) · Environment (MATCHA)
+              Traffic (WINE) · Events (STRAWBERRY) · Student (HEAVENLY) · Environment (MATCHA) · Click any agent to chat
             </div>
           </div>
         </div>
@@ -143,7 +143,8 @@ export default function DashboardMain({
       >
         {/* Agent 1: Traffic - WINE (#930400) */}
         <div
-          onClick={() => onSelectTab && onSelectTab('traffic')}
+          onClick={() => onOpenChat ? onOpenChat('traffic') : onSelectTab && onSelectTab('traffic')}
+          title="Click to open Traffic Rover Chatbot"
           style={{
             backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--agent-traffic-border)',
@@ -167,17 +168,18 @@ export default function DashboardMain({
               </span>
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Traffic Intelligence
+              Traffic Rover
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              12 Corridors Monitored
+              12 Corridors · Click to Chat
             </div>
           </div>
         </div>
 
         {/* Agent 2: Events - STRAWBERRY (#F9D1D9) */}
         <div
-          onClick={() => onSelectTab && onSelectTab('events')}
+          onClick={() => onOpenChat ? onOpenChat('events') : onSelectTab && onSelectTab('events')}
+          title="Click to open Gathering Scout Chatbot"
           style={{
             backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--agent-events-border)',
@@ -201,17 +203,18 @@ export default function DashboardMain({
               </span>
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Event Intelligence
+              Gathering Scout
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              26+ Gatherings Curated
+              26+ Gatherings · Click to Chat
             </div>
           </div>
         </div>
 
         {/* Agent 3: Student - HEAVENLY (#95BAEB) */}
         <div
-          onClick={() => onSelectTab && onSelectTab('student')}
+          onClick={() => onOpenChat ? onOpenChat('student') : onSelectTab && onSelectTab('student')}
+          title="Click to open Scholar Matcher Chatbot"
           style={{
             backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--agent-student-border)',
@@ -235,17 +238,18 @@ export default function DashboardMain({
               </span>
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Student Connectivity
+              Scholar Matcher
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              118 Scholars Connected
+              118 Scholars · Click to Chat
             </div>
           </div>
         </div>
 
         {/* Agent 4: Environment - MATCHA (#838F58) */}
         <div
-          onClick={() => onSelectTab && onSelectTab('environment')}
+          onClick={() => onOpenChat ? onOpenChat('environment') : onSelectTab && onSelectTab('environment')}
+          title="Click to open Eco Guardian Chatbot"
           style={{
             backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--agent-env-border)',
@@ -269,10 +273,10 @@ export default function DashboardMain({
               </span>
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Environmental Vitals
+              Eco Guardian
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              58 BCC Wards Monitored
+              58 BCC Wards · Click to Chat
             </div>
           </div>
         </div>
@@ -437,7 +441,7 @@ export default function DashboardMain({
         <AgentNetworkVisualizer
           onSelectAgent={onSelectTab}
           agentSources={agentSources}
-          onOpenGeminiModal={onOpenGeminiModal}
+          onOpenChat={onOpenChat}
         />
       </div>
 

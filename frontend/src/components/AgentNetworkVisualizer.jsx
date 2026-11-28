@@ -2,7 +2,7 @@ import React from 'react'
 import { Navigation, Calendar, Users, Activity, Bot, ArrowRight, ShieldCheck, Zap } from 'lucide-react'
 import AgentMascot from './AgentMascot.jsx'
 
-export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {}, onOpenGeminiModal }) {
+export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {}, onOpenChat }) {
   const agents = [
     {
       id: 'traffic',
@@ -124,11 +124,11 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
         </p>
       </div>
 
-      {/* Central Gemini AI Urban Intelligence Hub Banner */}
+      {/* Autonomous Multi-Agent Intelligence Hub Banner */}
       <div
         style={{
-          background: 'var(--agent-gemini-bg)',
-          border: '1px solid var(--agent-gemini-border)',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-hairline)',
           borderRadius: 'var(--radius-lg)',
           padding: '24px 28px',
           marginBottom: '28px',
@@ -140,21 +140,21 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
           boxShadow: 'var(--shadow-glass)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 500px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 480px' }}>
           <div
             style={{
               width: '46px',
               height: '46px',
               borderRadius: '12px',
-              backgroundColor: 'var(--agent-gemini)',
-              color: '#FFFFFF',
+              backgroundColor: 'var(--accent-light)',
+              color: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
             }}
           >
-            <Zap size={22} />
+            <Bot size={22} />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -164,15 +164,15 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
                   fontWeight: 700,
                   textTransform: 'uppercase',
                   letterSpacing: '0.08em',
-                  color: 'var(--agent-gemini)',
+                  color: 'var(--accent)',
                 }}
               >
-                CENTRAL SYNTHESIS ENGINE
+                INTERACTIVE AGENT COMPANIONS
               </span>
               <span
                 style={{
                   fontSize: '10px',
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--bg-surface-raised)',
                   color: 'var(--text-secondary)',
                   padding: '2px 8px',
                   borderRadius: 'var(--radius-pill)',
@@ -180,7 +180,7 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
                   fontWeight: 600,
                 }}
               >
-                Google Gemini 1.5 Flash
+                4 Autonomous Domains
               </span>
             </div>
             <h3
@@ -192,35 +192,100 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
                 margin: '0 0 4px 0',
               }}
             >
-              Gemini Urban Intelligence Assistant
+              Belagavi Autonomous Multi-Agent Intelligence
             </h3>
             <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-              Synthesizes queries across all four agents to provide instant detour recommendations, campus event planning, and quiet study ward identification.
+              Click any agent mascot to chat directly with its domain model, or drag mascots anywhere across your screen for live assistance.
             </p>
           </div>
         </div>
 
-        <button
-          onClick={onOpenGeminiModal}
-          style={{
-            padding: '10px 20px',
-            borderRadius: 'var(--radius-pill)',
-            backgroundColor: 'var(--agent-gemini)',
-            color: '#FFFFFF',
-            border: 'none',
-            fontSize: '12.5px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 4px 12px rgba(147, 4, 0, 0.22)',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <Bot size={14} />
-          <span>Ask Gemini AI</span>
-        </button>
+        {/* 4 Agent Chat Launch Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => onOpenChat && onOpenChat('traffic')}
+            style={{
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--agent-traffic-bg)',
+              color: 'var(--agent-traffic)',
+              border: '1px solid var(--agent-traffic-border)',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--agent-traffic)' }} />
+            <span>Chat Traffic</span>
+          </button>
+
+          <button
+            onClick={() => onOpenChat && onOpenChat('events')}
+            style={{
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--agent-events-bg)',
+              color: 'var(--agent-events)',
+              border: '1px solid var(--agent-events-border)',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--agent-events)' }} />
+            <span>Chat Events</span>
+          </button>
+
+          <button
+            onClick={() => onOpenChat && onOpenChat('student')}
+            style={{
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--agent-student-bg)',
+              color: 'var(--agent-student)',
+              border: '1px solid var(--agent-student-border)',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--agent-student)' }} />
+            <span>Chat Scholar</span>
+          </button>
+
+          <button
+            onClick={() => onOpenChat && onOpenChat('environment')}
+            style={{
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--agent-env-bg)',
+              color: 'var(--agent-env)',
+              border: '1px solid var(--agent-env-border)',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--agent-env)' }} />
+            <span>Chat Eco</span>
+          </button>
+        </div>
       </div>
 
       {/* 4 Agent Cards Grid with Exact Theme Color Coding */}
