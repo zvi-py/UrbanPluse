@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react'
+import 'leaflet/dist/leaflet.css'
 import AppSidebar from './components/dashboard/AppSidebar.jsx'
 import AppHeader from './components/dashboard/AppHeader.jsx'
 import DashboardMain from './components/dashboard/DashboardMain.jsx'
@@ -39,9 +40,9 @@ export default function App() {
     }
   })
 
-  const [overview, setOverview] = useState(null)
-  const [eventsData, setEventsData] = useState(null)
-  const [trafficData, setTrafficData] = useState(null)
+  const [overview, setOverview] = useState(MOCK_OVERVIEW_DATA)
+  const [eventsData, setEventsData] = useState(MOCK_OVERVIEW_DATA?.data?.events)
+  const [trafficData, setTrafficData] = useState(MOCK_OVERVIEW_DATA?.data?.traffic)
   const [agentSources, setAgentSources] = useState({
     traffic: 'csv_fallback',
     events: 'csv_fallback',

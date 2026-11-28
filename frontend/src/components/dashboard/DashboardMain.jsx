@@ -3,6 +3,7 @@ import MetricCardsBar from '../MetricCardsBar.jsx'
 import CityMap from '../CityMap.jsx'
 import AgentNetworkVisualizer from '../AgentNetworkVisualizer.jsx'
 import DiscoveryGrid from './DiscoveryGrid.jsx'
+import AgentMascot from '../AgentMascot.jsx'
 import { Navigation, Radio, CalendarPlus, ChevronRight, Cpu } from 'lucide-react'
 
 export default function DashboardMain({
@@ -85,7 +86,152 @@ export default function DashboardMain({
         />
       </div>
 
-      {/* 2. Four Color-Coded Metric Cards (WINE · STRAWBERRY · HEAVENLY · MATCHA) */}
+      {/* 2. Four Color-Coded Autonomous Agent Mascots (WINE · STRAWBERRY · HEAVENLY · MATCHA) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '16px',
+        }}
+      >
+        {/* Agent 1: Traffic - WINE (#930400) */}
+        <div
+          onClick={() => onSelectTab && onSelectTab('traffic')}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--agent-traffic-border)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '16px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-glass)',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <div style={{ flexShrink: 0, width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AgentMascot agent="traffic" size={64} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', backgroundColor: 'var(--agent-traffic-bg)', color: 'var(--agent-traffic)', fontFamily: 'monospace' }}>
+                WINE · #930400
+              </span>
+            </div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Traffic Intelligence
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              12 Corridors Monitored
+            </div>
+          </div>
+        </div>
+
+        {/* Agent 2: Events - STRAWBERRY (#F9D1D9) */}
+        <div
+          onClick={() => onSelectTab && onSelectTab('events')}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--agent-events-border)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '16px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-glass)',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <div style={{ flexShrink: 0, width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AgentMascot agent="events" size={64} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', backgroundColor: 'var(--agent-events-bg)', color: 'var(--agent-events)', fontFamily: 'monospace' }}>
+                STRAWBERRY · #F9D1D9
+              </span>
+            </div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Event Intelligence
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              26+ Gatherings Curated
+            </div>
+          </div>
+        </div>
+
+        {/* Agent 3: Student - HEAVENLY (#95BAEB) */}
+        <div
+          onClick={() => onSelectTab && onSelectTab('student')}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--agent-student-border)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '16px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-glass)',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <div style={{ flexShrink: 0, width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AgentMascot agent="student" size={64} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', backgroundColor: 'var(--agent-student-bg)', color: 'var(--agent-student)', fontFamily: 'monospace' }}>
+                HEAVENLY · #95BAEB
+              </span>
+            </div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Student Connectivity
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              118 Scholars Connected
+            </div>
+          </div>
+        </div>
+
+        {/* Agent 4: Environment - MATCHA (#838F58) */}
+        <div
+          onClick={() => onSelectTab && onSelectTab('environment')}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--agent-env-border)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '16px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-glass)',
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <div style={{ flexShrink: 0, width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AgentMascot agent="environment" size={64} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', backgroundColor: 'var(--agent-env-bg)', color: 'var(--agent-env)', fontFamily: 'monospace' }}>
+                MATCHA · #838F58
+              </span>
+            </div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Environmental Vitals
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              58 BCC Wards Monitored
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Four Color-Coded Metric Cards (WINE · STRAWBERRY · HEAVENLY · MATCHA) */}
       <MetricCardsBar
         overview={overview}
         eventsData={eventsData}

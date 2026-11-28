@@ -1,5 +1,6 @@
 import React from 'react'
 import { Navigation, Calendar, Users, Activity, Bot, ArrowRight, ShieldCheck, Zap } from 'lucide-react'
+import AgentMascot from './AgentMascot.jsx'
 
 export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {}, onOpenGeminiModal }) {
   const agents = [
@@ -304,6 +305,24 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
                       {agent.category}
                     </span>
                   </div>
+                </div>
+
+                {/* 3D Mascot Character Stage */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '12px 0 16px',
+                    backgroundColor: agent.accentBg,
+                    borderRadius: 'var(--radius-md)',
+                    marginBottom: '16px',
+                    border: `1px solid ${agent.accentBorder}`,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <AgentMascot agent={agent.id} size={110} />
                 </div>
 
                 {/* Agent Title */}
