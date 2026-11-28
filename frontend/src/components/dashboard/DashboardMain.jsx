@@ -4,6 +4,7 @@ import CityMap from '../CityMap.jsx'
 import AgentNetworkVisualizer from '../AgentNetworkVisualizer.jsx'
 import DiscoveryGrid from './DiscoveryGrid.jsx'
 import AgentMascot from '../AgentMascot.jsx'
+import AgentLineup from '../AgentLineup.jsx'
 import { Navigation, Radio, CalendarPlus, ChevronRight, Cpu } from 'lucide-react'
 
 export default function DashboardMain({
@@ -86,7 +87,53 @@ export default function DashboardMain({
         />
       </div>
 
-      {/* 2. Four Color-Coded Autonomous Agent Mascots (WINE · STRAWBERRY · HEAVENLY · MATCHA) */}
+      {/* 2. Four Autonomous Agents Lineup (All 4 Next To Each Other) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '14px',
+          padding: '12px 20px',
+          backgroundColor: 'var(--bg-surface)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--border-hairline)',
+          boxShadow: 'var(--shadow-glass)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          {/* All 4 Agents standing next to each other */}
+          <AgentLineup size={38} gap={6} onSelectAgent={onSelectTab} />
+          <div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+              Four Autonomous Intelligent Agents
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Traffic (WINE) · Events (STRAWBERRY) · Student (HEAVENLY) · Environment (MATCHA)
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span
+            style={{
+              fontSize: '10.5px',
+              fontWeight: 700,
+              padding: '4px 10px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--accent-light)',
+              color: 'var(--accent)',
+              border: '1px solid var(--border-accent)',
+              fontFamily: 'monospace',
+            }}
+          >
+            4 / 4 IN SYNC
+          </span>
+        </div>
+      </div>
+
+      {/* 3. Four Color-Coded Autonomous Agent Mascots Grid */}
       <div
         style={{
           display: 'grid',

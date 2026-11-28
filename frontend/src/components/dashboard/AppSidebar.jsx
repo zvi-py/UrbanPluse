@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Bot,
 } from 'lucide-react'
+import AgentLineup from '../AgentLineup.jsx'
 
 export default function AppSidebar({
   activeTab,
@@ -52,53 +53,62 @@ export default function AppSidebar({
         {/* Brand Header */}
         <div
           style={{
-            padding: '22px 20px 18px',
+            padding: '18px 16px 14px',
             display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
+            flexDirection: 'column',
+            gap: '10px',
             borderBottom: '1px solid var(--border-hairline)',
           }}
         >
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              backgroundColor: 'var(--accent)',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '16px',
-              fontFamily: 'var(--font-display)',
-            }}
-          >
-            U
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div
+                style={{
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-display)',
+                }}
+              >
+                URBANPULSE
+              </div>
+              <div
+                style={{
+                  fontSize: '9px',
+                  color: 'var(--text-dim)',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  fontWeight: 700,
+                }}
+              >
+                Belagavi City Mesh
+              </div>
+            </div>
+
+            {/* 4-Agent URL Icon Mascot Miniature */}
+            <div
+              title="Four Autonomous Agents (Wine, Strawberry, Heavenly, Matcha)"
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                border: '1px solid var(--border-hairline)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#FFFFFF',
+                boxShadow: 'var(--shadow-glass)',
+              }}
+            >
+              <img src="/favicon.svg" alt="UrbanPulse 4 Agents" style={{ width: '100%', height: '100%' }} />
+            </div>
           </div>
-          <div>
-            <div
-              style={{
-                fontSize: '15px',
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-                color: 'var(--text-primary)',
-                fontFamily: 'var(--font-display)',
-              }}
-            >
-              URBANPULSE
-            </div>
-            <div
-              style={{
-                fontSize: '9.5px',
-                color: 'var(--text-dim)',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                fontWeight: 700,
-              }}
-            >
-              Belagavi City Mesh
-            </div>
+
+          {/* All 4 Agents standing next to each other */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AgentLineup size={26} gap={4} onSelectAgent={onSelectTab} />
           </div>
         </div>
 

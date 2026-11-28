@@ -1,5 +1,6 @@
 import React from 'react'
 import { Search, MapPin, RefreshCw, Sun, Moon, Bot } from 'lucide-react'
+import AgentLineup from '../AgentLineup.jsx'
 
 export default function AppHeader({
   searchQuery,
@@ -100,6 +101,11 @@ export default function AppHeader({
         >
           <MapPin size={12} color="var(--accent)" />
           <span>Belagavi, KA</span>
+        </div>
+
+        {/* All Four Agents Standing Next To Each Other */}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <AgentLineup size={24} gap={3} />
         </div>
       </div>
 

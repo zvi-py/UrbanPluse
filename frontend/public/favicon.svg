@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <!-- Subtle Soft Base Container for contrast against any browser tab theme -->
+  <rect width="64" height="64" rx="14" fill="#FFFFFF" />
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" stroke="#EBE5E2" stroke-width="1" />
+
+  <!-- Shadow under the four agents -->
+  <ellipse cx="32" cy="54" rx="27" ry="3.5" fill="#181212" opacity="0.1" />
+
+  <!-- ================= AGENT 1: WINE (#930400) - Traffic Intelligence ================= -->
+  <g id="mascot-wine">
+    <!-- Antenna -->
+    <path d="M12 21 L12 16" stroke="#930400" stroke-width="2" stroke-linecap="round" />
+    <circle cx="12" cy="14" r="3.2" fill="#930400" />
+    <circle cx="11.2" cy="13.2" r="0.9" fill="#FFFFFF" opacity="0.7" />
+
+    <!-- Chubby Pill Body with 2 little feet -->
+    <path
+      d="
+        M 6 32
+        C 6 22, 9 19, 12.5 19
+        C 16 19, 19 22, 19 32
+        C 19 44, 18.5 49, 17.5 51
+        C 16.5 53, 14.5 53, 13.5 50
+        C 13 48.5, 12 48.5, 11.5 50
+        C 10.5 53, 8.5 53, 7.5 51
+        C 6.5 49, 6 44, 6 32
+        Z
+      "
+      fill="#930400"
+    />
+
+    <!-- Cream Faceplate -->
+    <path
+      d="
+        M 8.5 32
+        C 8.5 25.5, 10 24, 12.5 24
+        C 15 24, 16.5 25.5, 16.5 32
+        C 16.5 38, 15 39.5, 12.5 39.5
+        C 10 39.5, 8.5 38, 8.5 32
+        Z
+      "
+      fill="#FFF7E6"
+    />
+
+    <!-- Glossy Eyes -->
+    <ellipse cx="10.8" cy="31" rx="1.1" ry="1.7" fill="#181212" />
+    <circle cx="10.5" cy="30.3" r="0.45" fill="#FFFFFF" />
+    <ellipse cx="14.2" cy="31" rx="1.1" ry="1.7" fill="#181212" />
+    <circle cx="13.9" cy="30.3" r="0.45" fill="#FFFFFF" />
+
+    <!-- Cute little arms resting on belly -->
+    <ellipse cx="7" cy="37" rx="1.4" ry="2.2" transform="rotate(20 7 37)" fill="#780300" />
+    <ellipse cx="18" cy="37" rx="1.4" ry="2.2" transform="rotate(-20 18 37)" fill="#780300" />
+  </g>
+
+  <!-- ================= AGENT 2: STRAWBERRY (#F9D1D9) - Event Intelligence ================= -->
+  <g id="mascot-strawberry">
+    <!-- Antenna with cute rose ball -->
+    <path d="M25.5 20 L25.5 15" stroke="#9A243F" stroke-width="2" stroke-linecap="round" />
+    <circle cx="25.5" cy="13" r="3.2" fill="#F9D1D9" stroke="#9A243F" stroke-width="1.2" />
+    <circle cx="24.7" cy="12.2" r="0.9" fill="#FFFFFF" opacity="0.9" />
+
+    <!-- Chubby Body -->
+    <path
+      d="
+        M 19.5 31
+        C 19.5 21, 22.5 18, 25.5 18
+        C 28.5 18, 31.5 21, 31.5 31
+        C 31.5 43, 31 48, 30 50.5
+        C 29 52.5, 27 52.5, 26.2 49.5
+        C 25.8 48, 25.2 48, 24.8 49.5
+        C 24 52.5, 22 52.5, 21 50.5
+        C 20 48, 19.5 43, 19.5 31
+        Z
+      "
+      fill="#F9D1D9"
+      stroke="#9A243F"
+      stroke-width="1.2"
+    />
+
+    <!-- Faceplate -->
+    <path
+      d="
+        M 22 31
+        C 22 24.5, 23.5 23, 25.5 23
+        C 27.5 23, 29 24.5, 29 31
+        C 29 37, 27.5 38.5, 25.5 38.5
+        C 23.5 38.5, 22 37, 22 31
+        Z
+      "
+      fill="#FFFDF9"
+    />
+
+    <!-- Happy Waving Smile Eyes (^_^) -->
+    <path d="M 23.2 30 C 23.6 28.5, 24.6 28.5, 25 30" stroke="#9A243F" stroke-width="0.9" stroke-linecap="round" fill="none" />
+    <path d="M 26.5 30 C 26.9 28.5, 27.9 28.5, 28.3 30" stroke="#9A243F" stroke-width="0.9" stroke-linecap="round" fill="none" />
+    <!-- Pink cheeks -->
+    <ellipse cx="22.8" cy="33" rx="0.9" ry="0.6" fill="#F497A9" />
+    <ellipse cx="28.5" cy="33" rx="0.9" ry="0.6" fill="#F497A9" />
+
+    <!-- Cute Waving Right Arm -->
+    <path d="M 31 29 C 33 26, 34.5 23, 34 21 C 33 20.5, 31.5 23, 30.5 27" fill="#F9D1D9" stroke="#9A243F" stroke-width="1.1" stroke-linecap="round" />
+  </g>
+
+  <!-- ================= AGENT 3: HEAVENLY (#95BAEB) - Student Connectivity ================= -->
+  <g id="mascot-heavenly">
+    <!-- Antenna -->
+    <path d="M38.5 21 L38.5 16" stroke="#265B9A" stroke-width="2" stroke-linecap="round" />
+    <circle cx="38.5" cy="14" r="3.2" fill="#95BAEB" stroke="#265B9A" stroke-width="1.2" />
+    <circle cx="37.7" cy="13.2" r="0.9" fill="#FFFFFF" opacity="0.9" />
+
+    <!-- Chubby Body -->
+    <path
+      d="
+        M 32.5 32
+        C 32.5 22, 35.5 19, 38.5 19
+        C 41.5 19, 44.5 22, 44.5 32
+        C 44.5 44, 44 49, 43 51
+        C 42 53, 40 53, 39.2 50
+        C 38.8 48.5, 38.2 48.5, 37.8 50
+        C 37 53, 35 53, 34 51
+        C 33 49, 32.5 44, 32.5 32
+        Z
+      "
+      fill="#95BAEB"
+      stroke="#265B9A"
+      stroke-width="1.2"
+    />
+
+    <!-- Faceplate -->
+    <path
+      d="
+        M 35 32
+        C 35 25.5, 36.5 24, 38.5 24
+        C 40.5 24, 42 25.5, 42 32
+        C 42 38, 40.5 39.5, 38.5 39.5
+        C 36.5 39.5, 35 38, 35 32
+        Z
+      "
+      fill="#FFFDF7"
+    />
+
+    <!-- Wide Curious Eyes -->
+    <ellipse cx="37" cy="31" rx="1.2" ry="1.8" fill="#182332" />
+    <circle cx="36.7" cy="30.2" r="0.5" fill="#FFFFFF" />
+    <ellipse cx="40.5" cy="31" rx="1.2" ry="1.8" fill="#182332" />
+    <circle cx="40.2" cy="30.2" r="0.5" fill="#FFFFFF" />
+    <circle cx="38.7" cy="34" r="0.5" fill="#265B9A" />
+
+    <!-- Cute Arms -->
+    <ellipse cx="33.5" cy="37" rx="1.4" ry="2.2" transform="rotate(20 33.5 37)" fill="#7CA6E0" stroke="#265B9A" stroke-width="0.8" />
+    <ellipse cx="44" cy="37" rx="1.4" ry="2.2" transform="rotate(-20 44 37)" fill="#7CA6E0" stroke="#265B9A" stroke-width="0.8" />
+  </g>
+
+  <!-- ================= AGENT 4: MATCHA (#838F58) - Environmental Vitals ================= -->
+  <g id="mascot-matcha">
+    <!-- Antenna -->
+    <path d="M51.5 22 L51.5 17" stroke="#5D673B" stroke-width="2" stroke-linecap="round" />
+    <circle cx="51.5" cy="15" r="3.2" fill="#838F58" stroke="#5D673B" stroke-width="1.2" />
+    <circle cx="50.7" cy="14.2" r="0.9" fill="#FFFFFF" opacity="0.8" />
+
+    <!-- Chubby Body -->
+    <path
+      d="
+        M 45.5 33
+        C 45.5 23, 48.5 20, 51.5 20
+        C 54.5 20, 57.5 23, 57.5 33
+        C 57.5 45, 57 50, 56 52
+        C 55 54, 53 54, 52.2 51
+        C 51.8 49.5, 51.2 49.5, 50.8 51
+        C 50 54, 48 54, 47 52
+        C 46 50, 45.5 45, 45.5 33
+        Z
+      "
+      fill="#838F58"
+      stroke="#5D673B"
+      stroke-width="1.2"
+    />
+
+    <!-- Faceplate -->
+    <path
+      d="
+        M 48 33
+        C 48 26.5, 49.5 25, 51.5 25
+        C 53.5 25, 55 26.5, 55 33
+        C 55 39, 53.5 40.5, 51.5 40.5
+        C 49.5 40.5, 48 39, 48 33
+        Z
+      "
+      fill="#FFF9EE"
+    />
+
+    <!-- Calm Peaceful Eyes (-_-) -->
+    <path d="M 49.2 32 C 49.8 33.2, 50.8 33.2, 51.2 32" stroke="#2A301E" stroke-width="0.9" stroke-linecap="round" fill="none" />
+    <path d="M 52.5 32 C 53.1 33.2, 54.1 33.2, 54.5 32" stroke="#2A301E" stroke-width="0.9" stroke-linecap="round" fill="none" />
+    <path d="M 51.3 35 C 51.7 35.5, 52.1 35.5, 52.4 35" stroke="#2A301E" stroke-width="0.8" stroke-linecap="round" fill="none" />
+
+    <!-- Cute Arms -->
+    <ellipse cx="46.5" cy="38" rx="1.4" ry="2.2" transform="rotate(20 46.5 38)" fill="#707A4A" stroke="#5D673B" stroke-width="0.8" />
+    <ellipse cx="56.8" cy="38" rx="1.4" ry="2.2" transform="rotate(-20 56.8 38)" fill="#707A4A" stroke="#5D673B" stroke-width="0.8" />
+  </g>
+</svg>
