@@ -87,13 +87,13 @@ export default function AppSidebar({
               </div>
             </div>
 
-            {/* 4-Agent URL Icon Mascot Miniature */}
+            {/* App Brand Icon */}
             <div
-              title="Four Autonomous Agents (Wine, Strawberry, Heavenly, Matcha)"
+              title="UrbanPulse"
               style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
                 overflow: 'hidden',
                 border: '1px solid var(--border-hairline)',
                 display: 'flex',
@@ -103,7 +103,7 @@ export default function AppSidebar({
                 boxShadow: 'var(--shadow-glass)',
               }}
             >
-              <img src="/favicon.svg" alt="UrbanPulse 4 Agents" style={{ width: '100%', height: '100%' }} />
+              <img src="/app-icon.png" alt="UrbanPulse Icon" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
           </div>
 
