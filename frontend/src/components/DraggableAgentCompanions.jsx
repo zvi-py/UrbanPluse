@@ -835,26 +835,6 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
               onPointerLeave={handlePointerLeave}
               title={`${agent.name} (${agent.role}) · Click to Chat · Drag to Move`}
             >
-              {/* Data-Driven Alert Signal Badge */}
-              {hasSignal && (
-                <span
-                  className="upm-signal-badge"
-                  title={`Live telemetry alert: ${agent.name}`}
-                  style={{
-                    position: 'absolute',
-                    top: '-2px',
-                    right: '-2px',
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: '50%',
-                    backgroundColor: agent.colorCode,
-                    border: '2px solid #FFFFFF',
-                    boxShadow: `0 0 8px ${agent.colorCode}`,
-                    zIndex: 20,
-                  }}
-                />
-              )}
-
               {/* Comic Speech Bubble */}
               {bubble && (
                 <div className="upm-say-bubble" style={{ borderColor: agent.colorCode }}>

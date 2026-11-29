@@ -89,14 +89,6 @@ export const Mascot = React.forwardRef(function Mascot(
       onBlur={onBlur}
       title={`${agent.name} (${agent.role}) · Click to Chat`}
     >
-      {/* Data-Driven Alert Signal Badge */}
-      {hasSignal && (
-        <span
-          className="upm-signal-badge"
-          title={`Active signal: ${agent.name} has live telemetry alerts`}
-        />
-      )}
-
       {/* Comic Speech Bubble (Upright) */}
       {activeBubble && (
         <div className="upm-speech-bubble" style={counterStyle}>
