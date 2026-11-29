@@ -1,0 +1,297 @@
+/* frontend/src/mascots/mascots.css
+   Pure theme.css token-driven styles for UrbanPulse Mascot Companions.
+   Strict executive aesthetic, zero emojis, zero hardcoded palette colors.
+*/
+
+.upm-fixed-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Base Mascot Sprite Button */
+.upm-sprite-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: filter var(--transition-fast, 0.15s ease);
+}
+
+.upm-sprite-btn:focus-visible {
+  outline: 2px solid var(--border-focus, #265B9A);
+  outline-offset: 4px;
+  border-radius: var(--radius-md, 12px);
+}
+
+/* Inner Bob Wrapper */
+.upm-sprite-bob {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: upm-breathe 3s ease-in-out infinite;
+}
+
+.upm-sprite-btn.walk .upm-sprite-bob {
+  animation: upm-walk 0.45s ease-in-out infinite;
+}
+
+.upm-sprite-btn.skip .upm-sprite-bob {
+  animation: upm-skip 0.5s ease-in-out infinite;
+}
+
+.upm-sprite-btn.dash .upm-sprite-bob {
+  animation: upm-dash 0.3s ease-in-out infinite;
+}
+
+.upm-sprite-btn.scoot .upm-sprite-bob {
+  animation: upm-scoot 0.4s ease-in-out infinite;
+}
+
+.upm-sprite-btn.hover .upm-sprite-bob,
+.upm-sprite-btn:hover .upm-sprite-bob {
+  animation: upm-wiggle 0.55s ease-in-out infinite;
+}
+
+.upm-sprite-btn.hop .upm-sprite-bob {
+  animation: upm-hop 0.55s ease-out 1;
+}
+
+/* Mascot Artwork Image */
+.upm-sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
+  transition: transform var(--transition-fast, 0.15s ease);
+}
+
+.upm-sprite-btn:hover .upm-sprite-img {
+  transform: scale(1.06);
+}
+
+/* Data-Driven Alert Signal Badge */
+.upm-signal-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--badge-color, var(--agent-traffic));
+  border: 2px solid var(--bg-surface, #FFFFFF);
+  box-shadow: 0 0 8px var(--badge-color, var(--agent-traffic));
+  pointer-events: none;
+  z-index: 10;
+  animation: upm-pulse-badge 1.8s ease-in-out infinite;
+}
+
+@keyframes upm-pulse-badge {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.8;
+  }
+}
+
+/* Comic Speech Bubble (Counter-Rotated so it stays upright) */
+.upm-speech-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  background-color: var(--bg-surface, #FFFFFF);
+  border: 1.5px solid var(--bubble-border, var(--border-hairline));
+  color: var(--text-primary, #0F172A);
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 9999px);
+  box-shadow: var(--shadow-floating, 0 8px 24px rgba(0, 0, 0, 0.12));
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  animation: upm-bubble-in 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.upm-speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 4px;
+  border-style: solid;
+  border-color: var(--bg-surface, #FFFFFF) transparent transparent transparent;
+}
+
+/* Floating Action / Hover Icon */
+.upm-floating-icon {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  pointer-events: none;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-color, var(--agent-traffic));
+  background-color: var(--bg-surface, #FFFFFF);
+  border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.1));
+  border-radius: 50%;
+  padding: 4px;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.08));
+  animation: upm-icon-float 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Animations */
+@keyframes upm-breathe {
+  0%, 100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.03, 0.97);
+  }
+}
+
+@keyframes upm-walk {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg) scale(1.02, 0.98);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes upm-skip {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg) scale(0.96, 1.04);
+  }
+}
+
+@keyframes upm-dash {
+  0%, 100% {
+    transform: translateY(0) skewX(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) skewX(4deg) scale(1.04, 0.96);
+  }
+}
+
+@keyframes upm-scoot {
+  0%, 100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.06, 0.94);
+  }
+}
+
+@keyframes upm-wiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-5deg) scale(1.02);
+  }
+  75% {
+    transform: rotate(5deg) scale(1.02);
+  }
+}
+
+@keyframes upm-hop {
+  0%, 100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-16px) scale(0.94, 1.06);
+  }
+  65% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}
+
+@keyframes upm-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.03);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.85);
+  }
+}
+
+@keyframes upm-icon-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -12px) scale(1.15);
+  }
+  80% {
+    opacity: 0.9;
+    transform: translate(-50%, -24px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(0.8);
+  }
+}
+
+/* Reduced Motion Mode */
+@media (prefers-reduced-motion: reduce) {
+  .upm-sprite-bob {
+    animation: none !important;
+  }
+  .upm-sprite-btn:hover .upm-sprite-img {
+    transform: scale(1.03);
+  }
+}

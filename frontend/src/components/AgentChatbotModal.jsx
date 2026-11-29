@@ -209,7 +209,7 @@ export default function AgentChatbotModal({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 1000,
+        zIndex: 10050,
         backgroundColor: 'rgba(28, 25, 23, 0.45)',
         backdropFilter: 'blur(8px)',
         display: 'flex',

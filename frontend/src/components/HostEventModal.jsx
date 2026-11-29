@@ -95,7 +95,7 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 200,
+        zIndex: 10040,
         backgroundColor: 'rgba(0, 0, 0, 0.75)',
         backdropFilter: 'blur(8px)',
         display: 'flex',

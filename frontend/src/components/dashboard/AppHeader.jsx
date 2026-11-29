@@ -10,6 +10,7 @@ export default function AppHeader({
   theme,
   onToggleTheme,
   onOpenChat,
+  onOpenAssistant,
 }) {
   const isLight = theme === 'light'
 
@@ -111,6 +112,31 @@ export default function AppHeader({
 
       {/* Right Controls: Sync Status, Theme Toggle, Refresh */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* All-Agents Multi-Agent City Briefing Assistant */}
+        {onOpenAssistant && (
+          <button
+            onClick={onOpenAssistant}
+            title="Open Belagavi Multi-Agent Executive Briefing"
+            style={{
+              background: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-primary)',
+              padding: '5px 12px',
+              borderRadius: 'var(--radius-pill)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+              fontSize: '11px',
+              fontWeight: 700,
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Bot size={13} color="var(--accent)" />
+            <span>Briefing</span>
+          </button>
+        )}
+
         {/* Sync Status Badge in Sage Style */}
         <div
           style={{

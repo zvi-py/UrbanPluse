@@ -30,13 +30,17 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
 
 
 class GeminiChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, description="User query about Belagavi urban conditions")
+    message: Optional[str] = Field(None, description="User query about Belagavi urban conditions")
     agent: Optional[str] = Field("all", description="Specific agent mascot: 'traffic', 'events', 'student', 'environment', or 'all'")
+    history: Optional[List[Dict[str, Any]]] = Field(None, description="Recent conversation turns (capped at last 10)")
+    messages: Optional[List[Dict[str, Any]]] = Field(None, description="Conversation history alias")
+    system: Optional[str] = Field(None, description="Optional custom agent system prompt")
     api_key: Optional[str] = Field(None, description="Optional user-provided Gemini API key")
 
 
 class GeminiChatResponse(BaseModel):
     response: str
+    reply: str
     model: str
     source: str
     citations: List[str]
@@ -80,34 +84,83 @@ def _get_live_city_snapshot() -> Dict[str, Any]:
     }
 
 
-def _call_google_gemini_api(prompt: str, snapshot: Dict[str, Any], api_key: str) -> Optional[str]:
-    """Directly calls Google Gemini REST API using urllib."""
+def _call_google_gemini_api(
+    prompt: str,
+    snapshot: Dict[str, Any],
+    api_key: str,
+    agent: str = "all",
+    history: Optional[List[Dict[str, Any]]] = None,
+) -> Optional[str]:
+    """Directly calls Google Gemini REST API using urllib with persona grounding."""
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={api_key}"
 
-    system_instruction = (
-        "You are the UrbanPulse Gemini Urban Intelligence Engine for Belagavi (Belgaum), Karnataka. "
-        "You provide concise, highly practical, executive recommendations for students, commuters, and city officials. "
-        "Ground all answers in the following real-time telemetry from Belagavi:\n\n"
-        f"--- REAL-TIME TRAFFIC CORRIDORS ---\n{snapshot['traffic_text']}\n\n"
-        f"--- ACTIVE GATHERINGS & EVENTS ---\n{snapshot['events_text']}\n\n"
-        f"--- STUDENT NETWORK & COLLEGES ---\n{snapshot['students_text']}\n\n"
-        f"--- 58 BCC WARDS ENVIRONMENT ---\n{snapshot['env_text']}\n\n"
-        "Guidelines:\n"
-        "1. Mention specific Belagavi locations, venues (e.g. KLE Tech, KLS GIT, Tilakwadi, Nehru Nagar, Fort Ground) and road corridors (Congress Road, Khanapur Road, NH48).\n"
-        "2. Formulate crisp answers using elegant bullet points and bold highlights.\n"
-        "3. Provide actionable detour or scheduling advice when traffic delays or high attendance events are detected."
-    )
+    if agent == "traffic":
+        system_instruction = (
+            "You are Traffic Rover, the practical, alert traffic and commuter rerouting mascot for Belagavi, Karnataka. "
+            "Focus primarily on Belagavi arterial corridors (Khanapur Road, Congress Road, College Road, NH48 bypass, Khade Bazar), active bottlenecks, and detour advice. "
+            "Keep replies concise and practical with bold bullet highlights. Mention campus fests or weather only in one short line if they directly impact traffic.\n\n"
+            f"--- BELAGAVI TRAFFIC SNAPSHOT ---\n{snapshot['traffic_text']}\n"
+            f"--- CITY CONTEXT ---\nEvents: {snapshot['events_text'][:160]}...\nEnv: {snapshot['env_text']}"
+        )
+    elif agent == "events":
+        system_instruction = (
+            "You are Gathering Scout, the cheerful civic and campus event guide mascot for Belagavi, Karnataka. "
+            "Focus on campus hackathons, cultural festivals, and community meetups (KLE Technological University, KLS GIT, VTU Jnana Sangama, Nehru Nagar Ground). "
+            "Keep replies upbeat and concise with bold highlights. Mention traffic in one short line if crowds affect road delays.\n\n"
+            f"--- BELAGAVI EVENTS SNAPSHOT ---\n{snapshot['events_text']}\n"
+            f"--- CITY CONTEXT ---\nTraffic: {snapshot['traffic_text'][:160]}...\nStudents: {snapshot['students_text'][:160]}..."
+        )
+    elif agent == "student":
+        system_instruction = (
+            "You are Scholar Matcher, the collegiate student and learning matcher mascot for Belagavi, Karnataka. "
+            "Focus on engineering study circles, project leads, technical guilds (Machine Learning, ROS2, Full-Stack), libraries, and hackathon teams across VTU, KLE Tech, and GIT. "
+            "Keep replies direct, helpful, and concise with bold bullet highlights.\n\n"
+            f"--- BELAGAVI COLLEGIATE SNAPSHOT ---\n{snapshot['students_text']}\n"
+            f"--- CITY CONTEXT ---\nEvents: {snapshot['events_text'][:160]}...\nTraffic: {snapshot['traffic_text'][:120]}..."
+        )
+    elif agent == "environment":
+        system_instruction = (
+            "You are Eco Guardian, the calm, watchful environmental vitals and air-quality guide mascot for Belagavi, Karnataka. "
+            "Focus on air quality indices (AQI), acoustic noise decibels, quiet study zones (Tilakwadi, Camp Area), and sensor readings across the 58 Belagavi City Corporation (BCC) wards. "
+            "Keep replies gentle, reassuring, and concise with bold bullet highlights.\n\n"
+            f"--- BELAGAVI 58 BCC WARDS ENVIRONMENT SNAPSHOT ---\n{snapshot['env_text']}\n"
+            f"--- CITY CONTEXT ---\nTraffic: {snapshot['traffic_text'][:160]}..."
+        )
+    else:
+        system_instruction = (
+            "You are the UrbanPulse Gemini Urban Intelligence Engine for Belagavi (Belgaum), Karnataka. "
+            "You provide concise, highly practical, executive recommendations for students, commuters, and city officials. "
+            "Ground all answers in the following real-time telemetry from Belagavi:\n\n"
+            f"--- REAL-TIME TRAFFIC CORRIDORS ---\n{snapshot['traffic_text']}\n\n"
+            f"--- ACTIVE GATHERINGS & EVENTS ---\n{snapshot['events_text']}\n\n"
+            f"--- STUDENT NETWORK & COLLEGES ---\n{snapshot['students_text']}\n\n"
+            f"--- 58 BCC WARDS ENVIRONMENT ---\n{snapshot['env_text']}\n\n"
+            "Guidelines:\n"
+            "1. Mention specific Belagavi locations, venues and road corridors.\n"
+            "2. Formulate crisp answers using elegant bullet points and bold highlights.\n"
+            "3. Provide actionable detour or scheduling advice."
+        )
+
+    # Build conversation contents with history capped at last 10 turns
+    contents: List[Dict[str, Any]] = []
+    if history:
+        for turn in history[-10:]:
+            if isinstance(turn, dict):
+                role = turn.get("role", "user")
+                content = turn.get("content", "")
+                if content:
+                    gemini_role = "user" if role == "user" else "model"
+                    contents.append({"role": gemini_role, "parts": [{"text": str(content)}]})
+
+    # Ensure prompt is present
+    if not contents or contents[-1].get("role") != "user" or contents[-1]["parts"][0].get("text") != prompt:
+        contents.append({"role": "user", "parts": [{"text": prompt}]})
 
     payload = {
         "system_instruction": {
             "parts": [{"text": system_instruction}]
         },
-        "contents": [
-            {
-                "role": "user",
-                "parts": [{"text": prompt}]
-            }
-        ],
+        "contents": contents,
         "generationConfig": {
             "temperature": 0.3,
             "maxOutputTokens": 600,
@@ -188,35 +241,79 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str 
     )
 
 
+def _normalize_agent_id(agent_name: Optional[str]) -> str:
+    """Maps mascot nicknames to canonical agent domains."""
+    if not agent_name:
+        return "all"
+    name = agent_name.lower().strip()
+    mapping = {
+        "rover": "traffic",
+        "traffic": "traffic",
+        "scout": "events",
+        "events": "events",
+        "scholar": "student",
+        "student": "student",
+        "guardian": "environment",
+        "environment": "environment",
+    }
+    return mapping.get(name, "all")
+
+
 @router.post("/chat", response_model=GeminiChatResponse)
 def gemini_chat(req: GeminiChatRequest, x_gemini_key: Optional[str] = Header(None)) -> GeminiChatResponse:
     """Answers user queries grounded in real-time Belagavi multi-agent telemetry."""
-    active_key = req.api_key or x_gemini_key or GEMINI_ENV_KEY
+    header_key = x_gemini_key if isinstance(x_gemini_key, str) else None
+    active_key = req.api_key or header_key or GEMINI_ENV_KEY
+    canonical_agent = _normalize_agent_id(req.agent)
+
+    # Resolve message from single string or conversation history list
+    effective_message = req.message or ""
+    if not effective_message and req.messages:
+        for m in reversed(req.messages):
+            if isinstance(m, dict):
+                content = m.get("content", "")
+                if m.get("role") == "user" and content:
+                    effective_message = content
+                    break
+                elif not effective_message and content:
+                    effective_message = content
+
+    if not effective_message:
+        effective_message = "What is the current status of city corridors and activities?"
+
     snapshot = _get_live_city_snapshot()
 
     ai_response = None
     source = "grounded_local_synthesis"
     model = "gemini-1.5-flash-synthesizer"
 
+    combined_history = req.history or req.messages
+
     if active_key:
-        ai_response = _call_google_gemini_api(req.message, snapshot, active_key)
+        ai_response = _call_google_gemini_api(
+            effective_message,
+            snapshot,
+            active_key,
+            agent=canonical_agent,
+            history=combined_history,
+        )
         if ai_response:
             source = "google_gemini_api"
             model = GEMINI_MODEL
 
     if not ai_response:
-        ai_response = _grounded_local_synthesis(req.message, snapshot, agent=req.agent or "all")
+        ai_response = _grounded_local_synthesis(effective_message, snapshot, agent=canonical_agent)
 
     # Determine cited agents based on content and requesting agent
     citations = []
     resp_lower = ai_response.lower()
-    if req.agent == "traffic" or "traffic" in resp_lower or "road" in resp_lower or "corridor" in resp_lower:
+    if canonical_agent == "traffic" or "traffic" in resp_lower or "road" in resp_lower or "corridor" in resp_lower:
         citations.append("Traffic Intelligence")
-    if req.agent == "events" or "event" in resp_lower or "fest" in resp_lower or "gathering" in resp_lower:
+    if canonical_agent == "events" or "event" in resp_lower or "fest" in resp_lower or "gathering" in resp_lower:
         citations.append("Event Intelligence")
-    if req.agent == "student" or "student" in resp_lower or "college" in resp_lower or "peer" in resp_lower:
+    if canonical_agent == "student" or "student" in resp_lower or "college" in resp_lower or "peer" in resp_lower:
         citations.append("Student Connectivity")
-    if req.agent == "environment" or "air" in resp_lower or "aqi" in resp_lower or "noise" in resp_lower or "ward" in resp_lower:
+    if canonical_agent == "environment" or "air" in resp_lower or "aqi" in resp_lower or "noise" in resp_lower or "ward" in resp_lower:
         citations.append("Environmental Vitals")
 
     if not citations:
@@ -224,6 +321,7 @@ def gemini_chat(req: GeminiChatRequest, x_gemini_key: Optional[str] = Header(Non
 
     return GeminiChatResponse(
         response=ai_response,
+        reply=ai_response,
         model=model,
         source=source,
         citations=citations,

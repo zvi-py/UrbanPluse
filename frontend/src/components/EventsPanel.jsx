@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 
-export default function EventsPanel({ data, loading = false, error = null }) {
+export default function EventsPanel({ data, loading = false, error = null, onOpenHostModal }) {
   const [expandedId, setExpandedId] = useState(null)
   const [activeFilter, setActiveFilter] = useState('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   if (loading) {
     return (
@@ -26,15 +27,30 @@ export default function EventsPanel({ data, loading = false, error = null }) {
 
   // Handle both array or { events: [...] }
   const rawEvents = Array.isArray(data) ? data : data?.events || []
-  const count = data?.count || rawEvents.length
+  const count = rawEvents.length
 
-  const filteredEvents = activeFilter === 'all'
-    ? rawEvents
-    : activeFilter === 'high'
-    ? rawEvents.filter((e) => e.high_attendance || (e.expected_attendance && e.expected_attendance >= 1000))
-    : rawEvents.filter((e) => e.category?.toLowerCase() === activeFilter.toLowerCase())
+  const filteredEvents = rawEvents.filter((e) => {
+    // 1. Category / Filter match
+    let matchesCategory = true
+    if (activeFilter === 'high') {
+      matchesCategory = Boolean(e.high_attendance || (e.expected_attendance && e.expected_attendance >= 1000))
+    } else if (activeFilter !== 'all') {
+      matchesCategory = (e.category || '').toLowerCase().includes(activeFilter.toLowerCase())
+    }
 
-  const categories = ['all', 'high', ...new Set(rawEvents.map((e) => e.category).filter(Boolean))]
+    if (!matchesCategory) return false
+
+    // 2. Search query match (title, venue, description, category, organizer)
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase()
+      const text = `${e.title || ''} ${e.venue || ''} ${e.category || ''} ${e.description || ''} ${e.organizer || ''}`.toLowerCase()
+      if (!text.includes(q)) return false
+    }
+
+    return true
+  })
+
+  const categories = ['all', 'high', 'technical', 'cultural', 'academic', 'sports']
 
   const toggleExpand = (id) => {
     setExpandedId((prev) => (prev === id ? null : id))
@@ -58,45 +74,112 @@ export default function EventsPanel({ data, loading = false, error = null }) {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '24px',
+          marginBottom: '20px',
           flexWrap: 'wrap',
           gap: '16px',
         }}
       >
         <div>
           <span className="editorial-label" style={{ color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
-            LOCALITY CONVERGENCE
+            CAMPUS & CITY SOCIAL STREAM
           </span>
           <span
             className="numeral-serif"
             style={{ fontSize: '1.75rem', color: 'var(--text-primary)' }}
           >
-            {count} Gatherings Detected
+            {filteredEvents.length} of {count} Gatherings Listed
           </span>
+        </div>
+
+        {/* Action: Post Event Button */}
+        {onOpenHostModal && (
+          <button
+            onClick={onOpenHostModal}
+            style={{
+              padding: '8px 18px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--accent)',
+              color: '#FFFFFF',
+              border: 'none',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 4px 14px rgba(147, 4, 0, 0.25)',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span>+ Post Campus Event</span>
+          </button>
+        )}
+      </div>
+
+      {/* Search Input & Category Pills Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          marginBottom: '22px',
+          flexWrap: 'wrap',
+        }}
+      >
+        {/* Search Bar */}
+        <div style={{ flex: 1, minWidth: '240px', maxWidth: '380px', position: 'relative' }}>
+          <input
+            type="text"
+            placeholder="Search fests, hackathons, college venues..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              border: '1px solid var(--border-hairline)',
+              backgroundColor: 'var(--bg-surface-raised)',
+              color: 'var(--text-primary)',
+              fontSize: '12.5px',
+              outline: 'none',
+              fontFamily: 'inherit',
+            }}
+          />
         </div>
 
         {/* Filter Pills */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {categories.slice(0, 5).map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveFilter(cat)}
               style={{
                 fontFamily: 'var(--font-body)',
                 fontSize: '11px',
-                padding: '4px 10px',
+                padding: '5px 12px',
                 borderRadius: 'var(--radius-pill)',
                 background: activeFilter === cat ? 'var(--accent)' : 'transparent',
-                color: activeFilter === cat ? '#12100E' : 'var(--text-secondary)',
+                color: activeFilter === cat ? '#FFFFFF' : 'var(--text-secondary)',
                 border: `1px solid ${activeFilter === cat ? 'var(--accent)' : 'var(--border-hairline)'}`,
                 cursor: 'pointer',
                 textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                fontWeight: activeFilter === cat ? 600 : 500,
+                letterSpacing: '0.04em',
+                fontWeight: activeFilter === cat ? 700 : 500,
                 transition: 'all var(--transition-fast)',
               }}
             >
-              {cat === 'all' ? 'All events' : cat === 'high' ? 'High Attendance' : cat}
+              {cat === 'all'
+                ? 'All Events'
+                : cat === 'high'
+                ? '🔥 High Attendance'
+                : cat === 'technical'
+                ? '💻 Tech & Hackathons'
+                : cat === 'cultural'
+                ? '🎉 Cultural Fests'
+                : cat === 'academic'
+                ? '📚 Academic'
+                : cat}
             </button>
           ))}
         </div>
@@ -104,9 +187,10 @@ export default function EventsPanel({ data, loading = false, error = null }) {
 
       {/* Events List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {filteredEvents.slice(0, 5).map((ev) => {
+        {filteredEvents.slice(0, 50).map((ev) => {
           const isExpanded = expandedId === ev.event_id
           const isHighAttendance = ev.high_attendance || (ev.expected_attendance && ev.expected_attendance >= 1000)
+          const sourceBadge = ev.source === 'user' ? '👥 Student Submission' : (ev.event_id?.includes('fest') || ev.title?.includes('Festival') || ev.title?.includes('Cultural')) ? '📱 Instagram Stream' : '💼 LinkedIn / Campus Post'
           const scorePercent = typeof ev.score === 'number' ? Math.round(ev.score * 100) : 75
           const breakdown = ev.score_breakdown || {
             similarity: 0.65,
@@ -196,6 +280,20 @@ export default function EventsPanel({ data, loading = false, error = null }) {
                       High Attendance · {ev.expected_attendance || '1,000+'}
                     </span>
                   )}
+
+                  <span
+                    style={{
+                      fontSize: '9.5px',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-pill)',
+                      backgroundColor: 'var(--bg-surface-raised)',
+                      border: '1px solid var(--border-hairline)',
+                      color: 'var(--text-secondary)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {sourceBadge}
+                  </span>
                 </div>
 
                 {/* Match Score Indicator */}

@@ -60,13 +60,17 @@
   --agent-gemini-border: #E8B8B6;
 
   /* Status Colors */
-  --status-ok: #838F58; /* MATCHA */
+  --status-ok: #838F58;
+  /* MATCHA */
   --status-ok-bg: #F4F6EE;
-  --status-warning: #9A243F; /* STRAWBERRY ACCENT */
+  --status-warning: #9A243F;
+  /* STRAWBERRY ACCENT */
   --status-warning-bg: #FDF2F4;
-  --status-critical: #930400; /* WINE */
+  --status-critical: #930400;
+  /* WINE */
   --status-critical-bg: #FAECEB;
-  --status-info: #265B9A; /* HEAVENLY ACCENT */
+  --status-info: #265B9A;
+  /* HEAVENLY ACCENT */
   --status-info-bg: #F0F6FD;
 
   /* Shadows & Highlights */
@@ -181,7 +185,9 @@
 }
 
 /* Global Reset & Base */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -227,12 +233,10 @@ body {
   transform: translateX(-50%);
   width: min(1100px, 90vw);
   height: 650px;
-  background: radial-gradient(
-    ellipse at center,
-    var(--glow-color) 0%,
-    rgba(184, 151, 122, 0.03) 45%,
-    transparent 70%
-  );
+  background: radial-gradient(ellipse at center,
+      var(--glow-color) 0%,
+      rgba(184, 151, 122, 0.03) 45%,
+      transparent 70%);
   filter: blur(80px);
   pointer-events: none;
   z-index: 0;
@@ -438,8 +442,17 @@ body {
 }
 
 @keyframes pulse-soft {
-  0%, 100% { opacity: 0.4; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.15); }
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 /* Hairline Grid Dividers */
@@ -457,20 +470,23 @@ body {
 
 /* Shimmer Loading Skeleton */
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--bg-glass) 0%,
-    var(--bg-glass-hover) 50%,
-    var(--bg-glass) 100%
-  );
+  background: linear-gradient(90deg,
+      var(--bg-glass) 0%,
+      var(--bg-glass-hover) 50%,
+      var(--bg-glass) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite ease-in-out;
   border-radius: var(--radius-sm);
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 /* Animations */
@@ -479,6 +495,7 @@ body {
     opacity: 0;
     transform: translateY(24px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -491,7 +508,10 @@ body {
 
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

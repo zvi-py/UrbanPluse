@@ -18,14 +18,27 @@ import React from 'react'
  */
 
 export default function AgentMascot({
-  agent = 'traffic', // 'traffic' | 'events' | 'student' | 'environment'
+  agent = 'traffic', // 'traffic'/'rover' | 'events'/'scout' | 'student'/'scholar' | 'environment'/'guardian'
   size = 120,
   pose = 'default', // 'default' | 'alert' | 'wave' | 'curious' | 'sleep'
   className = '',
   interactive = true,
   animated = true,
+  useImage = true,
   tilt = 0,
 }) {
+  const [imgError, setImgError] = React.useState(false)
+
+  const MASCOT_IMG_MAP = {
+    traffic: '/mascot-art/rover.png',
+    rover: '/mascot-art/rover.png',
+    events: '/mascot-art/scout.png',
+    scout: '/mascot-art/scout.png',
+    student: '/mascot-art/scholar.png',
+    scholar: '/mascot-art/scholar.png',
+    environment: '/mascot-art/guardian.png',
+    guardian: '/mascot-art/guardian.png',
+  }
   // Exact color specifications matching user reference cards
   const configs = {
     traffic: {
@@ -140,14 +153,32 @@ export default function AgentMascot({
         }
       `}</style>
 
-      <svg
-        viewBox="0 0 200 200"
-        width={size}
-        height={size}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        style={{ overflow: 'visible' }}
-      >
+      {useImage && !imgError && MASCOT_IMG_MAP[agent] ? (
+        <img
+          src={MASCOT_IMG_MAP[agent]}
+          alt={cfg.name}
+          draggable={false}
+          onError={() => setImgError(true)}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            objectPosition: '50% 100%',
+            display: 'block',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16))',
+          }}
+        />
+      ) : (
+        <svg
+          viewBox="0 0 200 200"
+          width={size}
+          height={size}
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ overflow: 'visible' }}
+        >
         <defs>
           {/* Body 3D Clay Spherical Gradient */}
           <radialGradient id={`mascotBody-${agent}`} cx="38%" cy="28%" r="72%">
@@ -464,6 +495,7 @@ export default function AgentMascot({
           </g>
         )}
       </svg>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import 'leaflet/dist/leaflet.css'
 import AppSidebar from './components/dashboard/AppSidebar.jsx'
 import AppHeader from './components/dashboard/AppHeader.jsx'
@@ -11,7 +11,8 @@ import EnvironmentPanel from './components/EnvironmentPanel.jsx'
 import CityMap from './components/CityMap.jsx'
 import HostEventModal from './components/HostEventModal.jsx'
 import AgentChatbotModal from './components/AgentChatbotModal.jsx'
-import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
+import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
+import { MascotLayer } from './mascots/MascotLayer.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
@@ -24,6 +25,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
   const [searchQuery, setSearchQuery] = useState('')
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
+  const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
   const [activeChatAgent, setActiveChatAgent] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -146,15 +148,6 @@ export default function App() {
     fetchData()
   }, [fetchData])
 
-  // If user opens the 58-Ward environment platform
-  if (activeTab === 'environment') {
-    return (
-      <EnvironmentDashboard
-        onBackToOrchestrator={() => setActiveTab('overview')}
-      />
-    )
-  }
-
   // Extract agent payloads gracefully
   const resolvedTrafficData = trafficData || overview?.data?.traffic
   const envData = overview?.data?.environment
@@ -162,8 +155,62 @@ export default function App() {
   const resolvedEvents = eventsData || overview?.data?.events
   const alerts = overview?.alerts || []
 
+  // Derive per-agent signal alerts from live telemetry
+  const signals = useMemo(() => {
+    const sigs = {}
+
+    // Rover signal: high congestion or active corridor incident
+    const hasTrafficAlert = Boolean(
+      resolvedTrafficData?.high_congestion ||
+      resolvedTrafficData?.congestion_level === 'high' ||
+      resolvedTrafficData?.locations?.some(
+        (l) => l.congestion_score >= 0.75 || (l.incident && l.incident !== 'none')
+      )
+    )
+    if (hasTrafficAlert) {
+      sigs.traffic = 'High congestion bottleneck detected on Khade Bazar / Market Area corridor.'
+    }
+
+    // Scout signal: event with high attendance
+    const rawEvents = Array.isArray(resolvedEvents?.events)
+      ? resolvedEvents.events
+      : Array.isArray(resolvedEvents)
+      ? resolvedEvents
+      : []
+    const highEvent = rawEvents.find(
+      (e) => e.high_attendance || (e.expected_attendance && e.expected_attendance >= 2000)
+    )
+    if (highEvent) {
+      sigs.events = `Major crowd gathering: ${highEvent.title} (~${highEvent.expected_attendance || '2,000+'} attendees) at ${highEvent.venue || 'Belagavi'}.`
+    }
+
+    // Scholar signal: verified student peer matches
+    const matchCount = studentData?.matches?.length || studentData?.all_matches?.length || 0
+    if (matchCount > 0) {
+      sigs.student = `${matchCount} verified collegiate peer matches available across SGBIT, KLE Tech & KLS GIT.`
+    }
+
+    // Guardian signal: environmental anomaly or elevated AQI
+    const hasEnvAlert = Boolean(
+      envData?.anomaly_detected ||
+      (envData?.active_anomalies_count && envData.active_anomalies_count > 0) ||
+      (envData?.aqi && envData.aqi > 55)
+    )
+    if (hasEnvAlert) {
+      sigs.environment = 'Sensor vitals alert: micro-climate / acoustic variation monitored across 58 BCC wards.'
+    }
+
+    return sigs
+  }, [resolvedTrafficData, resolvedEvents, studentData, envData])
+
   return (
-    <div className="video-dashboard-layout">
+    <>
+      {activeTab === 'environment' ? (
+        <EnvironmentDashboard
+          onBackToOrchestrator={() => setActiveTab('overview')}
+        />
+      ) : (
+        <div className="video-dashboard-layout">
       {/* 1. Left Fixed Sidebar */}
       <AppSidebar
         activeTab={activeTab}
@@ -184,6 +231,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+          onOpenAssistant={() => setIsAssistantModalOpen(true)}
           alertCount={alerts.length || 3}
         />
 
@@ -319,28 +367,26 @@ export default function App() {
               </div>
             </div>
           )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Host Event Slide-over Modal Form */}
+      {/* 4. Fixed Mascot Layer (4 roaming mascots + per-agent chat panel) */}
+      <MascotLayer signals={signals} />
+
+      {/* 5. Host Event Slide-over Modal Form */}
       <HostEventModal
         isOpen={isHostModalOpen}
         onClose={() => setIsHostModalOpen(false)}
         onEventCreated={fetchData}
       />
 
-      {/* Live Draggable 3D Mascot Companions Across the Dashboard */}
-      <DraggableAgentCompanions
-        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+      {/* 6. Multi-Agent All-City Executive Briefing Assistant */}
+      <GeminiAssistantModal
+        isOpen={isAssistantModalOpen}
+        onClose={() => setIsAssistantModalOpen(false)}
       />
-
-      {/* Domain-Specialized Agent Chatbot Modal */}
-      <AgentChatbotModal
-        agent={activeChatAgent}
-        isOpen={!!activeChatAgent}
-        onClose={() => setActiveChatAgent(null)}
-        onSelectAgent={setActiveChatAgent}
-      />
-    </div>
+    </>
   )
 }

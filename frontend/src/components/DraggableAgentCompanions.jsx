@@ -1,80 +1,145 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import AgentMascot from './AgentMascot.jsx'
-import { Sparkles, Move, MessageSquare, LayoutGrid, RotateCcw, Eye, EyeOff } from 'lucide-react'
+import { Sparkles, Move, MessageSquare, LayoutGrid, RotateCcw, Eye, EyeOff, Play, Compass } from 'lucide-react'
+import '../mascots.css'
 
 /**
  * DraggableAgentCompanions.jsx
  *
- * Renders all 4 cute 3D mascots as interactive, living desktop companions
- * that can be dragged and dropped anywhere across the dashboard.
- *
- * Distinct features:
- * - Real pointer physics with drag momentum, tilt, and squash/stretch.
- * - Screen boundary constraints so mascots never get lost.
- * - Distinguishes drag vs click: clicking opens that agent's specialized chatbot!
- * - Color-coded speech bubbles on hover with personality tags.
- * - Quick Dock / Scatter companion toolbar.
- * - Persistent position storage in localStorage.
+ * Implements the 4 living 3D mascot companions across the UrbanPulse dashboard.
+ * - Reduced compact size (56px) so they never clutter or obstruct UI.
+ * - Strict viewport boundary clamping so they NEVER get off-screen.
+ * - Smooth edge & floor roaming, walking, and comic animations.
+ * - Free drag-and-drop anywhere across the dashboard.
+ * - Click opens the specialized Belagavi domain chatbot.
  */
 
-const STORAGE_KEY = 'urbanpulse_companion_positions_v1'
+const STORAGE_KEY = 'urbanpulse_companion_positions_v3'
+const MASCOT_SIZE = 56
+const MARGIN = 14
+const TOP_OFFSET = 68 // Keep clear of top navigation bar
 
-const AGENTS = [
+const MASCOT_CONFIGS = [
   {
     id: 'traffic',
     name: 'Traffic Rover',
-    domain: 'Arterial Corridors',
+    alias: 'rover',
+    role: 'Traffic & Corridors',
     colorName: 'WINE',
     colorCode: '#930400',
-    colorLight: '#FFF0F0',
-    borderColor: 'rgba(147, 4, 0, 0.28)',
-    pose: 'alert',
-    defaultOffset: { xRel: -105, y: 85 },
+    accentCode: '#6B0300',
+    lightBg: '#FFF0F0',
+    img: '/mascot-art/rover.png',
+    speed: 40,
+    rest: [3, 7],
+    greet: 'Eyes on the road! Ask me about congestion or detours.',
+    clickAction: 'honk',
+    hoverFx: '👀',
+    defaultOffset: { xRel: -76, y: 80 },
   },
   {
     id: 'events',
     name: 'Gathering Scout',
-    domain: 'Campus & Cultural Fests',
+    alias: 'scout',
+    role: 'Campus Fests & Events',
     colorName: 'STRAWBERRY',
     colorCode: '#9A243F',
-    colorLight: '#FFF0F3',
-    borderColor: 'rgba(154, 36, 63, 0.28)',
-    pose: 'wave',
-    defaultOffset: { xRel: -105, y: 195 },
+    accentCode: '#F9D1D9',
+    lightBg: '#FFF0F3',
+    img: '/mascot-art/scout.png',
+    speed: 36,
+    rest: [2.5, 6],
+    greet: 'Hi hi! Looking for events or crowds nearby? I can help!',
+    clickAction: 'cheer',
+    hoverFx: '💖',
+    defaultOffset: { xRel: -76, y: 165 },
   },
   {
     id: 'student',
     name: 'Scholar Matcher',
-    domain: 'Collegiate Peer Network',
+    alias: 'scholar',
+    role: 'Libraries & Study Spots',
     colorName: 'HEAVENLY',
     colorCode: '#265B9A',
-    colorLight: '#F0F6FF',
-    borderColor: 'rgba(38, 91, 154, 0.28)',
-    pose: 'curious',
-    defaultOffset: { xRel: -105, y: 305 },
+    accentCode: '#95BAEB',
+    lightBg: '#F0F6FF',
+    img: '/mascot-art/scholar.png',
+    speed: 30,
+    rest: [3, 7],
+    greet: 'Curious about something? I match you with colleges and study spots.',
+    clickAction: 'idea',
+    hoverFx: '❓',
+    defaultOffset: { xRel: -76, y: 250 },
   },
   {
     id: 'environment',
     name: 'Eco Guardian',
-    domain: '58 BCC Ward Vitals',
+    alias: 'guardian',
+    role: 'Air & Ward Vitals',
     colorName: 'MATCHA',
     colorCode: '#5D673B',
-    colorLight: '#F5F7ED',
-    borderColor: 'rgba(93, 103, 59, 0.28)',
-    pose: 'sleep',
-    defaultOffset: { xRel: -105, y: 415 },
+    accentCode: '#838F58',
+    lightBg: '#F5F7ED',
+    img: '/mascot-art/guardian.png',
+    speed: 15,
+    rest: [4, 9],
+    greet: 'Mmm... oh, hello! Ask me about air quality or quiet study spots.',
+    clickAction: 'sprout',
+    hoverFx: '🌱',
+    defaultOffset: { xRel: -76, y: 335 },
   },
 ]
 
+const ACTIONS = {
+  traffic: [
+    { n: 'patrol', w: 3, move: { d: 5000 } },
+    { n: 'scan', w: 2, d: 1800, say: 'Scanning...' },
+    { n: 'honk', w: 2, d: 900, say: 'BEEP BEEP!' },
+    { n: 'dash', w: 1.5, move: { mode: 'dash', mult: 2.8, d: 1800 }, fx: { e: '💨', n: 2 } },
+    { n: 'stop', w: 1.5, d: 1600, say: '🚦 Stop!' },
+    { n: 'hop', w: 1.5, d: 1000, fx: { e: '✨', n: 2 } },
+  ],
+  events: [
+    { n: 'skip', w: 3, move: { mode: 'skip', mult: 1.4, d: 4500 } },
+    { n: 'wave', w: 2, d: 1800, say: 'Hi there!' },
+    { n: 'cheer', w: 2, d: 1100, fx: { e: '🎉', n: 3 } },
+    { n: 'spin', w: 1.5, d: 900, fx: { e: '✨', n: 2 } },
+    { n: 'hearts', w: 1.5, d: 1500, fx: { e: '💖', n: 3 } },
+    { n: 'giggle', w: 1.5, d: 900, say: 'hehe' },
+  ],
+  student: [
+    { n: 'shuffle', w: 3, move: { d: 5000 } },
+    { n: 'tilt', w: 2, d: 1800, fx: { e: '❓' } },
+    { n: 'idea', w: 2, d: 1000, fx: { e: '💡' } },
+    { n: 'read', w: 1.5, d: 2400, fx: { e: '📖' } },
+    { n: 'ponder', w: 1.5, d: 2000, say: '🤔 Hmm...' },
+    { n: 'nod', w: 1.5, d: 1200, say: 'Got it!' },
+  ],
+  environment: [
+    { n: 'snooze', w: 3, d: 3000, fx: { e: '💤', n: 2 } },
+    { n: 'stretch', w: 2, d: 2200, say: 'Yaaawn~' },
+    { n: 'scoot', w: 2, move: { mode: 'scoot', mult: 1.5, d: 3800 } },
+    { n: 'leaves', w: 1.5, d: 1400, fx: { e: '🍃', n: 3 } },
+    { n: 'sprout', w: 1.5, d: 1000, fx: { e: '🌱' } },
+    { n: 'startle', w: 1, d: 1200, say: '!?' },
+  ],
+}
+
 export default function DraggableAgentCompanions({ onOpenChat }) {
   const [positions, setPositions] = useState(() => {
-    // Initial safe defaults on right edge
     const width = typeof window !== 'undefined' ? window.innerWidth : 1200
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800
+    const maxX = Math.max(MARGIN, width - MASCOT_SIZE - MARGIN)
+    const maxY = Math.max(TOP_OFFSET, height - MASCOT_SIZE - MARGIN - 30)
+
     const initial = {}
-    AGENTS.forEach((ag) => {
+    MASCOT_CONFIGS.forEach((ag) => {
       initial[ag.id] = {
-        x: Math.max(20, width + ag.defaultOffset.xRel),
-        y: ag.defaultOffset.y,
+        x: Math.max(MARGIN, Math.min(maxX, width + ag.defaultOffset.xRel)),
+        y: Math.max(TOP_OFFSET, Math.min(maxY, ag.defaultOffset.y)),
+        r: 0,
+        mode: '',
+        walk: false,
       }
     })
 
@@ -82,12 +147,12 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
-        // Validate positions are within bounds
         Object.keys(parsed).forEach((k) => {
-          if (parsed[k]?.x && parsed[k]?.y) {
+          if (parsed[k]?.x !== undefined && parsed[k]?.y !== undefined) {
             initial[k] = {
-              x: Math.min(Math.max(10, parsed[k].x), width - 90),
-              y: Math.min(Math.max(60, parsed[k].y), 800),
+              ...initial[k],
+              x: Math.max(MARGIN, Math.min(maxX, parsed[k].x)),
+              y: Math.max(TOP_OFFSET, Math.min(maxY, parsed[k].y)),
             }
           }
         })
@@ -100,7 +165,21 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
   const [activeDragId, setActiveDragId] = useState(null)
   const [dragTilt, setDragTilt] = useState(0)
   const [hoveredAgent, setHoveredAgent] = useState(null)
+  const [isRoaming, setIsRoaming] = useState(true)
   const [isVisible, setIsVisible] = useState(true)
+  const [showActionMenu, setShowActionMenu] = useState(false)
+
+  const [sayBubbles, setSayBubbles] = useState({})
+  const [particles, setParticles] = useState([])
+
+  const ptrRef = useRef({ x: -999, y: -999 })
+
+  const roamStatesRef = useRef({
+    traffic: { s: 180, dir: 1, phase: 'rest', t: 2.0, mul: 1, mode: '', walk: false, lastFx: 0 },
+    events: { s: 420, dir: 1, phase: 'rest', t: 3.5, mul: 1, mode: '', walk: false, lastFx: 0 },
+    student: { s: 680, dir: -1, phase: 'rest', t: 4.0, mul: 1, mode: '', walk: false, lastFx: 0 },
+    environment: { s: 940, dir: 1, phase: 'rest', t: 5.0, mul: 1, mode: '', walk: false, lastFx: 0 },
+  })
 
   const dragRef = useRef({
     agentId: null,
@@ -112,10 +191,235 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
     hasMoved: false,
   })
 
-  // Handle pointer down on a mascot
+  // Speech bubble helper
+  const triggerSay = useCallback((agentId, text) => {
+    const id = Date.now() + Math.random()
+    setSayBubbles((prev) => ({ ...prev, [agentId]: { text, id } }))
+    setTimeout(() => {
+      setSayBubbles((prev) => {
+        if (prev[agentId]?.id === id) {
+          const next = { ...prev }
+          delete next[agentId]
+          return next
+        }
+        return prev
+      })
+    }, 1900)
+  }, [])
+
+  // Particle helper
+  const triggerParticle = useCallback((agentId, emoji, count = 1) => {
+    const newItems = []
+    for (let i = 0; i < count; i++) {
+      newItems.push({
+        id: `${Date.now()}-${Math.random()}`,
+        agentId,
+        emoji,
+      })
+    }
+    setParticles((prev) => [...prev, ...newItems])
+    setTimeout(() => {
+      const ids = new Set(newItems.map((n) => n.id))
+      setParticles((prev) => prev.filter((p) => !ids.has(p.id)))
+    }, 1400)
+  }, [])
+
+  // Trigger mascot action
+  const playMascotAction = useCallback((agentId, actionName) => {
+    const list = ACTIONS[agentId] || []
+    const act = list.find((x) => x.n === actionName) || list[0]
+    if (!act) return
+
+    if (act.say) triggerSay(agentId, act.say)
+    if (act.fx) triggerParticle(agentId, act.fx.e, act.fx.n || 1)
+
+    const rState = roamStatesRef.current[agentId]
+    if (rState) {
+      rState.phase = 'act'
+      if (act.move) {
+        rState.walk = true
+        rState.mode = act.move.mode || ''
+        rState.mul = act.move.mult || 1
+        rState.t = (act.move.d || 3000) / 1000
+      } else {
+        rState.walk = false
+        rState.mode = ''
+        rState.t = (act.d || 1500) / 1000
+      }
+    }
+  }, [triggerSay, triggerParticle])
+
+  // Track global pointer move for eye tracking
+  useEffect(() => {
+    const handleGlobalPointer = (e) => {
+      ptrRef.current = { x: e.clientX, y: e.clientY }
+    }
+    window.addEventListener('pointermove', handleGlobalPointer, { passive: true })
+    return () => window.removeEventListener('pointermove', handleGlobalPointer)
+  }, [])
+
+  // Keep strictly within screen on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      const W = window.innerWidth || 1200
+      const H = window.innerHeight || 800
+      const maxX = Math.max(MARGIN, W - MASCOT_SIZE - MARGIN)
+      const maxY = Math.max(TOP_OFFSET, H - MASCOT_SIZE - MARGIN - 30)
+
+      setPositions((prev) => {
+        let changed = false
+        const next = { ...prev }
+        Object.keys(next).forEach((k) => {
+          const cur = next[k]
+          if (cur) {
+            const clampedX = Math.max(MARGIN, Math.min(maxX, cur.x))
+            const clampedY = Math.max(TOP_OFFSET, Math.min(maxY, cur.y))
+            if (clampedX !== cur.x || clampedY !== cur.y) {
+              next[k] = { ...cur, x: clampedX, y: clampedY }
+              changed = true
+            }
+          }
+        })
+        return changed ? next : prev
+      })
+    }
+
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Autonomous Roaming Animation Loop
+  useEffect(() => {
+    if (!isRoaming) return
+
+    let animId
+    let lastTime = performance.now()
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      lastTime = now
+
+      const W = window.innerWidth || 1200
+      const H = window.innerHeight || 800
+      const S = MASCOT_SIZE
+      const minX = MARGIN
+      const maxX = Math.max(minX, W - S - MARGIN)
+      const minY = TOP_OFFSET
+      const maxY = Math.max(minY, H - S - MARGIN - 28) // Stays well above bottom dock
+
+      const side = Math.min((maxY - minY) * 0.55, 240)
+      const bottomSpan = Math.max(maxX - minX, 100)
+      const totalPath = 2 * side + bottomSpan
+
+      setPositions((prev) => {
+        let changed = false
+        const next = { ...prev }
+
+        MASCOT_CONFIGS.forEach((cfg) => {
+          const id = cfg.id
+          if (activeDragId === id) return
+
+          const rState = roamStatesRef.current[id]
+          if (!rState) return
+
+          rState.t -= dt
+          if (rState.t <= 0) {
+            if (rState.phase === 'act') {
+              rState.phase = 'rest'
+              rState.walk = false
+              rState.mode = ''
+              const minRest = cfg.rest[0]
+              const maxRest = cfg.rest[1]
+              rState.t = minRest + Math.random() * (maxRest - minRest)
+            } else {
+              rState.phase = 'act'
+              const acts = ACTIONS[id] || []
+              const tot = acts.reduce((acc, a) => acc + (a.w || 1), 0)
+              let r = Math.random() * tot
+              let picked = acts[0]
+              for (let i = 0; i < acts.length; i++) {
+                r -= acts[i].w || 1
+                if (r <= 0) {
+                  picked = acts[i]
+                  break
+                }
+              }
+
+              if (picked.move) {
+                rState.walk = true
+                rState.mode = picked.move.mode || ''
+                rState.mul = picked.move.mult || 1
+                rState.t = (picked.move.d || 4000) / 1000
+                rState.dir = Math.random() < 0.5 ? -1 : 1
+                if (picked.fx) triggerParticle(id, picked.fx.e, picked.fx.n || 1)
+              } else {
+                rState.walk = false
+                rState.mode = ''
+                rState.t = (picked.d || 1500) / 1000
+                if (picked.say) triggerSay(id, picked.say)
+                if (picked.fx) triggerParticle(id, picked.fx.e, picked.fx.n || 1)
+              }
+            }
+          }
+
+          if (rState.walk) {
+            rState.s += rState.dir * cfg.speed * rState.mul * dt
+            if (rState.s < 0) {
+              rState.s = 0
+              rState.dir = 1
+            }
+            if (rState.s > totalPath) {
+              rState.s = totalPath
+              rState.dir = -1
+            }
+          }
+
+          // Strict bounded perimeter mapping
+          const s = rState.s
+          let x, y
+          if (s < side) {
+            // Left edge
+            x = minX
+            y = maxY - (side - s)
+          } else if (s < side + bottomSpan) {
+            // Bottom floor
+            x = minX + (s - side)
+            y = maxY
+          } else {
+            // Right edge
+            x = maxX
+            y = maxY - (s - side - bottomSpan)
+          }
+
+          // Guaranteed clamping within visible canvas
+          const clampedX = Math.max(minX, Math.min(maxX, Math.round(x)))
+          const clampedY = Math.max(minY, Math.min(maxY, Math.round(y)))
+
+          const cur = prev[id] || { x: minX, y: maxY }
+          next[id] = {
+            ...cur,
+            x: clampedX,
+            y: clampedY,
+            r: 0,
+            walk: rState.walk,
+            mode: rState.mode,
+          }
+          changed = true
+        })
+
+        return changed ? next : prev
+      })
+
+      animId = requestAnimationFrame(tick)
+    }
+
+    animId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(animId)
+  }, [isRoaming, activeDragId, triggerSay, triggerParticle])
+
+  // Drag: Pointer Down
   const handlePointerDown = (agentId, e) => {
     e.stopPropagation()
-    // Capture pointer
     e.currentTarget.setPointerCapture(e.pointerId)
 
     const currentPos = positions[agentId] || { x: 100, y: 100 }
@@ -133,198 +437,270 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
     setDragTilt(0)
   }
 
-  // Handle pointer move
+  // Drag: Pointer Move
   const handlePointerMove = (e) => {
     if (!dragRef.current.agentId) return
 
     const dx = e.clientX - dragRef.current.startX
     const dy = e.clientY - dragRef.current.startY
 
-    // If moved more than 5px, mark as a real drag
-    if (!dragRef.current.hasMoved && Math.hypot(dx, dy) > 5) {
+    if (!dragRef.current.hasMoved && Math.hypot(dx, dy) > 4) {
       dragRef.current.hasMoved = true
     }
 
     if (dragRef.current.hasMoved) {
-      // Calculate dynamic physics tilt based on horizontal velocity
       const vx = e.clientX - dragRef.current.lastClientX
       dragRef.current.lastClientX = e.clientX
-      const tilt = Math.max(-18, Math.min(18, vx * 1.8))
+      const tilt = Math.max(-16, Math.min(16, vx * 1.5))
       setDragTilt(tilt)
 
-      // Clamp within viewport
-      const maxX = (window.innerWidth || 1200) - 85
-      const maxY = (window.innerHeight || 800) - 95
-      const newX = Math.max(10, Math.min(maxX, dragRef.current.startPosX + dx))
-      const newY = Math.max(60, Math.min(maxY, dragRef.current.startPosY + dy))
+      const W = window.innerWidth || 1200
+      const H = window.innerHeight || 800
+      const minX = MARGIN
+      const maxX = Math.max(minX, W - MASCOT_SIZE - MARGIN)
+      const minY = TOP_OFFSET
+      const maxY = Math.max(minY, H - MASCOT_SIZE - MARGIN)
+
+      const newX = Math.max(minX, Math.min(maxX, dragRef.current.startPosX + dx))
+      const newY = Math.max(minY, Math.min(maxY, dragRef.current.startPosY + dy))
 
       setPositions((prev) => ({
         ...prev,
-        [dragRef.current.agentId]: { x: newX, y: newY },
+        [dragRef.current.agentId]: {
+          ...(prev[dragRef.current.agentId] || {}),
+          x: newX,
+          y: newY,
+          r: 0,
+          walk: false,
+        },
       }))
     }
   }
 
-  // Handle pointer up: distinguish click vs drag
+  // Drag: Pointer Up (Release or Click)
   const handlePointerUp = (agentId, e) => {
-    if (dragRef.current.agentId === agentId) {
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      } catch {}
+    if (!dragRef.current.agentId) return
 
-      if (!dragRef.current.hasMoved) {
-        // IT WAS A CLICK! Open this agent's chatbot
-        if (onOpenChat) {
-          onOpenChat(agentId)
-        }
-      } else {
-        // Save positions to localStorage
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(positions))
-        } catch {}
-      }
-    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {}
 
+    const wasRealDrag = dragRef.current.hasMoved
     dragRef.current.agentId = null
     setActiveDragId(null)
     setDragTilt(0)
+
+    if (wasRealDrag) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(positions))
+      } catch {}
+    } else {
+      const cfg = MASCOT_CONFIGS.find((m) => m.id === agentId)
+      if (cfg) {
+        playMascotAction(agentId, cfg.clickAction)
+      }
+      if (onOpenChat) {
+        onOpenChat(agentId)
+      }
+    }
   }
 
-  // Preset layouts
-  const resetToDock = useCallback(() => {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 1200
+  // Hover enter: Eyes & Reaction
+  const handlePointerEnter = (agentId) => {
+    setHoveredAgent(agentId)
+    const cfg = MASCOT_CONFIGS.find((m) => m.id === agentId)
+    const rState = roamStatesRef.current[agentId]
+    if (cfg && rState && Date.now() - rState.lastFx > 3500) {
+      rState.lastFx = Date.now()
+      triggerParticle(agentId, cfg.hoverFx, 1)
+    }
+  }
+
+  const handlePointerLeave = () => {
+    setHoveredAgent(null)
+  }
+
+  // Dock companions neatly on right edge
+  const resetToDock = () => {
+    const width = window.innerWidth || 1200
+    const height = window.innerHeight || 800
+    const maxX = Math.max(MARGIN, width - MASCOT_SIZE - MARGIN)
+    const maxY = Math.max(TOP_OFFSET, height - MASCOT_SIZE - MARGIN - 30)
+
     const docked = {}
-    AGENTS.forEach((ag) => {
+    MASCOT_CONFIGS.forEach((ag) => {
       docked[ag.id] = {
-        x: Math.max(20, width + ag.defaultOffset.xRel),
-        y: ag.defaultOffset.y,
+        x: maxX,
+        y: Math.max(TOP_OFFSET, Math.min(maxY, ag.defaultOffset.y)),
+        r: 0,
+        walk: false,
       }
     })
     setPositions(docked)
+    setIsRoaming(false)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(docked))
     } catch {}
-  }, [])
+  }
 
-  const scatterCompanions = useCallback(() => {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1200
-    const h = typeof window !== 'undefined' ? window.innerHeight : 800
+  // Scatter companions across the 4 corners of dashboard
+  const scatterCompanions = () => {
+    const width = window.innerWidth || 1200
+    const height = window.innerHeight || 800
+    const minX = MARGIN + 6
+    const maxX = Math.max(minX, width - MASCOT_SIZE - MARGIN - 6)
+    const minY = TOP_OFFSET + 10
+    const maxY = Math.max(minY, height - MASCOT_SIZE - 48)
+
     const scattered = {
-      traffic: { x: Math.max(20, w - 130), y: 90 },
-      events: { x: 280, y: h - 140 },
-      student: { x: Math.max(20, w - 130), y: h - 160 },
-      environment: { x: 280, y: 90 },
+      traffic: { x: minX + 16, y: minY + 16, r: 0, walk: false },
+      events: { x: maxX - 16, y: minY + 16, r: 0, walk: false },
+      student: { x: minX + 16, y: maxY - 16, r: 0, walk: false },
+      environment: { x: maxX - 16, y: maxY - 16, r: 0, walk: false },
     }
     setPositions(scattered)
+    setIsRoaming(false)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(scattered))
     } catch {}
-  }, [])
+  }
+
+  if (!isVisible) {
+    return (
+      <button
+        onClick={() => setIsVisible(true)}
+        title="Show Living Mascots"
+        style={{
+          position: 'fixed',
+          bottom: '18px',
+          right: '24px',
+          zIndex: 9995,
+          backgroundColor: '#FFFFFF',
+          border: '1.5px solid var(--border-hairline)',
+          borderRadius: '999px',
+          padding: '6px 12px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+          cursor: 'pointer',
+          fontSize: '11px',
+          fontWeight: 700,
+          color: 'var(--text-primary)',
+        }}
+      >
+        <Sparkles size={13} color="#930400" />
+        <span>Show Mascots</span>
+      </button>
+    )
+  }
 
   return (
     <>
-      {/* 1. Floating Mascots Overlay Container */}
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          pointerEvents: 'none',
-          zIndex: 85,
-          overflow: 'hidden',
-          display: isVisible ? 'block' : 'none',
-        }}
-      >
-        {AGENTS.map((agent) => {
-          const pos = positions[agent.id] || { x: 100, y: 100 }
+      {/* 1. The 4 Living Mascot Characters */}
+      <div style={{ position: 'relative', zIndex: 9990 }}>
+        {MASCOT_CONFIGS.map((agent) => {
+          const pos = positions[agent.id] || { x: MARGIN, y: MARGIN, r: 0, walk: false, mode: '' }
           const isDragging = activeDragId === agent.id
           const isHovered = hoveredAgent === agent.id
+          const bubble = sayBubbles[agent.id]
+          const currentParticles = particles.filter((p) => p.agentId === agent.id)
+
+          // Eye tracking offset
+          const centerHalf = MASCOT_SIZE / 2
+          const dx = ptrRef.current.x - (pos.x + centerHalf)
+          const dy = ptrRef.current.y - (pos.y + centerHalf)
+          const dist = Math.hypot(dx, dy) || 1
+          const eyeDist = Math.min(1, dist / 160) * 3.8
+          const ex = ((dx / dist) * eyeDist).toFixed(2)
+          const ey = ((dy / dist) * eyeDist).toFixed(2)
+
+          const motionClass = isDragging
+            ? 'dragging'
+            : pos.walk
+            ? pos.mode || 'walk'
+            : isHovered
+            ? 'hover'
+            : ''
 
           return (
             <div
               key={agent.id}
+              className={`upm-mascot-container ${motionClass}`}
+              style={{
+                left: `${pos.x}px`,
+                top: `${pos.y}px`,
+                width: `${MASCOT_SIZE}px`,
+                height: `${MASCOT_SIZE}px`,
+                transform: `rotate(${isDragging ? dragTilt : 0}deg)`,
+                '--mascot-accent': agent.colorCode,
+                '--ex': `${ex}px`,
+                '--ey': `${ey}px`,
+              }}
               onPointerDown={(e) => handlePointerDown(agent.id, e)}
               onPointerMove={handlePointerMove}
               onPointerUp={(e) => handlePointerUp(agent.id, e)}
-              onPointerCancel={(e) => handlePointerUp(agent.id, e)}
-              onMouseEnter={() => setHoveredAgent(agent.id)}
-              onMouseLeave={() => setHoveredAgent(null)}
-              style={{
-                position: 'absolute',
-                left: `${pos.x}px`,
-                top: `${pos.y}px`,
-                pointerEvents: 'auto',
-                cursor: isDragging ? 'grabbing' : 'grab',
-                touchAction: 'none',
-                zIndex: isDragging ? 9999 : isHovered ? 900 : 85,
-                transform: `scale(${isDragging ? 1.14 : isHovered ? 1.08 : 1})`,
-                transition: isDragging ? 'none' : 'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                filter: isDragging
-                  ? 'drop-shadow(0 18px 26px rgba(0, 0, 0, 0.22))'
-                  : 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.08))',
-              }}
-              title="Drag anywhere · Click to open agent chatbot"
+              onPointerEnter={() => handlePointerEnter(agent.id)}
+              onPointerLeave={handlePointerLeave}
+              title={`${agent.name} (${agent.role}) · Click to Chat · Drag to Move`}
             >
-              {/* Cute Floating Tooltip / Speech Bubble on Hover */}
-              {isHovered && !isDragging && (
+              {/* Comic Speech Bubble */}
+              {bubble && (
+                <div className="upm-say-bubble" style={{ borderColor: agent.colorCode }}>
+                  {bubble.text}
+                </div>
+              )}
+
+              {/* Particle Emoji Bursts */}
+              {currentParticles.map((pt) => (
+                <div key={pt.id} className="upm-fx-particle" style={{ fontSize: '18px' }}>
+                  {pt.emoji}
+                </div>
+              ))}
+
+              {/* Hover Helper Badge */}
+              {isHovered && !bubble && !isDragging && (
                 <div
                   style={{
                     position: 'absolute',
                     bottom: '100%',
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    marginBottom: '8px',
+                    marginBottom: '6px',
                     backgroundColor: '#FFFFFF',
-                    border: `1.5px solid ${agent.borderColor}`,
-                    borderRadius: '12px',
-                    padding: '6px 12px',
-                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                    border: `1.5px solid ${agent.colorCode}`,
+                    borderRadius: '999px',
+                    padding: '3px 8px',
+                    boxShadow: '0 6px 16px rgba(0, 0, 0, 0.08)',
                     whiteSpace: 'nowrap',
                     pointerEvents: 'none',
-                    animation: 'fadeIn 0.15s ease-out',
-                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    animation: 'fadeIn 0.15s ease',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}>
-                    <span
-                      style={{
-                        width: '7px',
-                        height: '7px',
-                        borderRadius: '50%',
-                        backgroundColor: agent.colorCode,
-                      }}
-                    />
-                    <span style={{ fontSize: '11.5px', fontWeight: 800, color: agent.colorCode }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: agent.colorCode }} />
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: agent.colorCode }}>
                       {agent.name}
                     </span>
                   </div>
-                  <div style={{ fontSize: '10px', color: '#64748B', marginTop: '1px' }}>
+                  <div style={{ fontSize: '8.5px', color: '#64748B' }}>
                     Click to Chat · Drag to Move
                   </div>
-                  {/* Little speech bubble arrow */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '100%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      width: 0,
-                      height: 0,
-                      borderLeft: '5px solid transparent',
-                      borderRight: '5px solid transparent',
-                      borderTop: `5px solid #FFFFFF`,
-                    }}
-                  />
                 </div>
               )}
 
-              {/* The 3D Animated Clay Mascot Character */}
-              <AgentMascot
-                agent={agent.id}
-                size={78}
-                pose={agent.pose}
-                tilt={isDragging ? dragTilt : 0}
-                interactive={false}
-              />
+              {/* 3D Transparent Clay Image Mascot with Bob & Breathing Animation */}
+              <div className="upm-bob">
+                <img
+                  src={agent.img}
+                  alt={agent.name}
+                  className="upm-img"
+                  draggable={false}
+                />
+              </div>
             </div>
           )
         })}
@@ -334,50 +710,72 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
       <div
         style={{
           position: 'fixed',
-          bottom: '18px',
-          right: '24px',
-          zIndex: 86,
+          bottom: '16px',
+          right: '20px',
+          zIndex: 9992,
           display: 'flex',
           alignItems: 'center',
-          gap: '8px',
-          backgroundColor: 'rgba(255, 255, 255, 0.92)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-pill)',
-          padding: '6px 14px',
+          gap: '6px',
+          backgroundColor: '#FFFFFF',
+          border: '1.5px solid var(--border-hairline)',
+          borderRadius: '999px',
+          padding: '5px 12px',
           boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
         }}
       >
-        {/* 4 Colored Companion Dots */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#930400' }} title="Traffic (WINE)" />
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#F9D1D9', border: '1px solid #9A243F' }} title="Events (STRAWBERRY)" />
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#95BAEB' }} title="Student (HEAVENLY)" />
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#838F58' }} title="Environment (MATCHA)" />
+        {/* 4 Agent Color Status Dots */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#930400' }} title="Rover (WINE)" />
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#F9D1D9', border: '1px solid #9A243F' }} title="Scout (STRAWBERRY)" />
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#95BAEB' }} title="Scholar (HEAVENLY)" />
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#838F58' }} title="Guardian (MATCHA)" />
         </div>
 
-        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.02em' }}>
-          4 Live Mascots
+        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
+          4 Mascots
         </span>
 
-        <div style={{ width: '1px', height: '14px', backgroundColor: 'var(--border-hairline)', margin: '0 2px' }} />
+        <div style={{ width: '1px', height: '12px', backgroundColor: 'var(--border-hairline)', margin: '0 1px' }} />
 
-        {/* Action: Neat Dock */}
+        {/* Toggle Roam Mode */}
+        <button
+          onClick={() => setIsRoaming(!isRoaming)}
+          title={isRoaming ? 'Pause autonomous roaming' : 'Start autonomous roaming along perimeter'}
+          style={{
+            background: isRoaming ? '#FFF0F0' : 'transparent',
+            border: isRoaming ? '1px solid #930400' : 'none',
+            color: isRoaming ? '#930400' : 'var(--text-secondary)',
+            fontSize: '10.5px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            padding: '3px 8px',
+            borderRadius: '999px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '3px',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <Compass size={11} />
+          <span>{isRoaming ? 'Roaming' : 'Stationary'}</span>
+        </button>
+
+        {/* Dock Companions */}
         <button
           onClick={resetToDock}
-          title="Line up companions neatly on right edge"
+          title="Line up mascots neatly on right edge"
           style={{
             background: 'transparent',
             border: 'none',
             color: 'var(--text-secondary)',
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontWeight: 600,
             cursor: 'pointer',
-            padding: '3px 7px',
+            padding: '3px 6px',
             borderRadius: '6px',
             display: 'flex',
             alignItems: 'center',
-            gap: '4px',
+            gap: '3px',
             transition: 'all 0.15s ease',
           }}
         >
@@ -385,22 +783,22 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
           <span>Dock</span>
         </button>
 
-        {/* Action: Scatter */}
+        {/* Scatter Companions */}
         <button
           onClick={scatterCompanions}
-          title="Playfully scatter mascots across the dashboard"
+          title="Scatter mascots to the 4 corners"
           style={{
             background: 'transparent',
             border: 'none',
             color: 'var(--text-secondary)',
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontWeight: 600,
             cursor: 'pointer',
-            padding: '3px 7px',
+            padding: '3px 6px',
             borderRadius: '6px',
             display: 'flex',
             alignItems: 'center',
-            gap: '4px',
+            gap: '3px',
             transition: 'all 0.15s ease',
           }}
         >
@@ -408,23 +806,104 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
           <span>Scatter</span>
         </button>
 
-        {/* Toggle Mascots Visibility */}
+        {/* Play Action Menu Trigger */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowActionMenu(!showActionMenu)}
+            title="Trigger mascot actions"
+            style={{
+              background: showActionMenu ? '#F1F5F9' : 'transparent',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              fontSize: '10.5px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: '3px 6px',
+              borderRadius: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '3px',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Play size={10} />
+            <span>Acts</span>
+          </button>
+
+          {/* Action Trigger Popover */}
+          {showActionMenu && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '100%',
+                right: '0',
+                marginBottom: '8px',
+                width: '230px',
+                backgroundColor: '#FFFFFF',
+                border: '1.5px solid var(--border-hairline)',
+                borderRadius: '14px',
+                padding: '10px',
+                boxShadow: '0 10px 32px rgba(0, 0, 0, 0.14)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '7px',
+                zIndex: 9999,
+              }}
+            >
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E293B', borderBottom: '1px solid #F1F5F9', paddingBottom: '4px' }}>
+                Trigger Cute Mascot Actions
+              </div>
+              {MASCOT_CONFIGS.map((ag) => (
+                <div key={ag.id} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <span style={{ fontSize: '9.5px', fontWeight: 700, color: ag.colorCode }}>
+                    {ag.name}:
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
+                    {(ACTIONS[ag.id] || []).map((act) => (
+                      <button
+                        key={act.n}
+                        onClick={() => {
+                          playMascotAction(ag.id, act.n)
+                          setShowActionMenu(false)
+                        }}
+                        style={{
+                          fontSize: '9.5px',
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          border: `1px solid ${ag.colorCode}`,
+                          background: ag.lightBg,
+                          color: ag.colorCode,
+                          cursor: 'pointer',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {act.n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Toggle Mascot Visibility */}
         <button
-          onClick={() => setIsVisible(!isVisible)}
-          title={isVisible ? 'Hide floating mascots' : 'Show floating mascots'}
+          onClick={() => setIsVisible(false)}
+          title="Hide mascots"
           style={{
             background: 'transparent',
             border: 'none',
             color: 'var(--text-dim)',
             cursor: 'pointer',
-            padding: '4px',
+            padding: '3px',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {isVisible ? <Eye size={13} /> : <EyeOff size={13} />}
+          <Eye size={12} />
         </button>
       </div>
     </>

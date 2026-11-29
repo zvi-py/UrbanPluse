@@ -58,3 +58,64 @@ def test_gemini_chat_environment_query():
     assert "Environmental Vitals" in data["citations"]
     assert "AQI" in data["response"] or "Ward" in data["response"] or "Camp Area" in data["response"]
 
+
+def test_gemini_chat_persona_traffic_no_key():
+    """Verify persona-specific fallback for Traffic Rover."""
+    res = client.post("/gemini/chat", json={"message": "Current corridor delays", "agent": "traffic"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "grounded_local_synthesis"
+    assert "Traffic Intelligence" in data["citations"]
+    assert "Traffic" in data["response"] or "Corridor" in data["response"]
+
+
+def test_gemini_chat_persona_events_no_key():
+    """Verify persona-specific fallback for Gathering Scout."""
+    res = client.post("/gemini/chat", json={"message": "Any cultural events today?", "agent": "events"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "grounded_local_synthesis"
+    assert "Event Intelligence" in data["citations"]
+    assert "Gathering" in data["response"] or "Festival" in data["response"]
+
+
+def test_gemini_chat_persona_student_no_key():
+    """Verify persona-specific fallback for Scholar Matcher."""
+    res = client.post("/gemini/chat", json={"message": "Robotics guilds and project leads", "agent": "student"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "grounded_local_synthesis"
+    assert "Student Connectivity" in data["citations"]
+    assert "Guild" in data["response"] or "Collegiate" in data["response"]
+
+
+def test_gemini_chat_persona_environment_no_key():
+    """Verify persona-specific fallback for Eco Guardian."""
+    res = client.post("/gemini/chat", json={"message": "Quiet study zones in Belagavi", "agent": "environment"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "grounded_local_synthesis"
+    assert "Environmental Vitals" in data["citations"]
+    assert "AQI" in data["response"] or "Noise" in data["response"] or "Ward" in data["response"]
+
+
+def test_gemini_chat_with_history():
+    """Verify conversation history handling and reply field."""
+    res = client.post(
+        "/gemini/chat",
+        json={
+            "agent": "traffic",
+            "message": "What about Khanapur Road?",
+            "history": [
+                {"role": "user", "content": "Hi Rover"},
+                {"role": "assistant", "content": "Eyes on the road! Ask me about routes."},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert "response" in data
+    assert "reply" in data
+    assert data["response"] == data["reply"]
+
+
