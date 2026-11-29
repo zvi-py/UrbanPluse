@@ -454,13 +454,22 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
   }, [fetchAllTelemetry])
 
   return (
+<<<<<<< Updated upstream
     <div className="env-platform" style={{ display: 'flex', minHeight: '100vh', background: '#0B1120', color: '#F8FAFC' }}>
+=======
+    <div style={{
+      display: 'flex',
+      minHeight: '100vh',
+      background: '#0B1714',
+      color: '#FFFFFF'
+    }}>
+>>>>>>> Stashed changes
       {/* SIDEBAR */}
       <aside style={{
         width: sidebarOpen ? '260px' : '0px',
         minWidth: sidebarOpen ? '260px' : '0px',
-        background: '#111827',
-        borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+        background: '#064E3B',
+        borderRight: '1px solid rgba(167, 243, 208, 0.15)',
         display: 'flex',
         flexDirection: 'column',
         transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -474,7 +483,7 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
         {/* Brand Header */}
         <div style={{
           padding: '20px 20px 16px',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          borderBottom: '1px solid rgba(167, 243, 208, 0.15)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between'
@@ -484,19 +493,20 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+              background: 'linear-gradient(135deg, #10B981 0%, #064E3B 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#FFFFFF'
+              color: '#FFFFFF',
+              boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
             }}>
               <Activity size={18} />
             </div>
             <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#F8FAFC', letterSpacing: '-0.01em' }}>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.01em' }}>
                 UrbanPulse
               </div>
-              <div style={{ fontSize: '10.5px', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <div style={{ fontSize: '10.5px', color: '#94A3A8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Environment Intel
               </div>
             </div>
@@ -536,7 +546,7 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
         </nav>
 
         {/* Footer info & Return to Orchestrator button */}
-        <div style={{ padding: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', background: 'rgba(0,0,0,0.1)' }}>
+        <div style={{ padding: '16px', borderTop: '1px solid rgba(167, 243, 208, 0.15)', background: 'rgba(0,0,0,0.15)' }}>
           {onBackToOrchestrator && (
             <button
               onClick={onBackToOrchestrator}
@@ -547,10 +557,10 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
                 justifyContent: 'center',
                 gap: '8px',
                 padding: '8px 12px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'rgba(167, 243, 208, 0.08)',
+                border: '1px solid rgba(167, 243, 208, 0.2)',
                 borderRadius: '6px',
-                color: '#94A3B8',
+                color: '#A7F3D0',
                 fontSize: '12px',
                 fontWeight: 500,
                 cursor: 'pointer',
@@ -562,11 +572,11 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
             </button>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: '#64748B' }}>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22C55E' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: '#94A3A8' }}>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981' }} />
             <span>Belagavi Municipal Basin</span>
           </div>
-          <div style={{ fontSize: '10px', color: '#475569', marginTop: '2px' }}>
+          <div style={{ fontSize: '10px', color: '#94A3A8', opacity: 0.8, marginTop: '2px' }}>
             58 Municipal Wards &bull; v2.4 Live
           </div>
         </div>
@@ -577,8 +587,8 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
         {/* Top Sticky Header */}
         <header style={{
           height: '60px',
-          background: '#111827',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          background: '#064E3B',
+          borderBottom: '1px solid rgba(167, 243, 208, 0.15)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -605,11 +615,11 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '14px', fontWeight: 600, color: '#F8FAFC' }}>
+              <span style={{ fontSize: '14px', fontWeight: 600, color: '#FFFFFF' }}>
                 {NAV_ITEMS.find(n => n.id === activeTab)?.label}
               </span>
-              <span style={{ fontSize: '12px', color: '#64748B' }}>&bull;</span>
-              <span style={{ fontSize: '12px', color: '#94A3B8' }}>Belagavi City, Karnataka</span>
+              <span style={{ fontSize: '12px', color: '#94A3A8' }}>&bull;</span>
+              <span style={{ fontSize: '12px', color: '#94A3A8' }}>Belagavi City, Karnataka</span>
             </div>
           </div>
 
@@ -621,15 +631,15 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
               gap: '6px',
               padding: '4px 10px',
               borderRadius: '9999px',
-              background: 'rgba(34, 197, 94, 0.12)',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
+              background: 'rgba(16, 185, 129, 0.15)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
               fontSize: '11.5px',
               fontWeight: 600,
-              color: '#4ADE80'
+              color: '#A7F3D0'
             }}>
-              <span className="pulse-dot" style={{ background: '#22C55E' }} />
+              <span className="pulse-dot" style={{ background: '#10B981' }} />
               <span>LIVE DETECTION</span>
-              <span style={{ color: '#86EFAC', fontSize: '10px', opacity: 0.85 }}>({lastSyncTime})</span>
+              <span style={{ color: '#A7F3D0', fontSize: '10px', opacity: 0.85 }}>({lastSyncTime})</span>
             </div>
 
             {/* Manual Sync Button */}
@@ -643,9 +653,9 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
                 gap: '5px',
                 padding: '5px 10px',
                 borderRadius: '6px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#CBD5E1',
+                background: 'rgba(167, 243, 208, 0.08)',
+                border: '1px solid rgba(167, 243, 208, 0.2)',
+                color: '#FFFFFF',
                 fontSize: '11.5px',
                 fontWeight: 500,
                 cursor: loading ? 'wait' : 'pointer'
@@ -662,15 +672,15 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
               gap: '6px',
               padding: '4px 10px',
               borderRadius: '9999px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: '#12352C',
+              border: '1px solid rgba(167, 243, 208, 0.2)',
               fontSize: '12px',
-              color: '#CBD5E1'
+              color: '#FFFFFF'
             }}>
               <SunMedium size={14} color="#F59E0B" />
               <span>{weatherData?.temperature_celsius || overviewData?.status?.temperature_celsius || '22.7'}°C</span>
-              <span style={{ color: '#64748B' }}>&bull;</span>
-              <span style={{ color: '#60A5FA' }}>{aqData?.aqi || overviewData?.status?.aqi || '79'} AQI</span>
+              <span style={{ color: '#94A3A8' }}>&bull;</span>
+              <span style={{ color: '#A7F3D0', fontWeight: 600 }}>{aqData?.aqi || overviewData?.status?.aqi || '79'} AQI</span>
             </div>
 
             {/* Noise Log Button */}
@@ -680,14 +690,15 @@ export default function EnvironmentDashboard({ onBackToOrchestrator }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '6px 12px',
+                padding: '6px 14px',
                 borderRadius: '6px',
-                background: '#3B82F6',
+                background: '#10B981',
                 border: 'none',
                 color: '#FFFFFF',
                 fontSize: '12px',
                 fontWeight: 600,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
               }}
             >
               <PlusCircle size={14} />

@@ -32,6 +32,7 @@ from agents.events.agent import (
 
 client = TestClient(app)
 
+<<<<<<< Updated upstream
 # ---------------------------------------------------------------------------
 # Reference datetime — fixed so tests never depend on today's date
 # ---------------------------------------------------------------------------
@@ -54,6 +55,24 @@ FX007,Past Event Completed,This event already ended before our reference NOW and
 FX008,Free IoT Workshop,Hands-on workshop on IoT Arduino and Raspberry Pi embedded systems. Free registration for students.,workshop,IoT;Arduino;Raspberry-Pi;embedded-systems;electronics;free,SDMCET Lab,15.8540,74.5025,2025-11-11T09:00:00+00:00,2025-11-11T17:00:00+00:00,80,True,SDMCET ECE
 FX009,Concert High Attendance,A massive outdoor music concert with rock bands and indie artists expected to draw a huge crowd.,music,music;concert;rock;outdoor;live-music,Race Course Ground,15.8450,74.4800,2025-11-10T16:00:00+00:00,2025-11-10T22:00:00+00:00,1500,False,Music Collective
 """
+=======
+
+def test_events_nearby_schema():
+    response = client.get("/events/nearby")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["agent"] == "events"
+    assert body["status"] == "ok"
+    assert body["source"] in ("live_api", "stub")
+    assert "timestamp" in body
+    assert "data" in body
+
+
+def test_events_nearby_returns_three_events():
+    response = client.get("/events/nearby")
+    events = response.json()["data"]["events"]
+    assert len(events) >= 3
+>>>>>>> Stashed changes
 
 
 @pytest.fixture

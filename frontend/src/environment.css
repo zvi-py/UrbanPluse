@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 /* UrbanPulse Smart City Dark Navy Intelligence Theme (scoped to .env-platform) */
 .env-platform {
   --bg-main: #0B1120;
@@ -9,27 +10,67 @@
   --primary: #3B82F6;
   --primary-glow: rgba(59, 130, 246, 0.25);
   --success: #22C55E;
+=======
+/* UrbanPulse Smart City Emerald Forest Intelligence Theme */
+:root {
+  --bg-main: #0B1714;
+  --bg-sidebar: #064E3B;
+  --bg-card: #12352C;
+  --bg-card-hover: #164035;
+  --bg-subtle: rgba(167, 243, 208, 0.06);
+
+  --primary: #10B981;
+  --primary-glow: rgba(16, 185, 129, 0.35);
+  --primary-hover: #059669;
+
+  --highlight: #A7F3D0;
+  --highlight-glow: rgba(167, 243, 208, 0.25);
+
+  --success: #10B981;
+>>>>>>> Stashed changes
   --warning: #F59E0B;
   --danger: #EF4444;
   --unverified: #64748B;
 
+<<<<<<< Updated upstream
   --text-main: #F8FAFC;
   --text-muted: #94A3B8;
   --text-dim: #64748B;
 
   --border-light: rgba(255, 255, 255, 0.08);
   --border-focus: rgba(59, 130, 246, 0.4);
+=======
+  --text-main: #FFFFFF;
+  --text-muted: #94A3A8;
+  --text-dim: #6B7B80;
+  --text-highlight: #A7F3D0;
+
+  --border-light: rgba(167, 243, 208, 0.15);
+  --border-focus: rgba(16, 185, 129, 0.5);
+>>>>>>> Stashed changes
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 9999px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
 
+<<<<<<< Updated upstream
   background-color: var(--bg-main);
+=======
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #0B1120;
+>>>>>>> Stashed changes
   color: var(--text-main);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  min-height: 100vh;
 }
 
 .env-platform * {
@@ -44,6 +85,7 @@
 .env-platform ::-webkit-scrollbar-track {
   background: var(--bg-sidebar);
 }
+<<<<<<< Updated upstream
 .env-platform ::-webkit-scrollbar-thumb {
   background: #334155;
   border-radius: 4px;
@@ -54,14 +96,32 @@
 
 /* Glass Card */
 .env-platform .smart-card {
+=======
+::-webkit-scrollbar-thumb {
+  background: #12352C;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10B981;
+}
+
+/* Glass / Forest Card */
+.smart-card {
+>>>>>>> Stashed changes
   background-color: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45);
   transition: all 0.2s ease-in-out;
 }
+<<<<<<< Updated upstream
 .env-platform .smart-card:hover {
   border-color: rgba(255, 255, 255, 0.14);
+=======
+.smart-card:hover {
+  border-color: rgba(167, 243, 208, 0.28);
+  background-color: var(--bg-card-hover);
+>>>>>>> Stashed changes
 }
 
 /* Nav Item */
@@ -81,11 +141,17 @@
 }
 .env-platform .nav-item:hover {
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.08);
 }
+<<<<<<< Updated upstream
 .env-platform .nav-item.active {
   color: #60A5FA;
   background: rgba(59, 130, 246, 0.12);
+=======
+.nav-item.active {
+  color: var(--highlight);
+  background: rgba(16, 185, 129, 0.20);
+>>>>>>> Stashed changes
   border-left: 3px solid var(--primary);
   font-weight: 600;
 }
@@ -97,9 +163,10 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   color: var(--text-muted);
 }
+<<<<<<< Updated upstream
 .env-platform .nav-item.active .badge-count {
   background: rgba(59, 130, 246, 0.25);
   color: #93C5FD;
@@ -114,18 +181,39 @@
   background: #172033 !important;
   color: #f8fafc !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6) !important;
+=======
+.nav-item.active .badge-count {
+  background: rgba(167, 243, 208, 0.22);
+  color: var(--highlight);
 }
+
+/* Map Leaflet Dark Theme Overrides */
+.leaflet-container {
+  background: #0B1714 !important;
+  font-family: var(--font-sans);
+}
+.leaflet-popup-content-wrapper {
+  background: #12352C !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(167, 243, 208, 0.25) !important;
+>>>>>>> Stashed changes
+  border-radius: 8px !important;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.7) !important;
+}
+<<<<<<< Updated upstream
 .env-platform .leaflet-popup-tip {
   background: #172033 !important;
+=======
+.leaflet-popup-tip {
+  background: #12352C !important;
+>>>>>>> Stashed changes
 }
 
 /* Ward Number Badge Pill on Map */
 .ward-number-badge {
-  background: rgba(15, 23, 42, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  color: #F8FAFC !important;
+  background: rgba(6, 78, 59, 0.95) !important;
+  border: 1px solid rgba(167, 243, 208, 0.4) !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   font-size: 10px !important;
   padding: 1px 5px !important;

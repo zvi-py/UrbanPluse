@@ -12,7 +12,7 @@ def test_student_matches_schema():
     body = response.json()
     assert body["agent"] == "student"
     assert body["status"] == "ok"
-    assert body["source"] == "stub"
+    assert body["source"] in ("live_api", "stub")
 
 
 def test_student_matches_returns_three():

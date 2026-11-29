@@ -19,9 +19,14 @@ Endpoints:
 """
 from __future__ import annotations
 
+<<<<<<< Updated upstream
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+=======
+from typing import Optional
+from fastapi import APIRouter, Query
+>>>>>>> Stashed changes
 
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -69,6 +74,7 @@ class FeedbackRequest(BaseModel):
 
 @router.get("/nearby", response_model=AgentResponse)
 def events_nearby(
+<<<<<<< Updated upstream
     lat: float = Query(default=15.8497, ge=-90, le=90, description="Observer latitude"),
     lng: float = Query(default=74.4977, ge=-180, le=180, description="Observer longitude"),
     radius_km: float = Query(default=5.0, gt=0, le=100, description="Search radius in km"),
@@ -126,6 +132,32 @@ def events_nearby(
 
     if result.get("fallback_reason"):
         alerts.append(Alert(level="info", message=result["fallback_reason"]))
+=======
+    q: Optional[str] = Query(None, description="Interest query for event recommendations")
+) -> AgentResponse:
+    """GET /events/nearby — Live TF-IDF events recommendation engine."""
+    data = get_nearby_events(query_interest=q or "technology AI coding hackathon festival culture")
+    
+    alerts: list[Alert] = []
+    events_list = data.get("events", [])
+    
+    high_attendance_events = [e for e in events_list if e.get("high_attendance")]
+    if high_attendance_events:
+        top_event = high_attendance_events[0]
+        alerts.append(
+            Alert(
+                level="info",
+                message=f"{top_event['title']} is nearby — high attendance expected ({top_event.get('expected_footfall', 0)} attendees).",
+            )
+        )
+    else:
+        alerts.append(
+            Alert(
+                level="info",
+                message="Live Belagavi municipal events and cultural feeds updated.",
+            )
+        )
+>>>>>>> Stashed changes
 
     return make_response(
         agent="events",
@@ -248,6 +280,7 @@ def events_high_impact(
         data={"high_impact_events": events, "count": len(events), "hours_ahead": hours_ahead},
         alerts=alerts,
         location=BELAGAVI,
+<<<<<<< Updated upstream
         source="csv_fallback",
     )
 
@@ -419,4 +452,7 @@ def event_detail(event_id: str) -> AgentResponse:
         alerts=alerts,
         location=Location(lat=event["lat"], lng=event["lng"]),
         source="csv_fallback",
+=======
+        source=data.get("source", "live_api"),
+>>>>>>> Stashed changes
     )

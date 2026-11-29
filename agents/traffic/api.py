@@ -1,9 +1,7 @@
-
 """
 FastAPI router for the Traffic Agent.
 Prefix /traffic is mounted by backend.main.
 """
-
 from __future__ import annotations
 
 from fastapi import APIRouter
@@ -18,8 +16,7 @@ BELAGAVI = Location(lat=15.8497, lng=74.4977)
 
 @router.get("/status", response_model=AgentResponse)
 def traffic_status() -> AgentResponse:
-    """GET /traffic/status — Traffic congestion and incident status."""
-
+    """GET /traffic/status — Live traffic congestion and corridor incident status."""
     data = get_traffic_status()
 
     alerts = [
@@ -32,5 +29,5 @@ def traffic_status() -> AgentResponse:
         data=data,
         alerts=alerts,
         location=BELAGAVI,
-        source=data.get("source", "stub"),
+        source=data.get("source", "live_api"),
     )

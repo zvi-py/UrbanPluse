@@ -119,8 +119,8 @@ export default function CityOverview({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* 1. TOP BANNER */}
       <div style={{
-        background: 'linear-gradient(135deg, rgba(23, 32, 51, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        background: 'linear-gradient(135deg, #12352C 0%, #064E3B 100%)',
+        border: '1px solid rgba(167, 243, 208, 0.2)',
         borderRadius: '14px',
         padding: '24px 28px',
         display: 'flex',
@@ -128,19 +128,19 @@ export default function CityOverview({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '20px',
-        boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.4)'
+        boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.5)'
       }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', maxWidth: '780px' }}>
           <div style={{
             width: '44px',
             height: '44px',
             borderRadius: '12px',
-            background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+            background: 'linear-gradient(135deg, #10B981 0%, #064E3B 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: '#FFFFFF',
-            boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)',
+            boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
             flexShrink: 0
           }}>
             <Activity size={24} />
@@ -148,7 +148,7 @@ export default function CityOverview({
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '4px' }}>
-              <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#F8FAFC', letterSpacing: '-0.02em' }}>
+              <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.02em' }}>
                 Belagavi City Environmental Intelligence
               </h1>
               <span style={{
@@ -156,29 +156,29 @@ export default function CityOverview({
                 fontWeight: 600,
                 padding: '2px 9px',
                 borderRadius: '9999px',
-                background: 'rgba(59, 130, 246, 0.18)',
-                color: '#60A5FA',
-                border: '1px solid rgba(59, 130, 246, 0.3)'
+                background: 'rgba(16, 185, 129, 0.2)',
+                color: '#A7F3D0',
+                border: '1px solid rgba(16, 185, 129, 0.35)'
               }}>
                 Karnataka, India
               </span>
             </div>
 
-            <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#94A3B8', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#94A3A8', lineHeight: 1.5 }}>
               Continuous urban environmental monitoring, meteorological tracking, and AI-driven anomaly surveillance across all 58 municipal wards.
             </p>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap', fontSize: '11.5px', color: '#94A3B8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap', fontSize: '11.5px', color: '#94A3A8' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={13} color="#60A5FA" />
+                <Clock size={13} color="#A7F3D0" />
                 <span>Last Sync: Real-time live</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Layers size={13} color="#60A5FA" />
+                <Layers size={13} color="#A7F3D0" />
                 <span>Total Wards: 58 Municipal Wards</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <CheckCircle2 size={13} color="#22C55E" />
+                <CheckCircle2 size={13} color="#10B981" />
                 <span>Active Station Coverage: {citySummary.monitored_wards_count || 49} Wards</span>
               </div>
             </div>
@@ -192,7 +192,7 @@ export default function CityOverview({
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            background: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
+            background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
             border: 'none',
             color: '#FFFFFF',
             padding: '11px 20px',
@@ -200,7 +200,7 @@ export default function CityOverview({
             fontWeight: 600,
             fontSize: '13.5px',
             cursor: 'pointer',
-            boxShadow: '0 4px 15px rgba(59, 130, 246, 0.35)',
+            boxShadow: '0 4px 15px rgba(16, 185, 129, 0.35)',
             transition: 'all 0.15s ease'
           }}
         >
@@ -218,8 +218,8 @@ export default function CityOverview({
         flexWrap: 'wrap',
         gap: '12px',
         padding: '10px 16px',
-        background: '#111827',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        background: '#12352C',
+        border: '1px solid rgba(167, 243, 208, 0.15)',
         borderRadius: '10px'
       }}>
         {/* Search Input */}
@@ -227,8 +227,8 @@ export default function CityOverview({
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
-          background: '#0B1120',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          background: '#0B1714',
+          border: '1px solid rgba(167, 243, 208, 0.15)',
           borderRadius: '8px',
           padding: '8px 14px',
           flex: '1',

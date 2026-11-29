@@ -58,8 +58,8 @@ export default function AlertCenter({ alerts = [], wards = [] }) {
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        background: '#172033',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        background: '#12352C',
+        border: '1px solid rgba(167, 243, 208, 0.15)',
         borderRadius: '8px',
         padding: '10px 16px',
         flexWrap: 'wrap'

@@ -84,30 +84,30 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
       padding: '16px'
     }}>
       <div style={{
-        background: '#172033',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
+        background: '#12352C',
+        border: '1px solid rgba(167, 243, 208, 0.25)',
         borderRadius: '12px',
         width: '100%',
         maxWidth: '520px',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
         overflow: 'hidden'
       }}>
         {/* Header */}
         <div style={{
           padding: '18px 24px',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          borderBottom: '1px solid rgba(167, 243, 208, 0.15)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: 'rgba(255, 255, 255, 0.02)'
+          background: 'rgba(6, 78, 59, 0.4)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              background: 'rgba(59, 130, 246, 0.15)',
-              color: '#60A5FA',
+              background: 'rgba(16, 185, 129, 0.2)',
+              color: '#A7F3D0',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
@@ -115,10 +115,10 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
               <Volume2 size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#F8FAFC' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#FFFFFF' }}>
                 Log Community Acoustic Incident
               </h3>
-              <p style={{ margin: 0, fontSize: '11px', color: '#94A3B8' }}>
+              <p style={{ margin: 0, fontSize: '11px', color: '#94A3A8' }}>
                 Citizen crowdsourced reporting for Belagavi municipal wards
               </p>
             </div>
@@ -207,10 +207,10 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                     onClick={() => setCategory(cat.id)}
                     style={{
                       padding: '8px 10px',
-                      background: category === cat.id ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                      border: category === cat.id ? '1px solid #3B82F6' : '1px solid rgba(255, 255, 255, 0.06)',
+                      background: category === cat.id ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.03)',
+                      border: category === cat.id ? '1px solid #10B981' : '1px solid rgba(167, 243, 208, 0.1)',
                       borderRadius: '6px',
-                      color: category === cat.id ? '#93C5FD' : '#94A3B8',
+                      color: category === cat.id ? '#A7F3D0' : '#94A3A8',
                       fontSize: '12px',
                       textAlign: 'left',
                       cursor: 'pointer',
@@ -225,7 +225,7 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
 
             {/* Description */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#94A3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#94A3A8', marginBottom: '6px' }}>
                 INCIDENT DESCRIPTION
               </label>
               <textarea
@@ -236,10 +236,10 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                 style={{
                   width: '100%',
                   padding: '10px 12px',
-                  background: '#0F172A',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  background: '#0B1714',
+                  border: '1px solid rgba(167, 243, 208, 0.2)',
                   borderRadius: '6px',
-                  color: '#F8FAFC',
+                  color: '#FFFFFF',
                   fontSize: '13px',
                   outline: 'none',
                   resize: 'vertical'
@@ -250,7 +250,7 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
             {/* Optional decibel and reporter */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#94A3B8', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#94A3A8', marginBottom: '4px' }}>
                   ESTIMATED DECIBELS (OPTIONAL)
                 </label>
                 <input
@@ -264,17 +264,17 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                   style={{
                     width: '100%',
                     padding: '8px 10px',
-                    background: '#0F172A',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    background: '#0B1714',
+                    border: '1px solid rgba(167, 243, 208, 0.2)',
                     borderRadius: '6px',
-                    color: '#F8FAFC',
+                    color: '#FFFFFF',
                     fontSize: '13px',
                     outline: 'none'
                   }}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#94A3B8', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#94A3A8', marginBottom: '4px' }}>
                   REPORTER ALIAS (OPTIONAL)
                 </label>
                 <input
@@ -285,10 +285,10 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                   style={{
                     width: '100%',
                     padding: '8px 10px',
-                    background: '#0F172A',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    background: '#0B1714',
+                    border: '1px solid rgba(167, 243, 208, 0.2)',
                     borderRadius: '6px',
-                    color: '#F8FAFC',
+                    color: '#FFFFFF',
                     fontSize: '13px',
                     outline: 'none'
                   }}
@@ -304,9 +304,9 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                 style={{
                   padding: '9px 16px',
                   background: 'transparent',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  border: '1px solid rgba(167, 243, 208, 0.2)',
                   borderRadius: '6px',
-                  color: '#94A3B8',
+                  color: '#94A3A8',
                   fontSize: '13px',
                   fontWeight: 500,
                   cursor: 'pointer'
@@ -319,7 +319,7 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                 disabled={submitting}
                 style={{
                   padding: '9px 20px',
-                  background: submitting ? '#2563EB' : '#3B82F6',
+                  background: submitting ? '#059669' : '#10B981',
                   border: 'none',
                   borderRadius: '6px',
                   color: '#FFFFFF',
@@ -328,7 +328,8 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
                   cursor: submitting ? 'wait' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px'
+                  gap: '6px',
+                  boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
                 }}
               >
                 {submitting ? 'Submitting...' : 'Submit Report'}

@@ -18,6 +18,131 @@ import './dashboard-video.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
+<<<<<<< Updated upstream
+=======
+const AGENTS = [
+  { key: 'traffic', label: '🚦 Traffic Agent', endpoint: '/traffic/status', dev: 'Developer 1' },
+  { key: 'events', label: '🎉 Events Agent', endpoint: '/events/nearby', dev: 'Developer 2' },
+  { key: 'student', label: '🎓 Student Agent', endpoint: '/student/matches', dev: 'Developer 3' },
+  { key: 'environment', label: '🌿 Environment Agent', endpoint: '/environment/status', dev: 'Developer 4 (Active)' },
+]
+
+function AgentBox({ label, data, loading, error, dev, onOpenDeepDive }) {
+  const isEnv = label.includes('Environment')
+
+  return (
+    <div style={{
+      background: isEnv ? '#12352C' : '#172033',
+      border: isEnv ? '1.5px solid #10B981' : '1px solid rgba(255, 255, 255, 0.08)',
+      margin: '12px',
+      padding: '20px',
+      borderRadius: '10px',
+      minWidth: '320px',
+      maxWidth: '520px',
+      flex: '1 1 340px',
+      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
+      color: '#F8FAFC'
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>{label}</h3>
+        <span style={{ fontSize: '11px', color: '#94A3B8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 8px', borderRadius: '4px' }}>
+          {dev}
+        </span>
+      </div>
+
+      {loading && <p style={{ color: '#94A3B8', fontSize: '13px' }}>Loading agent telemetry...</p>}
+      {error && <p style={{ color: '#EF4444', fontSize: '13px' }}>Error: {error}</p>}
+      
+      {data && (
+        <>
+          <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '8px', display: 'flex', gap: '12px' }}>
+            <span>Source: <strong style={{ color: data.source === 'live_api' ? (isEnv ? '#10B981' : '#22C55E') : '#F59E0B' }}>{data.source}</strong></span>
+            <span>Status: <strong style={{ color: isEnv ? '#A7F3D0' : '#60A5FA' }}>{data.status}</strong></span>
+          </div>
+          <pre style={{
+            background: isEnv ? '#0B1714' : '#0B1120',
+            border: isEnv ? '1px solid rgba(167, 243, 208, 0.15)' : '1px solid rgba(255, 255, 255, 0.05)',
+            padding: '12px',
+            borderRadius: '6px',
+            overflow: 'auto',
+            maxHeight: '220px',
+            fontSize: '11.5px',
+            color: isEnv ? '#A7F3D0' : '#CBD5E1',
+            lineHeight: 1.4
+          }}>
+            {JSON.stringify(data.data, null, 2)}
+          </pre>
+
+          {isEnv && (
+            <button
+              onClick={onOpenDeepDive}
+              style={{
+                marginTop: '14px',
+                width: '100%',
+                padding: '9px 16px',
+                background: '#10B981',
+                border: 'none',
+                borderRadius: '6px',
+                color: '#FFFFFF',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.35)'
+              }}
+            >
+              <span>Launch 58 Wards Environmental Intelligence Platform &rarr;</span>
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+const FALLBACK_DATA = {
+  traffic: {
+    agent: 'traffic',
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    location: { lat: 15.8497, lng: 74.4977 },
+    data: { congestion_level: 'moderate', average_speed_kmh: 32.5, active_incidents: 1 },
+    alerts: [{ level: 'info', message: 'Moderate traffic near College Road.' }],
+    source: 'csv_fallback'
+  },
+  events: {
+    agent: 'events',
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    location: { lat: 15.8497, lng: 74.4977 },
+    data: { upcoming_events: [{ title: 'KLE Tech Fest 2024', venue: 'KLE Technological University', attendance: 'high' }] },
+    alerts: [{ level: 'info', message: 'High-attendance event active.' }],
+    source: 'stub'
+  },
+  student: {
+    agent: 'student',
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    location: { lat: 15.8497, lng: 74.4977 },
+    data: { study_spots: 4, safe_transit_routes: 3, student_density: 'medium' },
+    alerts: [{ level: 'info', message: 'Campus transit operating normally.' }],
+    source: 'stub'
+  },
+  environment: {
+    agent: 'environment',
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    location: { lat: 15.8497, lng: 74.4977 },
+    data: { aqi: 84.0, aqi_category: 'Moderate', temperature_celsius: 26.4, humidity_percent: 68 },
+    alerts: [{ level: 'info', message: 'Continuous urban environmental monitoring active.' }],
+    source: 'live_api'
+  }
+}
+
+>>>>>>> Stashed changes
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
   const [searchQuery, setSearchQuery] = useState('')
@@ -150,6 +275,7 @@ export default function App() {
   const alerts = overview?.alerts || []
 
   return (
+<<<<<<< Updated upstream
     <div className="video-dashboard-layout">
       {/* 1. Left Fixed Sidebar */}
       <AppSidebar
@@ -307,6 +433,50 @@ export default function App() {
             </div>
           )}
         </div>
+=======
+    <div style={{
+      background: '#0B1120',
+      minHeight: '100vh',
+      color: '#F8FAFC',
+      padding: '24px 32px'
+    }}>
+      {/* Header with Switcher */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '16px',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        paddingBottom: '20px',
+        marginBottom: '24px'
+      }}>
+        <div>
+          <h1 style={{ margin: '0 0 4px', fontSize: '24px', fontWeight: 700, color: '#F8FAFC' }}>
+            🌆 UrbanPulse Multi-Agent Orchestrator
+          </h1>
+          <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>
+            Multi-agent AI platform for smart urban life — Belagavi, Karnataka
+          </p>
+        </div>
+
+        <button
+          onClick={() => setViewMode('environment')}
+          style={{
+            padding: '10px 20px',
+            background: 'linear-gradient(135deg, #10B981 0%, #064E3B 100%)',
+            border: 'none',
+            borderRadius: '8px',
+            color: '#FFFFFF',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            boxShadow: '0 4px 15px rgba(16, 185, 129, 0.35)'
+          }}
+        >
+          🌿 Switch to Environment Intelligence Platform &rarr;
+        </button>
+>>>>>>> Stashed changes
       </div>
 
       {/* Host Event Slide-over Modal Form */}

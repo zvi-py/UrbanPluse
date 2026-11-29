@@ -340,8 +340,8 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
 
           {/* Search Input */}
           <div style={{
-            background: '#172033',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: '#12352C',
+            border: '1px solid rgba(167, 243, 208, 0.15)',
             borderRadius: '6px',
             padding: '6px 10px',
             display: 'flex',
@@ -583,8 +583,8 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
               value={mapProvider}
               onChange={(e) => setMapProvider(e.target.value)}
               style={{
-                background: '#172033',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: '#12352C',
+                border: '1px solid rgba(167, 243, 208, 0.2)',
                 borderRadius: '6px',
                 color: '#F8FAFC',
                 fontSize: '11.5px',

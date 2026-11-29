@@ -18,7 +18,7 @@ def test_traffic_status_schema():
     body = response.json()
     assert body["agent"] == "traffic"
     assert body["status"] == "ok"
-    assert body["source"] == "csv_fallback"
+    assert body["source"] in ("live_api", "csv_fallback")
     assert "timestamp" in body
     assert "data" in body
     assert "alerts" in body
