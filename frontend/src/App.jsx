@@ -22,7 +22,18 @@ import './dashboard-video.css'
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search)
+        const tab = params.get('tab')
+        if (tab && ['overview', 'student', 'events', 'traffic', 'environment', 'agents_core', 'map'].includes(tab)) {
+          return tab
+        }
+      }
+    } catch {}
+    return 'overview'
+  }) // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
   const [searchQuery, setSearchQuery] = useState('')
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
@@ -255,9 +266,16 @@ export default function App() {
           )}
 
           {activeTab === 'student' && (
-            <div style={{ flex: 1, padding: '28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Student Connectivity & Peer Matcher</h2>
+            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                  <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                    Belagavi Student Mesh · Rooms, Live Streams & Project Needs
+                  </h2>
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                    Connect, chat in student rooms, join live study streams, and find project teammates across SGBIT, KLE Tech, KLS GIT & VTU
+                  </div>
+                </div>
                 <button
                   onClick={() => setActiveTab('overview')}
                   style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
@@ -269,6 +287,7 @@ export default function App() {
                 data={studentData}
                 loading={loading && !overview}
                 error={!studentData && !loading ? 'No peer network telemetry available.' : null}
+                onOpenChat={(agent) => setActiveChatAgent(agent || 'student')}
               />
             </div>
           )}

@@ -902,7 +902,7 @@ export default function DashboardMain({
               </div>
 
               <button
-                onClick={() => onOpenChat && onOpenChat('student')}
+                onClick={() => onSelectTab && onSelectTab('student')}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -912,7 +912,7 @@ export default function DashboardMain({
                   cursor: 'pointer',
                 }}
               >
-                Match &rarr;
+                Open Mesh &rarr;
               </button>
             </div>
 
@@ -924,7 +924,7 @@ export default function DashboardMain({
               ].map((guild, idx) => (
                 <div
                   key={idx}
-                  onClick={() => onOpenChat && onOpenChat('student')}
+                  onClick={() => onSelectTab && onSelectTab('student')}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
