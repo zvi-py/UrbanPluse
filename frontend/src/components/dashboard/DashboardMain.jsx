@@ -47,7 +47,7 @@ export default function DashboardMain({
       title: 'Smart City Hackathon 2026',
       category: 'hackathon',
       venue: 'Belagavi Smart City Command Centre',
-      organizer: 'BCC & SGBIT AI Dept',
+      organizer: 'Belagavi Student Tech Club & SGBIT',
       start_datetime: '2026-12-05T09:00:00+00:00',
       expected_attendance: 280,
       high_attendance: true,
@@ -241,7 +241,7 @@ export default function DashboardMain({
 
             <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: '6px 0 0 0', maxWidth: '780px' }}>
               Discover verified campus fests, hackathons, and city events posted across LinkedIn & Instagram.
-              Connect with engineering student guilds, plan detours, and check BCC ward micro-climate.
+              Connect with engineering student guilds, plan commute detours, and find quiet study spots with fresh air.
             </p>
           </div>
 
@@ -354,7 +354,7 @@ export default function DashboardMain({
                 cursor: 'pointer',
               }}
             >
-              🍃 BCC AQI: 42 (Clean)
+              🍃 Campus Air: 42 (Clean & Fresh)
             </span>
           </div>
         </div>
@@ -925,7 +925,7 @@ export default function DashboardMain({
                     Campus Climate & Study Spots
                   </h3>
                   <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                    Eco Guardian · 58 BCC Wards
+                    Eco Guardian · Study Havens & Clean Air
                   </div>
                 </div>
               </div>
@@ -955,7 +955,7 @@ export default function DashboardMain({
                 }}
               >
                 <div style={{ fontSize: '10px', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>
-                  BCC Ward AQI
+                  Campus AQI
                 </div>
                 <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--agent-env)', fontFamily: 'monospace' }}>
                   42 · Good

@@ -79,7 +79,7 @@ export default function AgentMascot({
     },
     environment: {
       name: 'Eco Guardian',
-      role: '58 BCC Ward Vitals',
+      role: 'Campus Climate & Study Spots',
       bodyBase: '#838F58',       // MATCHA
       bodyLight: '#A7B576',      // Matcha soft specular
       bodyShadow: '#525B34',     // Deep olive clay shadow

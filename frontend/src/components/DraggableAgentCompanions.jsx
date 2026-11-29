@@ -168,7 +168,7 @@ const MASCOT_CONFIGS = [
     id: 'environment',
     name: 'Eco Guardian',
     alias: 'guardian',
-    role: 'Air & Ward Vitals',
+    role: 'Campus Climate & Study Spots',
     colorName: 'MATCHA',
     colorCode: '#5D673B',
     accentCode: '#838F58',

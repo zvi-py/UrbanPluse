@@ -197,7 +197,7 @@ export default function App() {
       (envData?.aqi && envData.aqi > 55)
     )
     if (hasEnvAlert) {
-      sigs.environment = 'Sensor vitals alert: micro-climate / acoustic variation monitored across 58 BCC wards.'
+      sigs.environment = 'Campus Climate alert: fresh air & quiet study spots monitored across Belagavi student zones.'
     }
 
     return sigs

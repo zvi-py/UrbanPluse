@@ -7,7 +7,7 @@ const QUICK_PROMPTS = [
   { label: '🚦 Traffic Bottlenecks & Detours', prompt: 'What are the main traffic bottlenecks in Belagavi right now and what detours should commuters take?' },
   { label: '🏛️ Weekend Campus Gatherings', prompt: 'What are the top upcoming events and tech fests in Belagavi colleges this week?' },
   { label: '🎓 Collegiate Student Projects', prompt: 'Which student groups at KLE Tech and KLS GIT are active in robotics and AI collaboration?' },
-  { label: '🌿 Quiet Study Zones in Belagavi', prompt: 'Which BCC wards have the lowest noise levels and best air quality for focused study?' },
+  { label: '🌿 Quiet Study Zones in Belagavi', prompt: 'Which campus locations and library zones in Belagavi have the lowest noise levels and best air quality for focused study?' },
   { label: 'Executive Urban Briefing', prompt: 'Provide a complete cross-agent executive briefing for Belagavi today across transit, fests, and environment.' },
 ]
 
@@ -15,7 +15,7 @@ export default function GeminiAssistantModal({ isOpen, onClose }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: 'Welcome to the **UrbanPulse Gemini Intelligence Synthesizer**. I monitor real-time telemetry across Belagavi’s 12 traffic arteries, 26 active campus gatherings, student peer networks, and 58 BCC environmental wards.\n\nHow can I assist your transit, campus, or civic planning today?',
+      content: 'Welcome to the **UrbanPulse Gemini Intelligence Synthesizer**. I monitor real-time telemetry across Belagavi’s 12 traffic arteries, 26 active campus gatherings, student peer networks, and campus climate & quiet study zones.\n\nHow can I assist your transit, campus, or study planning today?',
       citations: ['Traffic Intelligence', 'Event Intelligence', 'Environmental Vitals'],
       model: 'gemini-1.5-flash',
     },
@@ -177,7 +177,7 @@ export default function GeminiAssistantModal({ isOpen, onClose }) {
                 </span>
               </div>
               <p style={{ fontSize: '11.5px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
-                Grounded on 12 Traffic Corridors · 26 Campus Events · 58 BCC Wards
+                Grounded on 12 Traffic Corridors · 26 Campus Events · Campus Climate & Study Zones
               </p>
             </div>
           </div>

@@ -220,7 +220,7 @@ export default function MetricCardsBar({ overview, eventsData, trafficData, envD
             Nominal · AQI 48
           </span>
         </div>
-        <div style={subtextStyle}>All 58 BCC wards synchronized</div>
+        <div style={subtextStyle}>Campus climate & study havens synchronized</div>
       </div>
     </div>
   )

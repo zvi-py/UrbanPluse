@@ -8,6 +8,7 @@ import {
   Cpu,
   Activity,
   ShieldCheck,
+  Leaf,
   Bot,
 } from 'lucide-react'
 import AgentLineup from '../AgentLineup.jsx'
@@ -28,7 +29,7 @@ export default function AppSidebar({
     { id: 'student', label: 'Student Network', icon: Users },
     { id: 'events', label: 'Campus Gatherings', icon: Compass },
     { id: 'traffic', label: 'Traffic Corridors', icon: Activity },
-    { id: 'environment', label: '58 BCC Wards', icon: ShieldCheck },
+    { id: 'environment', label: 'Campus Climate & Eco', icon: Leaf },
   ]
 
   return (

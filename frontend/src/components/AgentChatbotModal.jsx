@@ -77,24 +77,24 @@ I connect 118 verified engineering scholars across **KLS GIT**, **KLE Tech**, **
   environment: {
     id: 'environment',
     name: 'Eco Guardian',
-    title: '58 BCC Ward Vitals Companion',
-    domain: 'Air Quality, Acoustic Noise & Micro-Climate',
+    title: 'Campus Climate & Quiet Study Companion',
+    domain: 'Air Quality, Acoustic Noise & Quiet Study Havens',
     tag: 'MATCHA · #838F58',
     accentColor: '#5D673B',
     accentBg: '#F5F7ED',
     accentBorder: 'rgba(93, 103, 59, 0.25)',
     icon: Activity,
     pose: 'sleep',
-    welcome: `🌿 **Greetings! I'm your Environmental Vitals Guardian.**
+    welcome: `🌿 **Greetings! I'm Eco Guardian, your Campus Climate & Study Haven companion.**
 
-I surveil air quality indices (AQI), acoustic noise levels, and weather vitals across all **58 Belagavi City Corporation (BCC) wards**.
+I monitor real-time air quality (AQI), acoustic noise levels (dB), and weather across Belagavi campuses, libraries, and student study havens.
 
-*Ask me about current AQI, quiet study zones in the city, or ward-level telemetry!*`,
+*Ask me about quiet library study zones, campus weather, or outdoor green spots!*`,
     suggestions: [
-      { label: '🍃 What is the AQI in Belagavi today?', prompt: 'What is the current average air quality index (AQI) in Belagavi and is it healthy?' },
-      { label: '🤫 Quietest study zones in Belagavi', prompt: 'Which BCC wards have the lowest ambient noise levels for focused studying?' },
-      { label: '🌡️ Belagavi weather & temperature today', prompt: 'What is the current temperature, humidity, and rainfall forecast for Belagavi?' },
-      { label: '🏭 Udyambag industrial ward acoustic level', prompt: 'What are the environmental and noise telemetry readings for Udyambag Industrial Ward?' },
+      { label: '🤫 Quietest study zones in Belagavi', prompt: 'Which campus libraries and quiet zones in Belagavi have the lowest ambient noise levels for focused studying?' },
+      { label: '🍃 What is the air quality around campus today?', prompt: 'What is the current average air quality index (AQI) around Belagavi colleges and is it healthy?' },
+      { label: '🌡️ Belagavi student weather & temperature', prompt: 'What is the current temperature, weather, and forecast for Belagavi students today?' },
+      { label: '📚 Central Library & Camp reading spots', prompt: 'What are the acoustic noise levels and conditions at the Central Library and Camp study spots?' },
     ],
   },
 }

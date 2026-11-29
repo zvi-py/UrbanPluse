@@ -80,7 +80,7 @@ def _get_live_city_snapshot() -> Dict[str, Any]:
         "traffic_text": "\n".join(corridor_summaries),
         "events_text": "\n".join(event_summaries),
         "students_text": "\n".join(student_summaries),
-        "env_text": f"Average AQI: {env_vitals.get('avg_aqi', 48)} (Good), Acoustic Noise: {env_vitals.get('avg_noise_db', 54)} dB across 58 BCC wards.",
+        "env_text": f"Average AQI: {env_vitals.get('avg_aqi', 48)} (Good), Acoustic Noise: {env_vitals.get('avg_noise_db', 54)} dB across Belagavi student campus zones.",
     }
 
 
@@ -120,21 +120,21 @@ def _call_google_gemini_api(
         )
     elif agent == "environment":
         system_instruction = (
-            "You are Eco Guardian, the calm, watchful environmental vitals and air-quality guide mascot for Belagavi, Karnataka. "
-            "Focus on air quality indices (AQI), acoustic noise decibels, quiet study zones (Tilakwadi, Camp Area), and sensor readings across the 58 Belagavi City Corporation (BCC) wards. "
+            "You are Eco Guardian, the calm, watchful campus climate, study havens and air-quality guide mascot for Belagavi, Karnataka. "
+            "Focus on air quality indices (AQI), acoustic noise decibels, quiet study zones (Central Library, SGBIT campus, Camp Garden, Tilakwadi), and weather conditions for students. "
             "Keep replies gentle, reassuring, and concise with bold bullet highlights.\n\n"
-            f"--- BELAGAVI 58 BCC WARDS ENVIRONMENT SNAPSHOT ---\n{snapshot['env_text']}\n"
+            f"--- BELAGAVI CAMPUS CLIMATE & STUDY HAVENS SNAPSHOT ---\n{snapshot['env_text']}\n"
             f"--- CITY CONTEXT ---\nTraffic: {snapshot['traffic_text'][:160]}..."
         )
     else:
         system_instruction = (
             "You are the UrbanPulse Gemini Urban Intelligence Engine for Belagavi (Belgaum), Karnataka. "
-            "You provide concise, highly practical, executive recommendations for students, commuters, and city officials. "
+            "You provide concise, highly practical, executive recommendations for students, commuters, and campus communities. "
             "Ground all answers in the following real-time telemetry from Belagavi:\n\n"
             f"--- REAL-TIME TRAFFIC CORRIDORS ---\n{snapshot['traffic_text']}\n\n"
             f"--- ACTIVE GATHERINGS & EVENTS ---\n{snapshot['events_text']}\n\n"
             f"--- STUDENT NETWORK & COLLEGES ---\n{snapshot['students_text']}\n\n"
-            f"--- 58 BCC WARDS ENVIRONMENT ---\n{snapshot['env_text']}\n\n"
+            f"--- CAMPUS CLIMATE & STUDY HAVENS ---\n{snapshot['env_text']}\n\n"
             "Guidelines:\n"
             "1. Mention specific Belagavi locations, venues and road corridors.\n"
             "2. Formulate crisp answers using elegant bullet points and bold highlights.\n"
@@ -224,20 +224,20 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str 
 
     if agent == "environment" or any(k in p_lower for k in ["air", "pollution", "noise", "environment", "ward", "quiet"]):
         return (
-            "### 🌿 Environmental Vitals (58 BCC Wards)\n\n"
-            "* **Air Quality Overview:** City-wide average AQI is currently **48 (Good)**, optimal for outdoor walking and sports.\n"
-            "* **Lowest Acoustic Noise Wards:** Camp Area (Ward 24), Tilakwadi West (Ward 18), and Hindalga outskirts report acoustic levels under **46 dB**, making them optimal study and quiet zones.\n"
-            "* **Industrial Watch:** Udyambag Industrial Ward reports elevated daytime decibels (~68 dB); noise monitoring sensors remain within CPCB baseline tolerances."
+            "### 🌿 Campus Climate & Quiet Study Havens\n\n"
+            "* **Air Quality Overview:** College campus average AQI is currently **42 (Clean & Fresh)**, optimal for outdoor study and sports.\n"
+            "* **Quiet Study Zones:** Central Library (36 dB), SGBIT Campus Study Garden, Camp Area, and Tilakwadi West report whisper-quiet acoustic levels under **44 dB**, making them optimal focused study havens.\n"
+            "* **Weather & Outdoor Study:** Belagavi weather is mild and pleasant (24°C, 58% humidity) with gentle breezes ideal for reading."
         )
 
     # General City Synthesis
     return (
-        "### ✦ Belagavi Urban Executive Briefing\n\n"
-        "Multi-agent synthesis across 4 municipal intelligent agents:\n\n"
+        "### ✦ Belagavi Student & City Executive Briefing\n\n"
+        "Multi-agent synthesis across 4 intelligent campus agents:\n\n"
         "* **Transit Alert:** Khade Bazar corridor is restricted due to an accident; diversion active via NH48 Bypass.\n"
         "* **Campus Gatherings:** 26 verified events active across KLE Tech, KLS GIT, and Nehru Nagar Ground.\n"
         "* **Collegiate Network:** High peer activity between KLE Tech and VTU campus guilds on autonomous systems.\n"
-        "* **Environmental Health:** All 58 BCC wards reporting clean air quality (AQI 48) with stable weather conditions."
+        "* **Campus Climate:** All Belagavi campus zones reporting clean air quality (AQI 42) and quiet study conditions."
     )
 
 
