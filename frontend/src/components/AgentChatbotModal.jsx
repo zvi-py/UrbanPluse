@@ -99,6 +99,42 @@ I surveil air quality indices (AQI), acoustic noise levels, and weather vitals a
   },
 }
 
+function formatMessageContent(text) {
+  if (!text) return ''
+  const lines = text.split('\n')
+  return lines.map((line, lIdx) => {
+    const trimmed = line.trim()
+    const isBullet = trimmed.startsWith('* ') || trimmed.startsWith('- ')
+    const contentToParse = isBullet ? trimmed.slice(2) : line
+
+    const segments = contentToParse.split(/(\*\*.*?\*\*|\*.*?\*)/g)
+    const formatted = segments.map((seg, sIdx) => {
+      if (seg.startsWith('**') && seg.endsWith('**')) {
+        return <strong key={sIdx} style={{ fontWeight: 700 }}>{seg.slice(2, -2)}</strong>
+      }
+      if (seg.startsWith('*') && seg.endsWith('*')) {
+        return <em key={sIdx}>{seg.slice(1, -1)}</em>
+      }
+      return seg
+    })
+
+    if (isBullet) {
+      return (
+        <div key={lIdx} style={{ display: 'flex', alignItems: 'baseline', gap: '6px', margin: '2px 0' }}>
+          <span style={{ fontSize: '12px', opacity: 0.6 }}>•</span>
+          <span>{formatted}</span>
+        </div>
+      )
+    }
+
+    return (
+      <div key={lIdx} style={{ minHeight: line === '' ? '8px' : 'auto' }}>
+        {formatted}
+      </div>
+    )
+  })
+}
+
 export default function AgentChatbotModal({
   agent = 'traffic',
   isOpen = false,
@@ -507,11 +543,10 @@ export default function AgentChatbotModal({
                     border: isUser ? 'none' : `1px solid ${currentConfig.accentBorder}`,
                     fontSize: '13px',
                     lineHeight: 1.6,
-                    whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
                   }}
                 >
-                  {msg.content}
+                  {formatMessageContent(msg.content)}
                 </div>
 
                 {/* Agent Citations Tags */}

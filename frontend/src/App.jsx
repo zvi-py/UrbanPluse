@@ -12,7 +12,7 @@ import CityMap from './components/CityMap.jsx'
 import HostEventModal from './components/HostEventModal.jsx'
 import AgentChatbotModal from './components/AgentChatbotModal.jsx'
 import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
-import { MascotLayer } from './mascots/MascotLayer.jsx'
+import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
@@ -372,17 +372,28 @@ export default function App() {
         </div>
       )}
 
-      {/* 4. Fixed Mascot Layer (4 roaming mascots + per-agent chat panel) */}
-      <MascotLayer signals={signals} />
+      {/* 4. Live Draggable 3D Mascot Companions (Click to chat, drag anywhere) */}
+      <DraggableAgentCompanions
+        signals={signals}
+        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+      />
 
-      {/* 5. Host Event Slide-over Modal Form */}
+      {/* 5. Domain-Specialized Mascot Chatbot Modal */}
+      <AgentChatbotModal
+        isOpen={Boolean(activeChatAgent)}
+        onClose={() => setActiveChatAgent(null)}
+        agent={activeChatAgent || 'traffic'}
+        onSelectAgent={(ag) => setActiveChatAgent(ag)}
+      />
+
+      {/* 6. Host Event Slide-over Modal Form */}
       <HostEventModal
         isOpen={isHostModalOpen}
         onClose={() => setIsHostModalOpen(false)}
         onEventCreated={fetchData}
       />
 
-      {/* 6. Multi-Agent All-City Executive Briefing Assistant */}
+      {/* 7. Multi-Agent All-City Executive Briefing Assistant */}
       <GeminiAssistantModal
         isOpen={isAssistantModalOpen}
         onClose={() => setIsAssistantModalOpen(false)}

@@ -1,23 +1,67 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import AgentMascot from './AgentMascot.jsx'
-import { Sparkles, Move, MessageSquare, LayoutGrid, RotateCcw, Eye, EyeOff, Play, Compass } from 'lucide-react'
+import {
+  Car,
+  Eye,
+  Gauge,
+  OctagonAlert,
+  ArrowUp,
+  Hand,
+  PartyPopper,
+  Flame,
+  Heart,
+  CircleHelp,
+  Lightbulb,
+  BookOpen,
+  Compass,
+  Moon,
+  Leaf,
+  Sprout,
+  LayoutGrid,
+  RotateCcw,
+  EyeOff,
+  Play,
+  MessageSquare,
+  Radio,
+  Bot,
+} from 'lucide-react'
 import '../mascots.css'
 
 /**
  * DraggableAgentCompanions.jsx
  *
  * Implements the 4 living 3D mascot companions across the UrbanPulse dashboard.
- * - Reduced compact size (56px) so they never clutter or obstruct UI.
+ * - Reduced compact size (60px) so they never clutter or obstruct UI.
  * - Strict viewport boundary clamping so they NEVER get off-screen.
  * - Smooth edge & floor roaming, walking, and comic animations.
  * - Free drag-and-drop anywhere across the dashboard.
  * - Click opens the specialized Belagavi domain chatbot.
+ * - Lucide icons and clean CSS only (no emojis, no sparkles).
  */
 
-const STORAGE_KEY = 'urbanpulse_companion_positions_v3'
-const MASCOT_SIZE = 56
+const STORAGE_KEY = 'urbanpulse_companion_positions_v4'
+const MASCOT_SIZE = 60
 const MARGIN = 14
-const TOP_OFFSET = 68 // Keep clear of top navigation bar
+const TOP_OFFSET = 66 // Keep clear of top navigation bar
+
+const ICON_MAP = {
+  Car,
+  Eye,
+  Gauge,
+  OctagonAlert,
+  ArrowUp,
+  Hand,
+  PartyPopper,
+  Flame,
+  Heart,
+  CircleHelp,
+  Lightbulb,
+  BookOpen,
+  Compass,
+  Moon,
+  Leaf,
+  Sprout,
+  Radio,
+}
 
 const MASCOT_CONFIGS = [
   {
@@ -34,7 +78,7 @@ const MASCOT_CONFIGS = [
     rest: [3, 7],
     greet: 'Eyes on the road! Ask me about congestion or detours.',
     clickAction: 'honk',
-    hoverFx: '👀',
+    hoverIcon: 'Eye',
     defaultOffset: { xRel: -76, y: 80 },
   },
   {
@@ -51,7 +95,7 @@ const MASCOT_CONFIGS = [
     rest: [2.5, 6],
     greet: 'Hi hi! Looking for events or crowds nearby? I can help!',
     clickAction: 'cheer',
-    hoverFx: '💖',
+    hoverIcon: 'Heart',
     defaultOffset: { xRel: -76, y: 165 },
   },
   {
@@ -68,7 +112,7 @@ const MASCOT_CONFIGS = [
     rest: [3, 7],
     greet: 'Curious about something? I match you with colleges and study spots.',
     clickAction: 'idea',
-    hoverFx: '❓',
+    hoverIcon: 'CircleHelp',
     defaultOffset: { xRel: -76, y: 250 },
   },
   {
@@ -85,7 +129,7 @@ const MASCOT_CONFIGS = [
     rest: [4, 9],
     greet: 'Mmm... oh, hello! Ask me about air quality or quiet study spots.',
     clickAction: 'sprout',
-    hoverFx: '🌱',
+    hoverIcon: 'Leaf',
     defaultOffset: { xRel: -76, y: 335 },
   },
 ]
@@ -93,39 +137,39 @@ const MASCOT_CONFIGS = [
 const ACTIONS = {
   traffic: [
     { n: 'patrol', w: 3, move: { d: 5000 } },
-    { n: 'scan', w: 2, d: 1800, say: 'Scanning...' },
-    { n: 'honk', w: 2, d: 900, say: 'BEEP BEEP!' },
-    { n: 'dash', w: 1.5, move: { mode: 'dash', mult: 2.8, d: 1800 }, fx: { e: '💨', n: 2 } },
-    { n: 'stop', w: 1.5, d: 1600, say: '🚦 Stop!' },
-    { n: 'hop', w: 1.5, d: 1000, fx: { e: '✨', n: 2 } },
+    { n: 'scan', w: 2, d: 1800, say: 'Scanning...', icon: 'Eye' },
+    { n: 'honk', w: 2, d: 900, say: 'Beep beep!', icon: 'Car' },
+    { n: 'dash', w: 1.5, move: { mode: 'dash', mult: 2.8, d: 1800 }, icon: 'ArrowUp' },
+    { n: 'stop', w: 1.5, d: 1600, say: 'Stop!', icon: 'OctagonAlert' },
+    { n: 'hop', w: 1.5, d: 1000, icon: 'Gauge' },
   ],
   events: [
     { n: 'skip', w: 3, move: { mode: 'skip', mult: 1.4, d: 4500 } },
-    { n: 'wave', w: 2, d: 1800, say: 'Hi there!' },
-    { n: 'cheer', w: 2, d: 1100, fx: { e: '🎉', n: 3 } },
-    { n: 'spin', w: 1.5, d: 900, fx: { e: '✨', n: 2 } },
-    { n: 'hearts', w: 1.5, d: 1500, fx: { e: '💖', n: 3 } },
-    { n: 'giggle', w: 1.5, d: 900, say: 'hehe' },
+    { n: 'wave', w: 2, d: 1800, say: 'Hi there!', icon: 'Hand' },
+    { n: 'cheer', w: 2, d: 1100, icon: 'PartyPopper' },
+    { n: 'spin', w: 1.5, d: 900, icon: 'Flame' },
+    { n: 'hearts', w: 1.5, d: 1500, icon: 'Heart' },
+    { n: 'giggle', w: 1.5, d: 900, say: 'Hehe!' },
   ],
   student: [
     { n: 'shuffle', w: 3, move: { d: 5000 } },
-    { n: 'tilt', w: 2, d: 1800, fx: { e: '❓' } },
-    { n: 'idea', w: 2, d: 1000, fx: { e: '💡' } },
-    { n: 'read', w: 1.5, d: 2400, fx: { e: '📖' } },
-    { n: 'ponder', w: 1.5, d: 2000, say: '🤔 Hmm...' },
+    { n: 'tilt', w: 2, d: 1800, icon: 'CircleHelp' },
+    { n: 'idea', w: 2, d: 1000, icon: 'Lightbulb' },
+    { n: 'read', w: 1.5, d: 2400, icon: 'BookOpen' },
+    { n: 'ponder', w: 1.5, d: 2000, say: 'Hmm...' },
     { n: 'nod', w: 1.5, d: 1200, say: 'Got it!' },
   ],
   environment: [
-    { n: 'snooze', w: 3, d: 3000, fx: { e: '💤', n: 2 } },
-    { n: 'stretch', w: 2, d: 2200, say: 'Yaaawn~' },
+    { n: 'snooze', w: 3, d: 3000, icon: 'Moon' },
+    { n: 'stretch', w: 2, d: 2200, say: 'Yawn~' },
     { n: 'scoot', w: 2, move: { mode: 'scoot', mult: 1.5, d: 3800 } },
-    { n: 'leaves', w: 1.5, d: 1400, fx: { e: '🍃', n: 3 } },
-    { n: 'sprout', w: 1.5, d: 1000, fx: { e: '🌱' } },
+    { n: 'leaves', w: 1.5, d: 1400, icon: 'Leaf' },
+    { n: 'sprout', w: 1.5, d: 1000, icon: 'Sprout' },
     { n: 'startle', w: 1, d: 1200, say: '!?' },
   ],
 }
 
-export default function DraggableAgentCompanions({ onOpenChat }) {
+export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const [positions, setPositions] = useState(() => {
     const width = typeof window !== 'undefined' ? window.innerWidth : 1200
     const height = typeof window !== 'undefined' ? window.innerHeight : 800
@@ -204,24 +248,24 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
         }
         return prev
       })
-    }, 1900)
+    }, 2000)
   }, [])
 
-  // Particle helper
-  const triggerParticle = useCallback((agentId, emoji, count = 1) => {
+  // Lucide Icon particle helper
+  const triggerParticle = useCallback((agentId, iconName, count = 1) => {
     const newItems = []
     for (let i = 0; i < count; i++) {
       newItems.push({
         id: `${Date.now()}-${Math.random()}`,
         agentId,
-        emoji,
+        icon: iconName,
       })
     }
     setParticles((prev) => [...prev, ...newItems])
     setTimeout(() => {
       const ids = new Set(newItems.map((n) => n.id))
       setParticles((prev) => prev.filter((p) => !ids.has(p.id)))
-    }, 1400)
+    }, 1500)
   }, [])
 
   // Trigger mascot action
@@ -231,7 +275,7 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
     if (!act) return
 
     if (act.say) triggerSay(agentId, act.say)
-    if (act.fx) triggerParticle(agentId, act.fx.e, act.fx.n || 1)
+    if (act.icon) triggerParticle(agentId, act.icon, 1)
 
     const rState = roamStatesRef.current[agentId]
     if (rState) {
@@ -512,7 +556,7 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
     const rState = roamStatesRef.current[agentId]
     if (cfg && rState && Date.now() - rState.lastFx > 3500) {
       rState.lastFx = Date.now()
-      triggerParticle(agentId, cfg.hoverFx, 1)
+      triggerParticle(agentId, cfg.hoverIcon, 1)
     }
   }
 
@@ -589,7 +633,7 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
           color: 'var(--text-primary)',
         }}
       >
-        <Sparkles size={13} color="#930400" />
+        <Bot size={13} color="#930400" />
         <span>Show Mascots</span>
       </button>
     )
@@ -605,6 +649,7 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
           const isHovered = hoveredAgent === agent.id
           const bubble = sayBubbles[agent.id]
           const currentParticles = particles.filter((p) => p.agentId === agent.id)
+          const hasSignal = Boolean(signals && signals[agent.id])
 
           // Eye tracking offset
           const centerHalf = MASCOT_SIZE / 2
@@ -644,6 +689,26 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
               onPointerLeave={handlePointerLeave}
               title={`${agent.name} (${agent.role}) · Click to Chat · Drag to Move`}
             >
+              {/* Data-Driven Alert Signal Badge */}
+              {hasSignal && (
+                <span
+                  className="upm-signal-badge"
+                  title={`Live telemetry alert: ${agent.name}`}
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    backgroundColor: agent.colorCode,
+                    border: '2px solid #FFFFFF',
+                    boxShadow: `0 0 8px ${agent.colorCode}`,
+                    zIndex: 20,
+                  }}
+                />
+              )}
+
               {/* Comic Speech Bubble */}
               {bubble && (
                 <div className="upm-say-bubble" style={{ borderColor: agent.colorCode }}>
@@ -651,12 +716,35 @@ export default function DraggableAgentCompanions({ onOpenChat }) {
                 </div>
               )}
 
-              {/* Particle Emoji Bursts */}
-              {currentParticles.map((pt) => (
-                <div key={pt.id} className="upm-fx-particle" style={{ fontSize: '18px' }}>
-                  {pt.emoji}
-                </div>
-              ))}
+              {/* Action Lucide Icon Badges (Upright & Colored) */}
+              {currentParticles.map((pt) => {
+                const IconComp = ICON_MAP[pt.icon] || Radio
+                return (
+                  <div
+                    key={pt.id}
+                    className="upm-fx-particle"
+                    style={{
+                      position: 'absolute',
+                      top: '-16px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      zIndex: 15,
+                      pointerEvents: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      backgroundColor: '#FFFFFF',
+                      border: `1.5px solid ${agent.colorCode}`,
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+                    }}
+                  >
+                    <IconComp size={12} color={agent.colorCode} />
+                  </div>
+                )
+              })}
 
               {/* Hover Helper Badge */}
               {isHovered && !bubble && !isDragging && (
