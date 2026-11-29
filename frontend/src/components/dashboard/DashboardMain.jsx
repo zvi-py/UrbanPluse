@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import CityMap from '../CityMap.jsx'
 import AgentMascot from '../AgentMascot.jsx'
 import AgentLineup from '../AgentLineup.jsx'
+import EventPostModal, { getEventPostUrl } from '../EventPostModal.jsx'
 import {
   CalendarPlus,
   Search,
@@ -110,6 +111,17 @@ export default function DashboardMain({
     },
   ]
 
+  const [selectedPost, setSelectedPost] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const evId = params.get('event')
+      if (evId) {
+        return rawEvents.find((e) => e.event_id === evId) || null
+      }
+    } catch {}
+    return null
+  })
+
   // Filter & Search processing
   const filteredEvents = rawEvents.filter((ev) => {
     // 1. Category / Source match
@@ -151,7 +163,7 @@ export default function DashboardMain({
   const shareWhatsApp = (ev, e) => {
     e.stopPropagation()
     const text = encodeURIComponent(
-      `Check out this event on UrbanPulse Belagavi!\n\n*${ev.title}*\nVenue: ${ev.venue || 'Belagavi'}\nCategory: ${ev.category || 'Gathering'}\nJoin here: http://localhost:5173/?agent=events`
+      `Check out this event on UrbanPulse Belagavi!\n\n*${ev.title}*\nVenue: ${ev.venue || 'Belagavi'}\nCategory: ${ev.category || 'Gathering'}\nView Post & RSVP: http://localhost:5173/?event=${ev.event_id || ''}`
     )
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank')
   }
@@ -514,6 +526,7 @@ export default function DashboardMain({
               const isHigh = Boolean(ev.high_attendance || (ev.expected_attendance && ev.expected_attendance >= 1000))
               const isInsta = ev.source === 'instagram' || ev.event_id?.includes('fest') || /fest|cultural/i.test(ev.title || '')
               const isLinkedIn = ev.source === 'linkedin' || /hackathon|tech|ai/i.test(ev.title || '')
+              const postUrl = getEventPostUrl(ev)
 
               const sourceLabel = isInsta ? '📱 Instagram Stream' : isLinkedIn ? '💼 LinkedIn Campus' : '👥 Student Post'
               const sourceColor = isInsta ? 'var(--agent-events)' : isLinkedIn ? 'var(--agent-student)' : 'var(--agent-traffic)'
@@ -523,6 +536,7 @@ export default function DashboardMain({
                 <div
                   key={ev.event_id || ev.title}
                   data-snap-ledge="event-card"
+                  onClick={() => setSelectedPost(ev)}
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     border: '1px solid var(--border-hairline)',
@@ -533,6 +547,7 @@ export default function DashboardMain({
                     flexDirection: 'column',
                     gap: '12px',
                     transition: 'all 0.15s ease',
+                    cursor: 'pointer',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = 'var(--border-accent)'
@@ -543,9 +558,9 @@ export default function DashboardMain({
                     e.currentTarget.style.transform = 'translateY(0)'
                   }}
                 >
-                  {/* Card Header: Source Tag + High Attendance */}
+                  {/* Card Header: Source Tag + Direct View Post Link + High Attendance */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span
                         style={{
                           fontSize: '10.5px',
@@ -571,6 +586,40 @@ export default function DashboardMain({
                           #{ev.category}
                         </span>
                       )}
+
+                      {/* Direct View Post Button */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          window.open(postUrl, '_blank', 'noopener,noreferrer')
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: `1px solid ${sourceColor}44`,
+                          backgroundColor: 'transparent',
+                          color: sourceColor,
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = sourceBg
+                          e.currentTarget.style.transform = 'translateY(-1px)'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent'
+                          e.currentTarget.style.transform = 'translateY(0)'
+                        }}
+                        title={`Open ${sourceLabel} post directly in new tab`}
+                      >
+                        <span>View Post</span>
+                        <ArrowUpRight size={11} />
+                      </button>
                     </div>
 
                     {isHigh && (
@@ -595,6 +644,10 @@ export default function DashboardMain({
 
                   {/* Event Title */}
                   <h3
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setSelectedPost(ev)
+                    }}
                     style={{
                       fontFamily: 'var(--font-display)',
                       fontSize: '18px',
@@ -602,7 +655,12 @@ export default function DashboardMain({
                       color: 'var(--text-primary)',
                       margin: 0,
                       lineHeight: 1.3,
+                      cursor: 'pointer',
+                      transition: 'color 0.15s ease',
                     }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = sourceColor)}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                    title="Click to view full post details & open link"
                   >
                     {ev.title}
                   </h3>
@@ -688,7 +746,10 @@ export default function DashboardMain({
 
                     {/* Ask Scout */}
                     <button
-                      onClick={() => onOpenChat && onOpenChat('events')}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenChat && onOpenChat('events')
+                      }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -981,6 +1042,17 @@ export default function DashboardMain({
           </div>
         </div>
       </div>
+
+      {/* Social Post Detail View Modal */}
+      <EventPostModal
+        isOpen={Boolean(selectedPost)}
+        event={selectedPost}
+        onClose={() => setSelectedPost(null)}
+        onRsvp={(id) => toggleRsvp(id, { stopPropagation: () => {} })}
+        isRsvp={selectedPost ? Boolean(rsvps[selectedPost.event_id]) : false}
+        onShareWhatsApp={(ev) => shareWhatsApp(ev, { stopPropagation: () => {} })}
+        onAskScout={onOpenChat}
+      />
     </div>
   )
 }

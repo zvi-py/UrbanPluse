@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { ArrowUpRight, ExternalLink } from 'lucide-react'
+import { getEventPostUrl } from './EventPostModal.jsx'
 
 export default function EventsPanel({ data, loading = false, error = null, onOpenHostModal }) {
   const [expandedId, setExpandedId] = useState(null)
@@ -294,6 +296,34 @@ export default function EventsPanel({ data, loading = false, error = null, onOpe
                   >
                     {sourceBadge}
                   </span>
+
+                  {/* Direct Link to Post */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      window.open(getEventPostUrl(ev), '_blank', 'noopener,noreferrer')
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid var(--border-hairline)',
+                      backgroundColor: 'var(--bg-surface-raised)',
+                      color: 'var(--accent)',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-elevated)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-raised)')}
+                    title="Open post in new tab"
+                  >
+                    <span>View Post</span>
+                    <ArrowUpRight size={11} />
+                  </button>
                 </div>
 
                 {/* Match Score Indicator */}

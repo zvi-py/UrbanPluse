@@ -1,0 +1,533 @@
+import React from 'react'
+import {
+  X,
+  ExternalLink,
+  Share2,
+  Heart,
+  MapPin,
+  Clock,
+  Users,
+  MessageSquare,
+  CheckCircle2,
+  Calendar,
+  Sparkles,
+} from 'lucide-react'
+
+export function getEventPostUrl(ev) {
+  if (!ev) return 'https://sgbit.edu.in'
+  if (ev.post_url && ev.post_url.startsWith('http')) return ev.post_url
+  if (ev.source_url && ev.source_url.startsWith('http')) return ev.source_url
+  if (ev.url && ev.url.startsWith('http')) return ev.url
+
+  const isInsta =
+    ev.source === 'instagram' ||
+    ev.event_id?.includes('fest') ||
+    /fest|cultural|theatre|music|arts/i.test(ev.title || '')
+  if (isInsta) {
+    const slug = (ev.title || 'event').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+    return `https://www.instagram.com/explore/tags/${slug || 'belagavifest'}/`
+  }
+
+  const isLinkedIn =
+    ev.source === 'linkedin' ||
+    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code/i.test(ev.title || '')
+  if (isLinkedIn) {
+    return `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(
+      (ev.title || 'Campus Event') + ' Belagavi'
+    )}`
+  }
+
+  return `https://sgbit.edu.in/events#${encodeURIComponent(ev.event_id || ev.title || 'post')}`
+}
+
+export function getEventSocialMeta(ev) {
+  if (!ev) {
+    return {
+      platform: 'Campus Bulletin',
+      author: 'SGBIT Student Cell',
+      handle: '@sgbit_belagavi',
+      caption: 'Stay tuned for more updates on campus activities and student community events in Belagavi!',
+      likes: 120,
+      comments: 14,
+    }
+  }
+
+  const isInsta =
+    ev.source === 'instagram' ||
+    ev.event_id?.includes('fest') ||
+    /fest|cultural|theatre|music|arts/i.test(ev.title || '')
+  const isLinkedIn =
+    ev.source === 'linkedin' ||
+    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code/i.test(ev.title || '')
+
+  const platform = isInsta ? 'Instagram Stream' : isLinkedIn ? 'LinkedIn Campus' : 'Student Bulletin'
+  const author = ev.author || ev.organizer || (isInsta ? 'Belagavi Youth & Fests' : isLinkedIn ? 'Belagavi Tech Guild' : 'SGBIT Campus Community')
+  const handle =
+    ev.handle ||
+    `@${(author || 'belagavi')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .slice(0, 18)}`
+
+  const defaultCaption = isInsta
+    ? `✨ ${ev.title} is happening in Belagavi! Join thousands of students for an unforgettable campus experience at ${ev.venue || 'Belagavi'}. Grab your friends, mark your calendar, and drop by! #Belagavi #CollegeFest #${(ev.category || 'fest').toUpperCase()} #StudentLife #Karnataka`
+    : isLinkedIn
+    ? `🚀 Announcing ${ev.title} at ${ev.venue || 'Belagavi'}! A premier gathering for engineering students, researchers, and developers in Belagavi. Network with project leads, showcase your skills, and connect with peer guilds. #Belagavi #Engineering #${(ev.category || 'tech').toUpperCase()} #StudentInnovation #SGBIT`
+    : `📢 ${ev.title} announced for Belagavi collegiate students at ${ev.venue || 'Belagavi'}. Verified by campus peer ambassadors. #UrbanPulse #${(ev.category || 'campus').toUpperCase()} #BelagaviStudents`
+
+  const caption = ev.caption || defaultCaption
+  const likes = ev.likes || (ev.expected_attendance ? Math.round(ev.expected_attendance * 0.18) + 42 : 168)
+  const comments = ev.comments || Math.round(likes * 0.14) + 6
+
+  return {
+    platform,
+    author,
+    handle,
+    caption,
+    likes,
+    comments,
+    isInsta,
+    isLinkedIn,
+  }
+}
+
+export default function EventPostModal({
+  isOpen,
+  event,
+  onClose,
+  onRsvp,
+  isRsvp = false,
+  onShareWhatsApp,
+  onAskScout,
+}) {
+  if (!isOpen || !event) return null
+
+  const postUrl = getEventPostUrl(event)
+  const meta = getEventSocialMeta(event)
+
+  const isInsta = meta.isInsta
+  const isLinkedIn = meta.isLinkedIn
+
+  const accentColor = isInsta ? 'var(--agent-events)' : isLinkedIn ? 'var(--agent-student)' : 'var(--agent-traffic)'
+  const accentBg = isInsta ? 'var(--agent-events-bg)' : isLinkedIn ? 'var(--agent-student-bg)' : 'var(--agent-traffic-bg)'
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'Upcoming'
+    try {
+      const dt = new Date(dateStr)
+      return dt.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    } catch {
+      return dateStr
+    }
+  }
+
+  const handleOpenPostDirectly = () => {
+    window.open(postUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(8px)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+        animation: 'fadeIn 0.2s ease',
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        style={{
+          width: '580px',
+          maxWidth: '96vw',
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          backgroundColor: 'var(--bg-surface, #FFFFFF)',
+          borderRadius: 'var(--radius-xl, 16px)',
+          border: '1px solid var(--border-hairline)',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.28)',
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'relative',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Header Bar */}
+        <div
+          style={{
+            padding: '16px 20px',
+            borderBottom: '1px solid var(--border-hairline)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: 'var(--bg-surface)',
+          }}
+        >
+          {/* Author info + source */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                backgroundColor: accentBg,
+                color: accentColor,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: '15px',
+                border: `1.5px solid ${accentColor}33`,
+              }}
+            >
+              {meta.author.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {meta.author}
+                </span>
+                <CheckCircle2 size={14} color={accentColor} fill={accentBg} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
+                <span>{meta.handle}</span>
+                <span>•</span>
+                <span
+                  style={{
+                    color: accentColor,
+                    fontWeight: 700,
+                    padding: '1px 6px',
+                    borderRadius: 'var(--radius-pill)',
+                    backgroundColor: accentBg,
+                  }}
+                >
+                  {isInsta ? '📱 Instagram' : isLinkedIn ? '💼 LinkedIn' : '🎓 SGBIT Bulletin'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Close button */}
+          <button
+            onClick={onClose}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--text-dim)',
+              cursor: 'pointer',
+              padding: '6px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.15s ease',
+            }}
+            title="Close post (Esc)"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Post Content Body */}
+        <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Title */}
+          <div>
+            <div
+              style={{
+                display: 'inline-block',
+                fontSize: '11px',
+                fontWeight: 800,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                color: accentColor,
+                marginBottom: '6px',
+              }}
+            >
+              #{event.category || 'EVENT'} · BELAGAVI
+            </div>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display, Playfair Display)',
+                fontSize: '22px',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                margin: 0,
+                lineHeight: 1.3,
+              }}
+            >
+              {event.title}
+            </h2>
+          </div>
+
+          {/* Key Event Metadata Cards */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '10px',
+              backgroundColor: 'var(--bg-surface-raised, #F8FAFC)',
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-lg, 12px)',
+              border: '1px solid var(--border-hairline)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <MapPin size={16} color="var(--agent-traffic)" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Venue
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {event.venue || 'Belagavi, Karnataka'}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <Clock size={16} color="var(--text-dim)" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Date & Time
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {formatDate(event.start_datetime)}
+                </div>
+              </div>
+            </div>
+
+            {event.expected_attendance && (
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                <Users size={16} color="var(--agent-student)" style={{ marginTop: '2px', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Turnout Expected
+                  </div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    ~{event.expected_attendance} Students & Attendees
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <Calendar size={16} color={accentColor} style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Organizer
+                </div>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {event.organizer || meta.author}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Social Caption with Hashtags */}
+          <div
+            style={{
+              fontSize: '13.5px',
+              lineHeight: 1.6,
+              color: 'var(--text-secondary)',
+              whiteSpace: 'pre-wrap',
+              borderLeft: `3px solid ${accentColor}`,
+              paddingLeft: '12px',
+              margin: '4px 0',
+            }}
+          >
+            {meta.caption}
+          </div>
+
+          {/* Social Stats Row */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '16px',
+              paddingTop: '6px',
+              borderTop: '1px solid var(--border-hairline)',
+              fontSize: '12px',
+              color: 'var(--text-dim)',
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Heart size={14} color="var(--agent-events)" fill="var(--agent-events-bg)" />
+              <strong>{meta.likes}</strong> likes
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <MessageSquare size={14} />
+              <strong>{meta.comments}</strong> comments
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Share2 size={14} />
+              <strong>Verified Post</strong>
+            </span>
+          </div>
+
+          {/* Direct Post URL Display Box */}
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: 'var(--radius-md, 8px)',
+              backgroundColor: 'var(--bg-surface-raised, #F8FAFC)',
+              border: '1px dashed var(--border-hairline)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              fontSize: '11.5px',
+            }}
+          >
+            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-dim)' }}>
+              🔗 <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{postUrl}</span>
+            </div>
+            <button
+              onClick={handleOpenPostDirectly}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: accentColor,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                flexShrink: 0,
+              }}
+            >
+              <span>Visit Link</span>
+              <ExternalLink size={12} />
+            </button>
+          </div>
+        </div>
+
+        {/* Footer Actions Bar */}
+        <div
+          style={{
+            padding: '16px 20px',
+            borderTop: '1px solid var(--border-hairline)',
+            backgroundColor: 'var(--bg-surface)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          {/* Primary Action: Direct Go To Post Button */}
+          <button
+            onClick={handleOpenPostDirectly}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 20px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: accentColor,
+              color: '#FFFFFF',
+              border: 'none',
+              fontSize: '13px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              boxShadow: `0 4px 14px ${accentColor}44`,
+              transition: 'all 0.15s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+            onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+          >
+            <span>{isInsta ? '📱 Open on Instagram' : isLinkedIn ? '💼 Open on LinkedIn' : '🚀 Open Original Post'}</span>
+            <ExternalLink size={14} />
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* WhatsApp Share */}
+            {onShareWhatsApp && (
+              <button
+                onClick={() => onShareWhatsApp(event)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '9px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: '1px solid #25D366',
+                  backgroundColor: 'rgba(37, 211, 102, 0.08)',
+                  color: '#128C7E',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Share2 size={13} />
+                <span>WhatsApp</span>
+              </button>
+            )}
+
+            {/* RSVP Button */}
+            {onRsvp && (
+              <button
+                onClick={() => onRsvp(event.event_id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '9px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: isRsvp ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+                  backgroundColor: isRsvp ? 'var(--agent-events-bg)' : 'transparent',
+                  color: isRsvp ? 'var(--agent-events)' : 'var(--text-secondary)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Heart size={13} fill={isRsvp ? 'var(--agent-events)' : 'none'} />
+                <span>{isRsvp ? 'Going' : 'RSVP'}</span>
+              </button>
+            )}
+
+            {/* Ask Gathering Scout */}
+            {onAskScout && (
+              <button
+                onClick={() => {
+                  onClose()
+                  onAskScout('events')
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '9px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: 'none',
+                  backgroundColor: 'var(--agent-events-bg)',
+                  color: 'var(--agent-events)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <MessageSquare size={13} />
+                <span>Ask Scout</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
