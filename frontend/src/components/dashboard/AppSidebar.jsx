@@ -172,10 +172,39 @@ export default function AppSidebar({
             <span>Host Gathering</span>
           </button>
         </div>
+
+        {/* Mascot Perch Drop Ledge (Sidebar Shelf) */}
+        <div
+          data-snap-ledge="sidebar-shelf"
+          title="Drop any Mascot Companion here to perch on the sidebar shelf"
+          style={{
+            margin: '14px 14px 8px',
+            padding: '12px 10px',
+            borderRadius: 'var(--radius-md)',
+            border: '1.5px dashed var(--border-hairline)',
+            backgroundColor: 'var(--bg-surface-raised)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '4px',
+            minHeight: '68px',
+            transition: 'all 0.2s ease',
+            userSelect: 'none',
+          }}
+        >
+          <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            Mascot Perch Shelf
+          </span>
+          <span style={{ fontSize: '9px', color: 'var(--text-dim)' }}>
+            Drop on line to dock
+          </span>
+        </div>
       </div>
 
-      {/* Footer Status */}
+      {/* Footer Status with Drop Ledge */}
       <div
+        data-snap-ledge="sidebar-footer"
         style={{
           padding: '16px 20px',
           borderTop: '1px solid var(--border-hairline)',

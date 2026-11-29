@@ -38,10 +38,59 @@ import '../mascots.css'
  * - Lucide icons and clean CSS only (no emojis, no sparkles).
  */
 
-const STORAGE_KEY = 'urbanpulse_companion_positions_v4'
+const STORAGE_KEY = 'urbanpulse_companion_positions_v5'
 const MASCOT_SIZE = 60
 const MARGIN = 14
 const TOP_OFFSET = 66 // Keep clear of top navigation bar
+
+/**
+ * Finds the closest horizontal line/border (card border, shelf, divider)
+ * within magnetic snap threshold.
+ */
+function findClosestLedge(targetX, targetY, mascotSize = MASCOT_SIZE) {
+  if (typeof document === 'undefined') return null
+
+  const mascotBottom = targetY + mascotSize
+  const mascotCenterX = targetX + mascotSize / 2
+
+  let closest = null
+  let minDiff = 28 // 28px vertical magnetic snap threshold
+
+  const elements = document.querySelectorAll('[data-snap-ledge]')
+  elements.forEach((el) => {
+    const rect = el.getBoundingClientRect()
+    // Check horizontal overlap with generous margin
+    if (mascotCenterX >= rect.left - 24 && mascotCenterX <= rect.right + 24) {
+      // 1. Top border snap
+      const topDiff = Math.abs(mascotBottom - rect.top)
+      if (topDiff < minDiff) {
+        minDiff = topDiff
+        closest = {
+          y: Math.round(rect.top - mascotSize + 6), // feet sit directly on the line
+          lineY: rect.top,
+          left: Math.max(0, rect.left),
+          right: Math.min(window.innerWidth || 1200, rect.right),
+          name: el.getAttribute('data-snap-ledge') || 'border',
+        }
+      }
+
+      // 2. Bottom border snap
+      const bottomDiff = Math.abs(mascotBottom - rect.bottom)
+      if (bottomDiff < minDiff && bottomDiff < 20) {
+        minDiff = bottomDiff
+        closest = {
+          y: Math.round(rect.bottom - mascotSize + 6),
+          lineY: rect.bottom,
+          left: Math.max(0, rect.left),
+          right: Math.min(window.innerWidth || 1200, rect.right),
+          name: 'border-bottom',
+        }
+      }
+    }
+  })
+
+  return closest
+}
 
 const ICON_MAP = {
   Car,
@@ -176,16 +225,36 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
     const maxX = Math.max(MARGIN, width - MASCOT_SIZE - MARGIN)
     const maxY = Math.max(TOP_OFFSET, height - MASCOT_SIZE - MARGIN - 30)
 
-    const initial = {}
-    MASCOT_CONFIGS.forEach((ag) => {
-      initial[ag.id] = {
-        x: Math.max(MARGIN, Math.min(maxX, width + ag.defaultOffset.xRel)),
-        y: Math.max(TOP_OFFSET, Math.min(maxY, ag.defaultOffset.y)),
+    const initial = {
+      traffic: {
+        x: Math.min(maxX, Math.max(MARGIN, 280)),
+        y: 308,
         r: 0,
-        mode: '',
-        walk: false,
-      }
-    })
+        anchored: true,
+        snappedLedge: 'search-filter',
+      },
+      events: {
+        x: Math.min(maxX, Math.max(MARGIN, 280)),
+        y: 72,
+        r: 0,
+        anchored: true,
+        snappedLedge: 'main-banner',
+      },
+      student: {
+        x: 82,
+        y: Math.min(maxY, 560),
+        r: 0,
+        anchored: true,
+        snappedLedge: 'sidebar-shelf',
+      },
+      environment: {
+        x: Math.min(maxX, Math.max(MARGIN, width - 420)),
+        y: 375,
+        r: 0,
+        anchored: true,
+        snappedLedge: 'commute-card',
+      },
+    }
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
@@ -195,8 +264,10 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           if (parsed[k]?.x !== undefined && parsed[k]?.y !== undefined) {
             initial[k] = {
               ...initial[k],
-              x: Math.max(MARGIN, Math.min(maxX, parsed[k].x)),
-              y: Math.max(TOP_OFFSET, Math.min(maxY, parsed[k].y)),
+              x: parsed[k].x,
+              y: parsed[k].y,
+              anchored: parsed[k].anchored !== undefined ? parsed[k].anchored : true,
+              snappedLedge: parsed[k].snappedLedge || null,
             }
           }
         })
@@ -212,6 +283,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const [isRoaming, setIsRoaming] = useState(true)
   const [isVisible, setIsVisible] = useState(true)
   const [showActionMenu, setShowActionMenu] = useState(false)
+  const [snapIndicator, setSnapIndicator] = useState(null)
 
   const [sayBubbles, setSayBubbles] = useState({})
   const [particles, setParticles] = useState([])
@@ -363,7 +435,11 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           const id = cfg.id
           if (activeDragId === id) return
 
-          const rState = roamStatesRef.current[id]
+          const cur = prev[id] || { x: minX, y: maxY }
+          if (cur.anchored) {
+            // Mascot is anchored on a border or ledge by the user: preserve exact position!
+            return
+          }
           if (!rState) return
 
           rState.t -= dt
@@ -439,7 +515,6 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           const clampedX = Math.max(minX, Math.min(maxX, Math.round(x)))
           const clampedY = Math.max(minY, Math.min(maxY, Math.round(y)))
 
-          const cur = prev[id] || { x: minX, y: maxY }
           next[id] = {
             ...cur,
             x: clampedX,
@@ -500,22 +575,31 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
 
       const W = window.innerWidth || 1200
       const H = window.innerHeight || 800
-      const minX = MARGIN
-      const maxX = Math.max(minX, W - MASCOT_SIZE - MARGIN)
-      const minY = TOP_OFFSET
-      const maxY = Math.max(minY, H - MASCOT_SIZE - MARGIN)
+      const minX = 6
+      const maxX = Math.max(minX, W - MASCOT_SIZE - 6)
+      const minY = 6
+      const maxY = Math.max(minY, H - MASCOT_SIZE - 8)
 
-      const newX = Math.max(minX, Math.min(maxX, dragRef.current.startPosX + dx))
-      const newY = Math.max(minY, Math.min(maxY, dragRef.current.startPosY + dy))
+      const rawX = dragRef.current.startPosX + dx
+      const rawY = dragRef.current.startPosY + dy
+
+      // Magnetic snap detection to any line, card border, or shelf
+      const snap = findClosestLedge(rawX, rawY, MASCOT_SIZE)
+      const finalY = snap ? snap.y : Math.max(minY, Math.min(maxY, rawY))
+      const finalX = Math.max(minX, Math.min(maxX, rawX))
+
+      setSnapIndicator(snap ? { id: dragRef.current.agentId, ...snap } : null)
 
       setPositions((prev) => ({
         ...prev,
         [dragRef.current.agentId]: {
           ...(prev[dragRef.current.agentId] || {}),
-          x: newX,
-          y: newY,
+          x: finalX,
+          y: finalY,
           r: 0,
           walk: false,
+          anchored: true,
+          snappedLedge: snap ? snap.name : null,
         },
       }))
     }
@@ -533,11 +617,22 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
     dragRef.current.agentId = null
     setActiveDragId(null)
     setDragTilt(0)
+    setSnapIndicator(null)
 
     if (wasRealDrag) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(positions))
-      } catch {}
+      setPositions((prev) => {
+        const next = {
+          ...prev,
+          [agentId]: {
+            ...(prev[agentId] || {}),
+            anchored: true,
+          },
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+        } catch {}
+        return next
+      })
     } else {
       const cfg = MASCOT_CONFIGS.find((m) => m.id === agentId)
       if (cfg) {
@@ -568,16 +663,17 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const resetToDock = () => {
     const width = window.innerWidth || 1200
     const height = window.innerHeight || 800
-    const maxX = Math.max(MARGIN, width - MASCOT_SIZE - MARGIN)
-    const maxY = Math.max(TOP_OFFSET, height - MASCOT_SIZE - MARGIN - 30)
+    const maxX = Math.max(14, width - MASCOT_SIZE - 14)
+    const maxY = Math.max(66, height - MASCOT_SIZE - 30)
 
     const docked = {}
     MASCOT_CONFIGS.forEach((ag) => {
       docked[ag.id] = {
         x: maxX,
-        y: Math.max(TOP_OFFSET, Math.min(maxY, ag.defaultOffset.y)),
+        y: Math.max(66, Math.min(maxY, ag.defaultOffset.y)),
         r: 0,
         walk: false,
+        anchored: true,
       }
     })
     setPositions(docked)
@@ -587,26 +683,76 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
     } catch {}
   }
 
-  // Scatter companions across the 4 corners of dashboard
+  // Scatter companions directly onto the 4 target card borders/ledges
   const scatterCompanions = () => {
-    const width = window.innerWidth || 1200
-    const height = window.innerHeight || 800
-    const minX = MARGIN + 6
-    const maxX = Math.max(minX, width - MASCOT_SIZE - MARGIN - 6)
-    const minY = TOP_OFFSET + 10
-    const maxY = Math.max(minY, height - MASCOT_SIZE - 48)
+    const bannerEl = document.querySelector('[data-snap-ledge="main-banner"]')
+    const searchEl = document.querySelector('[data-snap-ledge="search-filter"]')
+    const shelfEl = document.querySelector('[data-snap-ledge="sidebar-shelf"]')
+    const commuteEl = document.querySelector('[data-snap-ledge="commute-card"]')
+
+    const bannerRect = bannerEl ? bannerEl.getBoundingClientRect() : { left: 260, top: 80 }
+    const searchRect = searchEl ? searchEl.getBoundingClientRect() : { left: 260, top: 320 }
+    const shelfRect = shelfEl ? shelfEl.getBoundingClientRect() : { left: 20, top: 560 }
+    const commuteRect = commuteEl ? commuteEl.getBoundingClientRect() : { left: 880, top: 400 }
 
     const scattered = {
-      traffic: { x: minX + 16, y: minY + 16, r: 0, walk: false },
-      events: { x: maxX - 16, y: minY + 16, r: 0, walk: false },
-      student: { x: minX + 16, y: maxY - 16, r: 0, walk: false },
-      environment: { x: maxX - 16, y: maxY - 16, r: 0, walk: false },
+      traffic: {
+        x: Math.round(searchRect.left + 24),
+        y: Math.round(searchRect.top - MASCOT_SIZE + 6),
+        r: 0,
+        walk: false,
+        anchored: true,
+        snappedLedge: 'search-filter',
+      },
+      events: {
+        x: Math.round(bannerRect.left + 24),
+        y: Math.round(bannerRect.top - MASCOT_SIZE + 6),
+        r: 0,
+        walk: false,
+        anchored: true,
+        snappedLedge: 'main-banner',
+      },
+      student: {
+        x: Math.round(shelfRect.left + 16),
+        y: Math.round(shelfRect.top - MASCOT_SIZE + 6),
+        r: 0,
+        walk: false,
+        anchored: true,
+        snappedLedge: 'sidebar-shelf',
+      },
+      environment: {
+        x: Math.round(commuteRect.left + 24),
+        y: Math.round(commuteRect.top - MASCOT_SIZE + 6),
+        r: 0,
+        walk: false,
+        anchored: true,
+        snappedLedge: 'commute-card',
+      },
     }
     setPositions(scattered)
     setIsRoaming(false)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(scattered))
     } catch {}
+  }
+
+  // Toggle roaming: release anchor if turning roam on
+  const toggleRoam = () => {
+    if (isRoaming) {
+      setIsRoaming(false)
+    } else {
+      setIsRoaming(true)
+      setPositions((prev) => {
+        const next = { ...prev }
+        Object.keys(next).forEach((k) => {
+          next[k] = { ...next[k], anchored: false }
+        })
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+        } catch {}
+        return next
+      })
+    }
   }
 
   if (!isVisible) {
@@ -789,12 +935,47 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                   draggable={false}
                 />
               </div>
+
+              {/* Perched Ground Shadow when sitting on line/border */}
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '2px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: '38px',
+                  height: '4px',
+                  borderRadius: '50%',
+                  backgroundColor: 'rgba(0, 0, 0, 0.12)',
+                  filter: 'blur(1px)',
+                  pointerEvents: 'none',
+                }}
+              />
             </div>
           )
         })}
       </div>
 
-      {/* 2. Floating Companion Control Dock (Bottom-Right Floating Pill) */}
+      {/* 2. Magnetic Snap Ledge Glowing Indicator Line */}
+      {snapIndicator && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${snapIndicator.left}px`,
+            top: `${snapIndicator.lineY - 1}px`,
+            width: `${snapIndicator.right - snapIndicator.left}px`,
+            height: '3px',
+            backgroundColor: 'var(--agent-traffic)',
+            boxShadow: '0 0 12px rgba(147, 4, 0, 0.75)',
+            borderRadius: '2px',
+            zIndex: 9988,
+            pointerEvents: 'none',
+            transition: 'all 0.08s ease',
+          }}
+        />
+      )}
+
+      {/* 3. Floating Companion Control Dock (Bottom-Right Floating Pill) */}
       <div
         style={{
           position: 'fixed',
@@ -827,7 +1008,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
 
         {/* Toggle Roam Mode */}
         <button
-          onClick={() => setIsRoaming(!isRoaming)}
+          onClick={toggleRoam}
           title={isRoaming ? 'Pause autonomous roaming' : 'Start autonomous roaming along perimeter'}
           style={{
             background: isRoaming ? '#FFF0F0' : 'transparent',

@@ -186,6 +186,7 @@ export default function DashboardMain({
     >
       {/* 1. Student Super-App Welcome & Action Banner */}
       <div
+        data-snap-ledge="main-banner"
         style={{
           backgroundColor: 'var(--bg-surface)',
           border: '1.5px solid var(--border-hairline)',
@@ -274,6 +275,7 @@ export default function DashboardMain({
 
         {/* 4 Agent Mascots Lineup Bar (All 4 Next to Each Other) */}
         <div
+          data-snap-ledge="banner-divider"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -360,6 +362,7 @@ export default function DashboardMain({
 
       {/* 2. Interactive Search & Category Filter Pills */}
       <div
+        data-snap-ledge="search-filter"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -519,6 +522,7 @@ export default function DashboardMain({
               return (
                 <div
                   key={ev.event_id || ev.title}
+                  data-snap-ledge="event-card"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     border: '1px solid var(--border-hairline)',
@@ -713,6 +717,7 @@ export default function DashboardMain({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Pillar 1: Belagavi Commute & Maps (Traffic Rover) */}
           <div
+            data-snap-ledge="commute-card"
             style={{
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-hairline)',
@@ -797,6 +802,7 @@ export default function DashboardMain({
 
           {/* Pillar 2: Student Dev Guilds & Study Circles (Scholar Matcher) */}
           <div
+            data-snap-ledge="guilds-card"
             style={{
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-hairline)',
