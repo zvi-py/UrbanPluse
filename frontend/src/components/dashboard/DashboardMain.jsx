@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import CityMap from '../CityMap.jsx'
 import AgentMascot from '../AgentMascot.jsx'
-import AgentLineup from '../AgentLineup.jsx'
 import EventPostModal, { getEventPostUrl } from '../EventPostModal.jsx'
 import {
   CalendarPlus,
@@ -283,92 +282,6 @@ export default function DashboardMain({
               <CalendarPlus size={16} />
               <span>+ Post Campus Event</span>
             </button>
-          </div>
-        </div>
-
-        {/* 4 Agent Mascots Lineup Bar (All 4 Next to Each Other) */}
-        <div
-          data-snap-ledge="banner-divider"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            paddingTop: '12px',
-            borderTop: '1px solid var(--border-hairline)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <AgentLineup size={36} gap={6} onSelectAgent={(id) => onOpenChat && onOpenChat(id)} />
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                4 AI Companions Active
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                Click any mascot to open its specialized chatbot · Drag them anywhere on screen!
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Metrics Badges */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              onClick={() => onSelectTab && onSelectTab('events')}
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: 'var(--agent-events-bg)',
-                color: 'var(--agent-events)',
-                cursor: 'pointer',
-              }}
-            >
-              📱 26+ Live Events
-            </span>
-            <span
-              onClick={() => onSelectTab && onSelectTab('student')}
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: 'var(--agent-student-bg)',
-                color: 'var(--agent-student)',
-                cursor: 'pointer',
-              }}
-            >
-              👥 118 Student Devs
-            </span>
-            <span
-              onClick={() => onSelectTab && onSelectTab('traffic')}
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: 'var(--agent-traffic-bg)',
-                color: 'var(--agent-traffic)',
-                cursor: 'pointer',
-              }}
-            >
-              🚗 Khade Bazar Delay: {corridorDelay}
-            </span>
-            <span
-              onClick={() => onSelectTab && onSelectTab('environment')}
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: 'var(--agent-env-bg)',
-                color: 'var(--agent-env)',
-                cursor: 'pointer',
-              }}
-            >
-              🍃 Campus Air: 42 (Clean & Fresh)
-            </span>
           </div>
         </div>
       </div>

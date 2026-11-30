@@ -11,7 +11,6 @@ import {
   Leaf,
   Bot,
 } from 'lucide-react'
-import AgentLineup from '../AgentLineup.jsx'
 
 export default function AppSidebar({
   activeTab,
@@ -106,11 +105,6 @@ export default function AppSidebar({
             >
               <img src="/app-icon.png" alt="UrbanPulse Icon" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
-          </div>
-
-          {/* All 4 Agents standing next to each other - Click to Chat */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <AgentLineup size={26} gap={4} onSelectAgent={onOpenChat} />
           </div>
         </div>
 
