@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Leaf,
   Bot,
+  MessageSquare,
+  Navigation,
 } from 'lucide-react'
 
 export default function AppSidebar({
@@ -22,13 +24,13 @@ export default function AppSidebar({
   const isLight = theme === 'light'
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'map', label: 'Cartographic Atlas', icon: MapPin },
-    { id: 'agents_core', label: '4 Intelligent Agents', icon: Cpu },
-    { id: 'student', label: 'Student Network', icon: Users },
-    { id: 'events', label: 'Campus Gatherings', icon: Compass },
-    { id: 'traffic', label: 'Traffic Corridors', icon: Activity },
+    { id: 'overview', label: 'Campus & City Feed', icon: LayoutDashboard },
+    { id: 'student', label: 'Student Community (Discord)', icon: MessageSquare, badge: 'LIVE' },
+    { id: 'events', label: 'Campus Events & Fests', icon: Compass },
+    { id: 'traffic', label: 'Traffic & Student Commute', icon: Navigation },
     { id: 'environment', label: 'Campus Climate & Eco', icon: Leaf },
+    { id: 'map', label: 'Belagavi Map Atlas', icon: MapPin },
+    { id: 'agents_core', label: '4 Intelligent Agents', icon: Cpu },
   ]
 
   return (
@@ -137,6 +139,22 @@ export default function AppSidebar({
               >
                 <Icon size={15} color={isActive ? 'var(--accent)' : 'var(--text-dim)'} />
                 <span style={{ flex: 1 }}>{item.label}</span>
+                {item.badge && (
+                  <span
+                    style={{
+                      fontSize: '9px',
+                      fontWeight: 800,
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                      backgroundColor: '#22C55E',
+                      color: '#FFFFFF',
+                      letterSpacing: '0.04em',
+                      animation: 'pulse 1.8s infinite',
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </div>
             )
           })}

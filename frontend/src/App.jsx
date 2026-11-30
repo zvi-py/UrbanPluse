@@ -217,14 +217,9 @@ export default function App() {
 
   return (
     <>
-      {activeTab === 'environment' ? (
-        <EnvironmentDashboard
-          onBackToOrchestrator={() => setActiveTab('overview')}
-        />
-      ) : (
-        <div className="video-dashboard-layout">
-      {/* 1. Left Fixed Sidebar */}
-      <AppSidebar
+      <div className="video-dashboard-layout">
+        {/* 1. Left Fixed Sidebar */}
+        <AppSidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenHostModal={() => setIsHostModalOpen(true)}
@@ -387,10 +382,37 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {activeTab === 'environment' && (
+            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                  <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                    Campus Climate, Fresh Air & Quiet Study Spots
+                  </h2>
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                    Real-time Air Quality (AQI), weather forecasts, library quiet zones, and campus environmental intelligence
+                  </div>
+                </div>
+                <button
+                  onClick={() => setActiveTab('overview')}
+                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                >
+                  &larr; Back to Dashboard
+                </button>
+              </div>
+              <EnvironmentPanel
+                data={envData}
+                loading={loading && !overview}
+                error={!envData && !loading ? 'No environmental telemetry available.' : null}
+                theme={theme}
+                onOpenChat={(agent) => setActiveChatAgent(agent || 'environment')}
+              />
+            </div>
+          )}
             </div>
           </div>
         </div>
-      )}
 
       {/* 4. Live Draggable 3D Mascot Companions (Click to chat, drag anywhere) */}
       <DraggableAgentCompanions
