@@ -306,6 +306,11 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
       : Date.now()
   )
   const hasSpokenSleepRef = useRef({})
+  const sleepStatesRef = useRef(sleepStates)
+  useEffect(() => {
+    sleepStatesRef.current = sleepStates
+  }, [sleepStates])
+  const mascotDomRefs = useRef({})
 
   const ptrRef = useRef({ x: -999, y: -999 })
 
@@ -390,6 +395,29 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
       ptrRef.current = { x: e.clientX, y: e.clientY }
       lastActivityRef.current = Date.now()
 
+      // Real-time 60fps cursor gaze tracking on awake pets:
+      MASCOT_CONFIGS.forEach((agent) => {
+        if (sleepStatesRef.current[agent.id]) return
+        const el = mascotDomRefs.current[agent.id]
+        if (!el) return
+        const rect = el.getBoundingClientRect()
+        const centerX = rect.left + rect.width / 2
+        const centerY = rect.top + rect.height / 2
+        const dx = e.clientX - centerX
+        const dy = e.clientY - centerY
+
+        // Smooth angular gaze towards cursor
+        const lookRY = Math.max(-26, Math.min(26, (dx / 260) * 26))
+        const lookRX = Math.max(-20, Math.min(20, -(dy / 260) * 20))
+        const lookX = Math.max(-7, Math.min(7, (dx / 260) * 7))
+        const lookY = Math.max(-6, Math.min(6, (dy / 260) * 6))
+
+        el.style.setProperty('--look-ry', `${lookRY.toFixed(1)}deg`)
+        el.style.setProperty('--look-rx', `${lookRX.toFixed(1)}deg`)
+        el.style.setProperty('--look-x', `${lookX.toFixed(1)}px`)
+        el.style.setProperty('--look-y', `${lookY.toFixed(1)}px`)
+      })
+
       // Wake up any sleeping pet if cursor comes close (within 120px)
       setSleepStates((prev) => {
         let changed = false
@@ -448,6 +476,13 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           if (shouldSleep && !prev[agent.id]) {
             next[agent.id] = true
             changed = true
+            const el = mascotDomRefs.current[agent.id]
+            if (el) {
+              el.style.setProperty('--look-ry', '0deg')
+              el.style.setProperty('--look-rx', '0deg')
+              el.style.setProperty('--look-x', '0px')
+              el.style.setProperty('--look-y', '0px')
+            }
             if (!hasSpokenSleepRef.current[agent.id]) {
               hasSpokenSleepRef.current[agent.id] = true
               const sleepSounds = {
@@ -967,6 +1002,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           return (
             <div
               key={agent.id}
+              ref={(el) => { mascotDomRefs.current[agent.id] = el }}
               className={`upm-mascot-container ${motionClass}`}
               style={{
                 left: `${pos.x}px`,
