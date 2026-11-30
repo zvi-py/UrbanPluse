@@ -126,6 +126,8 @@ const MASCOT_CONFIGS = [
     img: '/mascot-art/rover.png',
     speed: 40,
     rest: [3, 7],
+    eyeLeft: { x: 38.4, y: 52.0, w: 14, h: 18 },
+    eyeRight: { x: 72.3, y: 43.5, w: 12, h: 16 },
     greet: 'Eyes on the road! Ask me about congestion or detours.',
     clickAction: 'honk',
     hoverIcon: 'Eye',
@@ -143,6 +145,8 @@ const MASCOT_CONFIGS = [
     img: '/mascot-art/scout.png',
     speed: 36,
     rest: [2.5, 6],
+    eyeLeft: { x: 38.0, y: 48.0, w: 12, h: 12 },
+    eyeRight: { x: 64.0, y: 42.0, w: 12, h: 12 },
     greet: 'Hi hi! Looking for events or crowds nearby? I can help!',
     clickAction: 'cheer',
     hoverIcon: 'Heart',
@@ -160,6 +164,8 @@ const MASCOT_CONFIGS = [
     img: '/mascot-art/scholar.png',
     speed: 30,
     rest: [3, 7],
+    eyeLeft: { x: 39.2, y: 51.6, w: 13, h: 16 },
+    eyeRight: { x: 67.5, y: 45.0, w: 11, h: 15 },
     greet: 'Curious about something? I match you with colleges and study spots.',
     clickAction: 'idea',
     hoverIcon: 'CircleHelp',
@@ -177,6 +183,8 @@ const MASCOT_CONFIGS = [
     img: '/mascot-art/guardian.png',
     speed: 15,
     rest: [4, 9],
+    eyeLeft: { x: 28.0, y: 64.0, w: 12, h: 10 },
+    eyeRight: { x: 50.0, y: 66.0, w: 12, h: 10 },
     greet: 'Mmm... oh, hello! Ask me about air quality or quiet study spots.',
     clickAction: 'sprout',
     hoverIcon: 'Leaf',
@@ -281,7 +289,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const [activeDragId, setActiveDragId] = useState(null)
   const [dragTilt, setDragTilt] = useState(0)
   const [hoveredAgent, setHoveredAgent] = useState(null)
-  const [isRoaming, setIsRoaming] = useState(true)
+  const [isRoaming, setIsRoaming] = useState(false)
   const [isVisible, setIsVisible] = useState(true)
   const [showActionMenu, setShowActionMenu] = useState(false)
   const actionMenuRef = useRef(null)
@@ -422,7 +430,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
       ptrRef.current = { x: e.clientX, y: e.clientY }
       lastActivityRef.current = Date.now()
 
-      // Real-time 60fps cursor gaze tracking on awake pets:
+      // Real-time 60fps eye pupil tracking directly towards cursor (body stays stationary):
       MASCOT_CONFIGS.forEach((agent) => {
         if (sleepStatesRef.current[agent.id]) return
         const el = mascotDomRefs.current[agent.id]
@@ -433,16 +441,21 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
         const dx = e.clientX - centerX
         const dy = e.clientY - centerY
 
-        // Smooth angular gaze towards cursor
-        const lookRY = Math.max(-26, Math.min(26, (dx / 260) * 26))
-        const lookRX = Math.max(-20, Math.min(20, -(dy / 260) * 20))
-        const lookX = Math.max(-7, Math.min(7, (dx / 260) * 7))
-        const lookY = Math.max(-6, Math.min(6, (dy / 260) * 6))
+        // Dynamic pupil gaze movement (up to 4px within eye socket towards cursor)
+        const maxEye = 4.0
+        const eyeDx = Math.max(-maxEye, Math.min(maxEye, (dx / 220) * maxEye))
+        const eyeDy = Math.max(-maxEye, Math.min(maxEye, (dy / 220) * maxEye))
 
+        // Subtle head perspective tilt (NO body translation)
+        const lookRY = Math.max(-14, Math.min(14, (dx / 320) * 14))
+        const lookRX = Math.max(-10, Math.min(10, -(dy / 320) * 10))
+
+        el.style.setProperty('--eye-dx', `${eyeDx.toFixed(1)}px`)
+        el.style.setProperty('--eye-dy', `${eyeDy.toFixed(1)}px`)
         el.style.setProperty('--look-ry', `${lookRY.toFixed(1)}deg`)
         el.style.setProperty('--look-rx', `${lookRX.toFixed(1)}deg`)
-        el.style.setProperty('--look-x', `${lookX.toFixed(1)}px`)
-        el.style.setProperty('--look-y', `${lookY.toFixed(1)}px`)
+        el.style.setProperty('--look-x', '0px')
+        el.style.setProperty('--look-y', '0px')
       })
 
       // Wake up any sleeping pet if cursor comes close (within 120px)
@@ -1009,11 +1022,11 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           let lookY = 0
 
           if (!isAsleep) {
-            // Smooth angular gaze towards cursor
-            lookRY = Math.max(-20, Math.min(20, (dx / 300) * 20))
-            lookRX = Math.max(-14, Math.min(14, -(dy / 300) * 14))
-            lookX = Math.max(-5, Math.min(5, (dx / 300) * 5))
-            lookY = Math.max(-4, Math.min(4, (dy / 300) * 4))
+            // Smooth angular gaze towards cursor (no body translation)
+            lookRY = Math.max(-14, Math.min(14, (dx / 320) * 14))
+            lookRX = Math.max(-10, Math.min(10, -(dy / 320) * 10))
+            lookX = 0
+            lookY = 0
           }
 
           const motionClass = isDragging
@@ -1132,13 +1145,41 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
               )}
 
               {/* 3D Transparent Clay Image Mascot with Bob & Breathing Animation */}
-              <div className="upm-bob">
+              <div className="upm-bob" style={{ position: 'relative' }}>
                 <img
                   src={agent.img}
                   alt={agent.name}
                   className="upm-img"
                   draggable={false}
                 />
+
+                {/* Dynamic Eye Pupil Tracker (Pupils glide within eye sockets towards cursor) */}
+                {!isAsleep && agent.eyeLeft && agent.eyeRight && (
+                  <div className="upm-eyes-tracker">
+                    <div
+                      className="upm-pupil-socket"
+                      style={{
+                        left: `${agent.eyeLeft.x}%`,
+                        top: `${agent.eyeLeft.y}%`,
+                        width: `${agent.eyeLeft.w}px`,
+                        height: `${agent.eyeLeft.h}px`,
+                      }}
+                    >
+                      <div className="upm-pupil-gleam" />
+                    </div>
+                    <div
+                      className="upm-pupil-socket"
+                      style={{
+                        left: `${agent.eyeRight.x}%`,
+                        top: `${agent.eyeRight.y}%`,
+                        width: `${agent.eyeRight.w}px`,
+                        height: `${agent.eyeRight.h}px`,
+                      }}
+                    >
+                      <div className="upm-pupil-gleam" />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Perched Ground Shadow when sitting on line/border */}
