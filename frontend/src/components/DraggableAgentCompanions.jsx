@@ -31,18 +31,39 @@ import '../mascots.css'
  * DraggableAgentCompanions.jsx
  *
  * Implements the 4 living 3D mascot companions across the UrbanPulse dashboard.
- * - Reduced compact size (60px) so they never clutter or obstruct UI.
- * - Strict viewport boundary clamping so they NEVER get off-screen.
- * - Smooth edge & floor roaming, walking, and comic animations.
- * - Free drag-and-drop anywhere across the dashboard.
- * - Click opens the specialized Belagavi domain chatbot.
- * - Lucide icons and clean CSS only (no emojis, no sparkles).
+ * - 3D clay mascot models (Rover, Scout, Scholar, Guardian)
+ * - 60fps natural 3D gaze tracking (yaw, pitch, roll) following cursor
+ * - Pet sleep & wake cycles with glowing golden star bursts & floating hearts
+ * - Free drag-and-drop & magnetic snapping to lines & cards
+ * - Autonomous perimeter roaming & acts
  */
 
-const STORAGE_KEY = 'urbanpulse_companion_positions_v5'
-const MASCOT_SIZE = 60
+const STORAGE_KEY = 'urbanpulse_companion_positions_v7'
+const MASCOT_SIZE = 64
 const MARGIN = 14
 const TOP_OFFSET = 66 // Keep clear of top navigation bar
+
+// Golden 4-point Sparkle Star (from reference animation)
+function SparkleStar({ size = 16, color = '#FFD700' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 0C12 7.2 7.2 12 0 12C7.2 12 12 16.8 12 24C12 16.8 16.8 12 24 12C16.8 12 12 7.2 12 0Z"
+        fill={color}
+      />
+      <circle cx="12" cy="12" r="3.2" fill="#FFFFFF" />
+    </svg>
+  )
+}
+
+// Floating Sweet Heart (from reference animation)
+function FloatingHeart({ size = 16, color = '#FF6B8B' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+    </svg>
+  )
+}
 
 /**
  * Finds the closest horizontal line/border (card border, shelf, divider)
@@ -130,7 +151,7 @@ const MASCOT_CONFIGS = [
     tooltipHint: 'Ask about congestion & detours',
     clickAction: 'honk',
     hoverIcon: 'Eye',
-    defaultOffset: { xRel: -76, y: 80 },
+    defaultOffset: { xRel: -76, y: 130 },
   },
   {
     id: 'events',
@@ -148,7 +169,7 @@ const MASCOT_CONFIGS = [
     tooltipHint: 'Ask about fests & meetups',
     clickAction: 'cheer',
     hoverIcon: 'Heart',
-    defaultOffset: { xRel: -76, y: 165 },
+    defaultOffset: { xRel: -76, y: 235 },
   },
   {
     id: 'student',
@@ -166,7 +187,7 @@ const MASCOT_CONFIGS = [
     tooltipHint: 'Ask about study spots & peers',
     clickAction: 'idea',
     hoverIcon: 'CircleHelp',
-    defaultOffset: { xRel: -76, y: 250 },
+    defaultOffset: { xRel: -76, y: 345 },
   },
   {
     id: 'environment',
@@ -184,7 +205,7 @@ const MASCOT_CONFIGS = [
     tooltipHint: 'Ask about AQI & campus air',
     clickAction: 'sprout',
     hoverIcon: 'Leaf',
-    defaultOffset: { xRel: -76, y: 335 },
+    defaultOffset: { xRel: -76, y: 460 },
   },
 ]
 
@@ -227,37 +248,36 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const [positions, setPositions] = useState(() => {
     const width = typeof window !== 'undefined' ? window.innerWidth : 1200
     const height = typeof window !== 'undefined' ? window.innerHeight : 800
-    const maxX = Math.max(MARGIN, width - MASCOT_SIZE - MARGIN)
-    const maxY = Math.max(TOP_OFFSET, height - MASCOT_SIZE - MARGIN - 30)
+    const rightEdge = Math.max(MARGIN, width - MASCOT_SIZE - 20)
 
     const initial = {
       traffic: {
-        x: Math.min(maxX, Math.max(MARGIN, 280)),
-        y: 308,
+        x: rightEdge,
+        y: 130,
         r: 0,
         anchored: true,
-        snappedLedge: 'search-filter',
+        snappedLedge: 'right-dock',
       },
       events: {
-        x: Math.min(maxX, Math.max(MARGIN, 280)),
-        y: 72,
+        x: rightEdge,
+        y: 235,
         r: 0,
         anchored: true,
-        snappedLedge: 'main-banner',
+        snappedLedge: 'right-dock',
       },
       student: {
-        x: 82,
-        y: Math.min(maxY, 560),
+        x: rightEdge,
+        y: 345,
         r: 0,
         anchored: true,
-        snappedLedge: 'sidebar-shelf',
+        snappedLedge: 'right-dock',
       },
       environment: {
-        x: Math.min(maxX, Math.max(MARGIN, width - 420)),
-        y: 375,
+        x: rightEdge,
+        y: 460,
         r: 0,
         anchored: true,
-        snappedLedge: 'commute-card',
+        snappedLedge: 'right-dock',
       },
     }
 
@@ -318,8 +338,9 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
 
   const [sayBubbles, setSayBubbles] = useState({})
   const [particles, setParticles] = useState([])
+  const [wakingAgents, setWakingAgents] = useState({})
 
-  // Pet Sleep & Idle States
+  // Pet Sleep & Idle States (Eco Guardian starts peacefully sleeping at the bottom, matching reference video)
   const [sleepStates, setSleepStates] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -327,9 +348,12 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
         if (p.get('sleep') === 'true') {
           return { traffic: true, events: true, student: true, environment: true }
         }
+        if (p.get('sleep') === 'false') {
+          return { traffic: false, events: false, student: false, environment: false }
+        }
       }
     } catch {}
-    return { traffic: false, events: false, student: false, environment: false }
+    return { traffic: false, events: false, student: false, environment: true }
   })
   const lastActivityRef = useRef(
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sleep') === 'true'
@@ -378,6 +402,39 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
     }, 2000)
   }, [])
 
+  // Golden Sparkle Stars & Floating Hearts Burst Helper (from reference animation)
+  const triggerSparkleBurst = useCallback((agentId, count = 7) => {
+    const newBursts = []
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * 2 * Math.PI + (Math.random() - 0.5) * 0.4
+      const dist = 32 + Math.random() * 34
+      const tx = Math.cos(angle) * dist
+      const ty = Math.sin(angle) * dist
+      const isHeart = Math.random() < 0.35
+      newBursts.push({
+        id: `${Date.now()}-${Math.random()}`,
+        agentId,
+        isBurst: true,
+        type: isHeart ? 'heart' : 'sparkle',
+        tx,
+        ty,
+        size: 13 + Math.random() * 8,
+        color: isHeart
+          ? Math.random() < 0.5
+            ? '#FF6B8B'
+            : '#FF8DA1'
+          : Math.random() < 0.3
+          ? '#FFE066'
+          : '#FFD700',
+      })
+    }
+    setParticles((prev) => [...prev, ...newBursts])
+    setTimeout(() => {
+      const ids = new Set(newBursts.map((b) => b.id))
+      setParticles((prev) => prev.filter((p) => !ids.has(p.id)))
+    }, 1150)
+  }, [])
+
   // Lucide Icon particle helper
   const triggerParticle = useCallback((agentId, iconName, count = 1) => {
     const newItems = []
@@ -394,6 +451,25 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
       setParticles((prev) => prev.filter((p) => !ids.has(p.id)))
     }, 1500)
   }, [])
+
+  // Wake up a specific mascot with joyful leap and golden star burst
+  const wakeUpAgent = useCallback(
+    (agentId) => {
+      setSleepStates((prev) => ({ ...prev, [agentId]: false }))
+      delete hasSpokenSleepRef.current[agentId]
+      setWakingAgents((prev) => ({ ...prev, [agentId]: true }))
+      setTimeout(() => {
+        setWakingAgents((prev) => {
+          const next = { ...prev }
+          delete next[agentId]
+          return next
+        })
+      }, 850)
+      triggerSay(agentId, 'Yawn~ Awake! ✨')
+      triggerSparkleBurst(agentId, 9)
+    },
+    [triggerSay, triggerSparkleBurst]
+  )
 
   // Trigger mascot action
   const playMascotAction = useCallback((agentId, actionName) => {
@@ -451,28 +527,19 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
         el.style.setProperty('--look-y', '0px')
       })
 
-      // Wake up any sleeping pet if cursor comes close (within 120px)
-      setSleepStates((prev) => {
-        let changed = false
-        const next = { ...prev }
-        Object.keys(positions).forEach((id) => {
-          if (prev[id]) {
-            const p = positions[id]
-            if (p) {
-              const centerHalf = MASCOT_SIZE / 2
-              const dx = e.clientX - (p.x + centerHalf)
-              const dy = e.clientY - (p.y + centerHalf)
-              if (Math.hypot(dx, dy) < 120) {
-                next[id] = false
-                changed = true
-                delete hasSpokenSleepRef.current[id]
-                triggerSay(id, 'Yawn~ Awake! ✨')
-                triggerParticle(id, 'Heart', 1)
-              }
+      // Wake up any sleeping pet if cursor comes close (within 130px)
+      Object.keys(positions).forEach((id) => {
+        if (sleepStatesRef.current[id]) {
+          const p = positions[id]
+          if (p) {
+            const centerHalf = MASCOT_SIZE / 2
+            const dx = e.clientX - (p.x + centerHalf)
+            const dy = e.clientY - (p.y + centerHalf)
+            if (Math.hypot(dx, dy) < 130) {
+              wakeUpAgent(id)
             }
           }
-        })
-        return changed ? next : prev
+        }
       })
     }
 
@@ -800,10 +867,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
 
       // If clicked while asleep, wake up first!
       if (sleepStates[agentId]) {
-        setSleepStates((prev) => ({ ...prev, [agentId]: false }))
-        delete hasSpokenSleepRef.current[agentId]
-        triggerSay(agentId, 'Awake! ☀️')
-        triggerParticle(agentId, 'Heart', 1)
+        wakeUpAgent(agentId)
         return
       }
 
@@ -824,43 +888,40 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
 
     if (sleepStates[agentId]) {
       // Wake up when touched!
-      setSleepStates((prev) => ({ ...prev, [agentId]: false }))
-      delete hasSpokenSleepRef.current[agentId]
-      triggerSay(agentId, 'Yawn~ Awake! ✨')
-      triggerParticle(agentId, 'Heart', 1)
+      wakeUpAgent(agentId)
       return
     }
 
-    // Playful pet petting response when stroked
+    // Playful pet petting response with sparkling stars & hearts!
     const petSounds = {
-      traffic: '*Vroom purr~* 🚗',
-      events: '*Happy wiggles!* 💕',
-      student: '*Curious chirp* 📚',
-      environment: '*Soft purr* 🍃',
+      traffic: '*Vroom purr!* 🚗✨',
+      events: '*Happy wiggles!* 💕✨',
+      student: '*Curious chirp!* 📚✨',
+      environment: '*Soft cozy purr* 🍃✨',
     }
-    triggerSay(agentId, petSounds[agentId] || 'Hehe~')
-    triggerParticle(agentId, 'Heart', 1)
+    triggerSay(agentId, petSounds[agentId] || 'Hehe~ ✨')
+    triggerSparkleBurst(agentId, 6)
   }
 
   const handlePointerLeave = () => {
     setHoveredAgent(null)
   }
 
-  // Dock companions neatly on right edge
+  // Dock companions neatly on right edge (vertical stack matching reference video)
   const resetToDock = () => {
     const width = window.innerWidth || 1200
     const height = window.innerHeight || 800
-    const maxX = Math.max(14, width - MASCOT_SIZE - 14)
-    const maxY = Math.max(66, height - MASCOT_SIZE - 30)
+    const rightEdge = Math.max(14, width - MASCOT_SIZE - 20)
 
     const docked = {}
     MASCOT_CONFIGS.forEach((ag) => {
       docked[ag.id] = {
-        x: maxX,
-        y: Math.max(66, Math.min(maxY, ag.defaultOffset.y)),
+        x: rightEdge,
+        y: Math.max(66, Math.min(height - MASCOT_SIZE - 20, ag.defaultOffset.y)),
         r: 0,
         walk: false,
         anchored: true,
+        snappedLedge: 'right-dock',
       }
     })
     setPositions(docked)
@@ -1028,8 +1089,10 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
             ? 'dragging'
             : isAsleep
             ? 'sleeping'
+            : wakingAgents[agent.id]
+            ? 'wake-leap'
             : isHovered
-            ? 'petted'
+            ? 'petted pet-happy'
             : pos.walk
             ? pos.mode || 'walk'
             : ''
@@ -1076,8 +1139,26 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                 </div>
               )}
 
-              {/* Action Lucide Icon Badges (Upright & Colored) */}
+              {/* Action Particles & Golden Sparkle / Heart Bursts (Matching reference video) */}
               {currentParticles.map((pt) => {
+                if (pt.isBurst) {
+                  return (
+                    <div
+                      key={pt.id}
+                      className="upm-particle-burst"
+                      style={{
+                        '--tx': `${pt.tx.toFixed(1)}px`,
+                        '--ty': `${pt.ty.toFixed(1)}px`,
+                      }}
+                    >
+                      {pt.type === 'heart' ? (
+                        <FloatingHeart size={pt.size} color={pt.color} />
+                      ) : (
+                        <SparkleStar size={pt.size} color={pt.color} />
+                      )}
+                    </div>
+                  )
+                }
                 const IconComp = ICON_MAP[pt.icon] || Radio
                 return (
                   <div
