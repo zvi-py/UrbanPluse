@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Radio,
   Bot,
+  X,
 } from 'lucide-react'
 import '../mascots.css'
 
@@ -283,6 +284,32 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
   const [isRoaming, setIsRoaming] = useState(true)
   const [isVisible, setIsVisible] = useState(true)
   const [showActionMenu, setShowActionMenu] = useState(false)
+  const actionMenuRef = useRef(null)
+
+  // Close action menu on click outside or Escape
+  useEffect(() => {
+    if (!showActionMenu) return
+
+    const handleClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setShowActionMenu(false)
+      }
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowActionMenu(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showActionMenu])
+
   const [snapIndicator, setSnapIndicator] = useState(null)
 
   const [sayBubbles, setSayBubbles] = useState({})
@@ -1288,14 +1315,15 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
         </button>
 
         {/* Play Action Menu Trigger */}
-        <div style={{ position: 'relative' }}>
+        <div ref={actionMenuRef} style={{ position: 'relative' }}>
           <button
             onClick={() => setShowActionMenu(!showActionMenu)}
-            title="Trigger mascot actions"
+            title="Mascot actions & animations"
+            aria-expanded={showActionMenu}
             style={{
               background: showActionMenu ? '#F1F5F9' : 'transparent',
               border: 'none',
-              color: 'var(--text-secondary)',
+              color: showActionMenu ? 'var(--text-primary)' : 'var(--text-secondary)',
               fontSize: '10.5px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -1318,21 +1346,43 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                 position: 'absolute',
                 bottom: '100%',
                 right: '0',
-                marginBottom: '8px',
-                width: '230px',
+                marginBottom: '10px',
+                width: '240px',
                 backgroundColor: '#FFFFFF',
                 border: '1.5px solid var(--border-hairline)',
                 borderRadius: '14px',
-                padding: '10px',
-                boxShadow: '0 10px 32px rgba(0, 0, 0, 0.14)',
+                padding: '12px',
+                boxShadow: '0 12px 36px rgba(0, 0, 0, 0.16)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '7px',
+                gap: '8px',
                 zIndex: 9999,
               }}
             >
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E293B', borderBottom: '1px solid #F1F5F9', paddingBottom: '4px' }}>
-                Trigger Cute Mascot Actions
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: '#1E293B', letterSpacing: '0.01em' }}>
+                  Mascot Actions
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowActionMenu(false)}
+                  title="Close actions menu"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#94A3B8',
+                    padding: '2px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '4px',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#1E293B')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = '#94A3B8')}
+                >
+                  <X size={12} />
+                </button>
               </div>
               {MASCOT_CONFIGS.map((ag) => (
                 <div key={ag.id} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
