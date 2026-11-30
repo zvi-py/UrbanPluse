@@ -755,6 +755,24 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
     }
   }
 
+  // Mobile viewport detection: disable and hide roaming/floating mascots on mobile phones
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth <= 768
+    }
+    return false
+  })
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  if (isMobile) return null
+
   if (!isVisible) {
     return (
       <button

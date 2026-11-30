@@ -284,3 +284,13 @@
     transform: scale(1.03);
   }
 }
+
+/* Mobile Viewport: completely hide floating/roaming mascots on phone screens */
+@media (max-width: 768px) {
+  .upm-layer,
+  .upm-mascot-container,
+  .upm-roaming-dock,
+  .upm-snap-indicator {
+    display: none !important;
+  }
+}

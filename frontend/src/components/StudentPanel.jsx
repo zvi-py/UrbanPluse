@@ -316,6 +316,7 @@ export default function StudentPanel({ data, loading = false, error = null, onOp
 
   return (
     <div
+      className="student-panel-container"
       style={{
         display: 'flex',
         height: 'calc(100vh - 120px)',
@@ -329,6 +330,7 @@ export default function StudentPanel({ data, loading = false, error = null, onOp
     >
       {/* 1. DISCORD SERVER & ROOMS SIDEBAR (Left 240px) */}
       <div
+        className="student-panel-sidebar"
         style={{
           width: '240px',
           minWidth: '240px',
@@ -1184,6 +1186,7 @@ export default function StudentPanel({ data, loading = false, error = null, onOp
 
       {/* 3. ONLINE SCHOLARS & PEERS LIST (Right 220px) */}
       <div
+        className="student-panel-online-sidebar desktop-only"
         style={{
           width: '220px',
           minWidth: '220px',

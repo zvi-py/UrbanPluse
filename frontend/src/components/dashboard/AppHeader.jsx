@@ -16,6 +16,7 @@ export default function AppHeader({
 
   return (
     <header
+      className="app-header-container"
       style={{
         height: '56px',
         borderBottom: '1px solid var(--border-hairline)',
@@ -30,8 +31,16 @@ export default function AppHeader({
         transition: 'background-color 0.2s ease, border-color 0.2s ease',
       }}
     >
-      {/* Search Bar with Keyboard Shortcut */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '480px' }}>
+      {/* Mobile Brand Title (Shown only on phone screens) */}
+      <div className="app-header-mobile-brand mobile-only">
+        <img src="/app-icon.png" alt="UrbanPulse" style={{ width: '28px', height: '28px', borderRadius: '7px', objectFit: 'contain' }} />
+        <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
+          UrbanPulse
+        </span>
+      </div>
+
+      {/* Desktop Search Bar with Keyboard Shortcut */}
+      <div className="app-header-search-desktop desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '480px' }}>
         <div
           style={{
             position: 'relative',
@@ -139,6 +148,7 @@ export default function AppHeader({
 
         {/* Sync Status Badge in Sage Style */}
         <div
+          className="desktop-only"
           style={{
             display: 'flex',
             alignItems: 'center',

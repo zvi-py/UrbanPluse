@@ -34,6 +34,7 @@ export default function AppSidebar({
 
   return (
     <aside
+      className="video-sidebar"
       style={{
         width: '230px',
         minWidth: '230px',

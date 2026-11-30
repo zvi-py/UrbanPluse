@@ -184,6 +184,7 @@ export default function DashboardMain({
 
   return (
     <div
+      className="dashboard-main-container"
       style={{
         flex: 1,
         padding: '24px 32px 64px',
@@ -457,6 +458,7 @@ export default function DashboardMain({
 
       {/* 3. Main 2-Column Split: Social Events Feed (Left 60%) + Live Hub (Right 40%) */}
       <div
+        className="dashboard-main-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.45fr) minmax(320px, 1fr)',

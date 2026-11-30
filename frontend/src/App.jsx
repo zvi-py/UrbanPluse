@@ -13,6 +13,7 @@ import HostEventModal from './components/HostEventModal.jsx'
 import AgentChatbotModal from './components/AgentChatbotModal.jsx'
 import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
 import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
+import MobileBottomNav from './components/MobileBottomNav.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
@@ -232,7 +233,7 @@ export default function App() {
       />
 
       {/* Main Column (Header + Dynamic Stage) */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
+      <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
         {/* 2. Top Header */}
         <AppHeader
           searchQuery={searchQuery}
@@ -247,7 +248,7 @@ export default function App() {
         />
 
         {/* 3. Center Area (Dashboard Stage) */}
-        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        <div className="app-stage-container" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           {/* Main Content Area */}
           {activeTab === 'overview' && (
             <DashboardMain
@@ -416,6 +417,14 @@ export default function App() {
       <GeminiAssistantModal
         isOpen={isAssistantModalOpen}
         onClose={() => setIsAssistantModalOpen(false)}
+      />
+
+      {/* 8. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenHostModal={() => setIsHostModalOpen(true)}
+        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
       />
     </>
   )

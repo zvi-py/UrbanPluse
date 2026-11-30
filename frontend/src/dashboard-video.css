@@ -161,3 +161,109 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-dim);
 }
+
+/* ========================================================
+   MOBILE PHONE SCREEN RESPONSIVE STYLES (≤ 768px)
+   ======================================================== */
+
+@media (min-width: 769px) {
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+  .mobile-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  /* 1. Hide Desktop Sidebar */
+  .video-sidebar {
+    display: none !important;
+  }
+
+  /* 2. Full Width Column Layout with Bottom Padding */
+  .video-dashboard-layout {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+  }
+
+  .app-main-column {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-bottom: 74px !important;
+  }
+
+  .app-stage-container {
+    overflow: visible !important;
+    height: auto !important;
+    flex: 1 !important;
+  }
+
+  /* 3. Mobile Header */
+  .app-header-container {
+    padding: 0 14px !important;
+    height: 52px !important;
+  }
+
+  .app-header-search-desktop {
+    display: none !important;
+  }
+
+  .app-header-mobile-brand {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 4. Dashboard Main Grid (Single Column on Phones) */
+  .dashboard-main-container {
+    padding: 12px 12px 84px !important;
+    gap: 14px !important;
+  }
+
+  .dashboard-main-container [data-snap-ledge="main-banner"] {
+    padding: 16px 14px !important;
+  }
+
+  .dashboard-main-container [data-snap-ledge="main-banner"] h1 {
+    font-size: 21px !important;
+    line-height: 1.25 !important;
+  }
+
+  .dashboard-main-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* 5. Student Discord Panel on Mobile */
+  .student-panel-container {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: calc(100vh - 130px) !important;
+  }
+
+  .student-panel-sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-height: 160px !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-hairline) !important;
+  }
+
+  .student-panel-online-sidebar {
+    display: none !important;
+  }
+
+  /* 6. Utility visibility classes */
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: flex !important;
+  }
+}
