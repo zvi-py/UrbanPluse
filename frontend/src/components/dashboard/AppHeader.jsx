@@ -1,5 +1,5 @@
-import React from 'react'
-import { Search, MapPin, RefreshCw, Sun, Moon, Bot } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, User } from 'lucide-react'
 
 export default function AppHeader({
   searchQuery,
@@ -10,8 +10,33 @@ export default function AppHeader({
   onToggleTheme,
   onOpenChat,
   onOpenAssistant,
+  onOpenProfile,
 }) {
   const isLight = theme === 'light'
+
+  // Live ticking clock & date (Asia/Kolkata IST)
+  const [currentTime, setCurrentTime] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date())
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const formattedDate = currentTime.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+
+  const formattedTime = currentTime.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  })
 
   return (
     <header
@@ -140,6 +165,29 @@ export default function AppHeader({
           </button>
         )}
 
+        {/* Live Date & Time Clock (Real-time IST) */}
+        <div
+          className="desktop-only"
+          title={`Live Indian Standard Time: ${formattedDate} ${formattedTime}`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 11px',
+            borderRadius: 'var(--radius-pill)',
+            backgroundColor: 'var(--bg-surface-raised)',
+            border: '1px solid var(--border-hairline)',
+            color: 'var(--text-secondary)',
+            fontSize: '11px',
+            fontWeight: 600,
+            fontFamily: 'monospace',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Clock size={12} color="var(--accent)" />
+          <span>{formattedDate} · {formattedTime}</span>
+        </div>
+
         {/* Sync Status Badge in Sage Style */}
         <div
           className="desktop-only"
@@ -210,6 +258,49 @@ export default function AppHeader({
         >
           {isLight ? <Moon size={14} /> : <Sun size={14} />}
         </button>
+
+        {/* Student Profile & Local Data Vault Trigger */}
+        {onOpenProfile && (
+          <button
+            onClick={onOpenProfile}
+            title="Student Profile & Data Storage Vault (Zaveriya Mulla · SGBIT Belagavi)"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '3px 10px 3px 4px',
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-primary)',
+              cursor: 'pointer',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <div
+              style={{
+                width: '24px',
+                height: '24px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '11px',
+                fontWeight: 800,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+              }}
+            >
+              Z
+            </div>
+            <span className="desktop-only" style={{ maxWidth: '85px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Zaveriya
+            </span>
+          </button>
+        )}
       </div>
     </header>
   )

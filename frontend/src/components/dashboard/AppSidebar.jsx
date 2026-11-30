@@ -19,6 +19,7 @@ export default function AppSidebar({
   onSelectTab,
   onOpenHostModal,
   onOpenChat,
+  onOpenProfile,
   theme = 'light',
 }) {
   const isLight = theme === 'light'
@@ -215,6 +216,60 @@ export default function AppSidebar({
           </span>
         </div>
       </div>
+
+      {/* Student Profile & Data Storage Vault Trigger Card */}
+      {onOpenProfile && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderTop: '1px solid var(--border-hairline)',
+            backgroundColor: 'var(--bg-surface)',
+          }}
+        >
+          <div
+            onClick={onOpenProfile}
+            title="Click to view Student Profile & Local Data Storage Vault (USN: 2BU24AD121)"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '7px 10px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <div
+              style={{
+                width: '28px',
+                height: '28px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                flexShrink: 0,
+                boxShadow: '0 2px 4px rgba(79, 70, 229, 0.25)',
+              }}
+            >
+              Z
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Zaveriya Mulla
+              </div>
+              <div style={{ fontSize: '9px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                SGBIT · 2BU24AD121 · Vault
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer Status with Drop Ledge */}
       <div

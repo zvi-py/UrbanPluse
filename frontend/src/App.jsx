@@ -16,6 +16,7 @@ import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
 import MobileBottomNav from './components/MobileBottomNav.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
+import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
 
 import './dashboard-video.css'
@@ -38,6 +39,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [activeChatAgent, setActiveChatAgent] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -224,6 +226,7 @@ export default function App() {
         onSelectTab={setActiveTab}
         onOpenHostModal={() => setIsHostModalOpen(true)}
         onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+        onOpenProfile={() => setIsProfileOpen(true)}
         theme={theme}
       />
 
@@ -239,6 +242,7 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           onOpenAssistant={() => setIsAssistantModalOpen(true)}
+          onOpenProfile={() => setIsProfileOpen(true)}
           alertCount={alerts.length || 3}
         />
 
@@ -441,7 +445,13 @@ export default function App() {
         onClose={() => setIsAssistantModalOpen(false)}
       />
 
-      {/* 8. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
+      {/* 8. Student Profile & Local Data Storage Vault Modal */}
+      <ProfileDataVaultModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+      />
+
+      {/* 9. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
       <MobileBottomNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
