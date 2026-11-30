@@ -62,44 +62,14 @@
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
-  transform: perspective(600px) rotateY(var(--look-ry, 0deg)) rotateX(var(--look-rx, 0deg));
-  transition: transform 0.15s cubic-bezier(0.15, 0.8, 0.25, 1);
+  transform: perspective(450px) rotateY(var(--look-ry, 0deg)) rotateX(var(--look-rx, 0deg)) rotateZ(var(--look-rz, 0deg));
+  transform-origin: 50% 88%;
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.25, 1), filter 0.15s ease;
 }
 
 .upm-mascot-container:hover .upm-img {
-  transform: perspective(600px) rotateY(var(--look-ry, 0deg)) rotateX(var(--look-rx, 0deg)) scale(1.06);
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.2));
-}
-
-/* Eye Pupil Tracker (Eyes follow cursor movements, body stays stationary) */
-.upm-eyes-tracker {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  transform: perspective(600px) rotateY(var(--look-ry, 0deg)) rotateX(var(--look-rx, 0deg));
-  transform-origin: 50% 100%;
-  transition: transform 0.15s cubic-bezier(0.15, 0.8, 0.25, 1);
-}
-
-.upm-pupil-socket {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 50%;
-}
-
-.upm-pupil-gleam {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: #FFFFFF;
-  box-shadow: 0 0 3px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.5);
-  transform: translate(var(--eye-dx, 0px), var(--eye-dy, 0px));
-  transition: transform 0.06s ease-out;
+  transform: perspective(450px) rotateY(var(--look-ry, 0deg)) rotateX(var(--look-rx, 0deg)) rotateZ(var(--look-rz, 0deg)) scale(1.08);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
 }
 
 .upm-mascot-container.dragging .upm-img {
@@ -333,11 +303,6 @@
     opacity: 0;
     transform: translate(-50%, -40px) scale(0.8);
   }
-}
-
-/* Eye pupil offset */
-.upm-mascot-container .upm-eye-pupil {
-  transform: translate(var(--ex, 0px), var(--ey, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {
