@@ -1,8 +1,8 @@
 {
-  "events_hash": "5b3a97a68a24e901a06fef0a25d6387d",
+  "events_hash": "8c81995642da9a90c55fa7c7f5f5fdbf",
   "config_hash": "73589c7e1077716b2efd7b7d2f031001",
   "synonyms_hash": "d344b0f0538603b3e96505af53db0ec8",
-  "num_events": 57,
-  "vocabulary_size": 864,
-  "trained_at": "2026-11-27T13:33:23.271648+00:00"
+  "num_events": 58,
+  "vocabulary_size": 868,
+  "trained_at": "2026-11-30T09:39:06.003227+00:00"
 }
