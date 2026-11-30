@@ -44,6 +44,18 @@ app.include_router(environment_router, prefix="/environment", tags=["Environment
 app.include_router(gemini_router, prefix="/gemini", tags=["Gemini AI"])
 
 
+@app.get("/", tags=["System"])
+def root() -> dict:
+    return {
+        "status": "online",
+        "service": "UrbanPulse Multi-Agent AI Platform",
+        "region": "Belagavi, Karnataka",
+        "docs": "/docs",
+        "health": "/health",
+        "overview": "/overview",
+    }
+
+
 @app.get("/health", tags=["System"])
 def health() -> dict:
     return {"status": "ok"}
