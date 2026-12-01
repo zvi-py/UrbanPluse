@@ -5,8 +5,9 @@
  */
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { MASCOTS } from './mascotConfig.js'
+import { API_BASE } from '../utils/apiConfig.js'
+import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 const STORAGE_KEY = 'urbanpulse_gemini_key'
 
 export function useAgentChat(agentId, signalMessage = null) {
@@ -96,13 +97,20 @@ export function useAgentChat(agentId, signalMessage = null) {
           },
         ])
       } catch (err) {
-        console.error('Agent chat query error:', err)
-        setError(err.message || 'Could not connect to agent')
+        console.warn('Backend mesh unreachable, using edge Belagavi intelligence:', err)
+        const fallback = await callBrowserGeminiOrFallback({
+          prompt: textToSend,
+          agent: agentId,
+          apiKey,
+          history: messages,
+        })
         setMessages((prev) => [
           ...prev,
           {
             role: 'assistant',
-            content: `I am temporarily unable to reach the UrbanPulse live telemetric mesh. Please ensure the backend is running at ${API_BASE}.`,
+            content: fallback.response,
+            citations: fallback.citations || [cfg.name],
+            source: fallback.source,
           },
         ])
       } finally {

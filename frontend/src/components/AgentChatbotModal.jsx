@@ -2,8 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { X, Send, Key, Bot, User, Navigation, Calendar, Users, Activity, Sparkles, RefreshCw } from 'lucide-react'
 import AgentMascot from './AgentMascot.jsx'
 import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+import { API_BASE } from '../utils/apiConfig.js'
 
 const AGENT_CONFIGS = {
   traffic: {

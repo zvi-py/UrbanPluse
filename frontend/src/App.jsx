@@ -17,11 +17,11 @@ import MobileBottomNav from './components/MobileBottomNav.jsx'
 import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
+import LoginGate from './components/LoginGate.jsx'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
+import { API_BASE } from './utils/apiConfig.js'
 
 import './dashboard-video.css'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState(() => {
@@ -81,6 +81,27 @@ export default function App() {
   const [error, setError] = useState(null)
   const [isMock, setIsMock] = useState(false)
   const [eventRefreshTick, setEventRefreshTick] = useState(0)
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && sessionStorage.getItem('urbanpulse_auth') === 'ZSVH_VERIFIED'
+    } catch {
+      return false
+    }
+  })
+
+  const handleUnlock = useCallback(() => {
+    try {
+      sessionStorage.setItem('urbanpulse_auth', 'ZSVH_VERIFIED')
+    } catch {}
+    setIsAuthenticated(true)
+  }, [])
+
+  const handleLock = useCallback(() => {
+    try {
+      sessionStorage.removeItem('urbanpulse_auth')
+    } catch {}
+    setIsAuthenticated(false)
+  }, [])
 
   // Apply theme to document
   useEffect(() => {
@@ -233,6 +254,16 @@ export default function App() {
     return sigs
   }, [resolvedTrafficData, resolvedEvents, studentData, envData])
 
+  if (!isAuthenticated) {
+    return (
+      <LoginGate
+        onUnlock={handleUnlock}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+    )
+  }
+
   return (
     <>
       <div className="video-dashboard-layout">
@@ -259,6 +290,7 @@ export default function App() {
           onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           onOpenAssistant={() => setIsAssistantModalOpen(true)}
           onOpenProfile={() => setIsProfileOpen(true)}
+          onLock={handleLock}
           alertCount={alerts.length || 3}
         />
 

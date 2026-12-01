@@ -34,8 +34,7 @@ import ApiSourcesView from './ApiSourcesView.jsx'
 import { BELAGAVI_58_WARDS } from '../../data/belagavi58Wards.js'
 
 import '../../environment.css'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+import { API_BASE } from '../../utils/apiConfig.js'
 
 const DEFAULT_OVERVIEW_DATA = {
   city_summary: {

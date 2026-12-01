@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { X, Volume2, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { API_BASE } from '../../utils/apiConfig.js'
 
 const CATEGORIES = [
   { id: 'traffic', label: 'Traffic & Transit', desc: 'Vehicular honking, heavy truck rumble, bypass congestion' },
@@ -32,7 +33,6 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
     setError(null)
 
     try {
-      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
       const payload = {
         ward_id: parseInt(wardId, 10),
         category,
@@ -41,7 +41,7 @@ export default function NoiseReportModal({ isOpen, onClose, wards = [], onReport
         reporter_alias: reporterAlias.trim() || 'Citizen Reporter'
       }
 
-      const res = await fetch(`${apiBase}/environment/noise/report`, {
+      const res = await fetch(`${API_BASE}/environment/noise/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

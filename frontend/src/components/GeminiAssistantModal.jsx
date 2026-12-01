@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { X, Send, Key, Check, AlertCircle, Bot, User, Compass, Activity, Navigation, Users } from 'lucide-react'
 import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+import { API_BASE } from '../utils/apiConfig.js'
 
 const QUICK_PROMPTS = [
   { label: '🚦 Traffic Bottlenecks & Detours', prompt: 'What are the main traffic bottlenecks in Belagavi right now and what detours should commuters take?' },

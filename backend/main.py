@@ -6,7 +6,7 @@ DO NOT modify without team-lead approval.
 """
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.schemas import Alert, AgentResponse, make_response
@@ -27,29 +27,26 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Allow React dev server and Cloudflare Workers frontend origins
+# Allow Vite dev servers, Vercel deployments/dev proxy, and Cloudflare Workers origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
         "https://urbanpluse.zvii.workers.dev",
     ],
-    allow_origin_regex=r"https://.*\.workers\.dev",
+    allow_origin_regex=r"https://.*\.(vercel\.app|workers\.dev)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Mount agent routers
-app.include_router(traffic_router, prefix="/traffic", tags=["Traffic"])
-app.include_router(events_router, prefix="/events", tags=["Events"])
-app.include_router(student_router, prefix="/student", tags=["Student"])
-app.include_router(environment_router, prefix="/environment", tags=["Environment"])
-app.include_router(gemini_router, prefix="/gemini", tags=["Gemini AI"])
+system_router = APIRouter()
 
 
-@app.get("/", tags=["System"])
+@system_router.get("/")
 def root() -> dict:
     return {
         "status": "online",
@@ -61,12 +58,12 @@ def root() -> dict:
     }
 
 
-@app.get("/health", tags=["System"])
+@system_router.get("/health")
 def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/overview", response_model=AgentResponse, tags=["System"])
+@system_router.get("/overview", response_model=AgentResponse)
 def overview() -> AgentResponse:
     """
     Calls all four agent logic functions directly (no HTTP round-trips)
@@ -108,3 +105,24 @@ def overview() -> AgentResponse:
         alerts=alerts,
         source="stub",
     )
+
+
+_AGENT_MOUNTS = (
+    (traffic_router, "/traffic", ["Traffic"]),
+    (events_router, "/events", ["Events"]),
+    (student_router, "/student", ["Student"]),
+    (environment_router, "/environment", ["Environment"]),
+    (gemini_router, "/gemini", ["Gemini AI"]),
+)
+
+
+def _mount_routes(prefix: str = "") -> None:
+    """Mounts system and agent routers under the given path prefix."""
+    app.include_router(system_router, prefix=prefix, tags=["System"])
+    for router, route_prefix, tags in _AGENT_MOUNTS:
+        app.include_router(router, prefix=f"{prefix}{route_prefix}", tags=tags)
+
+
+# Mount both root paths (local dev & pytest) and /api paths (Vercel services rewrite)
+_mount_routes("")
+_mount_routes("/api")

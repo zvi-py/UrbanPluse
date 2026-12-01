@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, User } from 'lucide-react'
+import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, User, Lock } from 'lucide-react'
 
 export default function AppHeader({
   searchQuery,
@@ -11,6 +11,7 @@ export default function AppHeader({
   onOpenChat,
   onOpenAssistant,
   onOpenProfile,
+  onLock,
 }) {
   const isLight = theme === 'light'
 
@@ -299,6 +300,29 @@ export default function AppHeader({
             <span className="desktop-only" style={{ maxWidth: '85px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               Zaveriya
             </span>
+          </button>
+        )}
+
+        {/* Lock / Sign Out Button */}
+        {onLock && (
+          <button
+            onClick={onLock}
+            title="Lock Dashboard (Return to Login Gate)"
+            style={{
+              background: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-secondary)',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Lock size={13} />
           </button>
         )}
       </div>

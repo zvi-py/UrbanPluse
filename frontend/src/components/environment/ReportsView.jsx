@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FileText, Download, Printer, ShieldAlert, CheckCircle2, Info } from 'lucide-react'
+import { API_BASE } from '../../utils/apiConfig.js'
 
 export default function ReportsView({ wards = [] }) {
   const [selectedWard, setSelectedWard] = useState('')
@@ -10,9 +11,8 @@ export default function ReportsView({ wards = [] }) {
   const fetchReport = async () => {
     setLoading(true)
     try {
-      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
       const wardParam = selectedWard ? `&ward_id=${selectedWard}` : ''
-      const res = await fetch(`${apiBase}/environment/reports/export?timeframe=${timeframe}${wardParam}`)
+      const res = await fetch(`${API_BASE}/environment/reports/export?timeframe=${timeframe}${wardParam}`)
       if (res.ok) {
         const json = await res.json()
         setReportData(json.data)

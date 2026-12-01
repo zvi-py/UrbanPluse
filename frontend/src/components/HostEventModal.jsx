@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { X, CalendarPlus, MapPin, Users, Tag, AlertCircle, CheckCircle } from 'lucide-react'
+import { API_BASE } from '../utils/apiConfig.js'
 
 const VENUE_SUGGESTIONS = [
   { name: 'KLE Tech Campus, Belagavi', lat: 15.8655, lng: 74.5122 },
@@ -61,7 +62,6 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
     }
 
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
       const res = await fetch(`${API_BASE}/events`, {
         method: 'POST',
         headers: {
