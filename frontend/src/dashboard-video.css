@@ -280,4 +280,9 @@
   .rooms-split-container {
     grid-template-columns: 1fr !important;
   }
+  .rooms-split-container > aside {
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-hairline) !important;
+    max-height: 170px !important;
+  }
 }
