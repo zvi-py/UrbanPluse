@@ -392,8 +392,13 @@ export default function App() {
               </div>
               <EventsPanel
                 data={resolvedEvents}
+                trafficData={resolvedTrafficData}
+                theme={theme}
                 loading={loading && !overview}
                 error={!resolvedEvents && !loading ? 'No gathering telemetry available.' : null}
+                onOpenHostModal={() => setIsHostModalOpen(true)}
+                onOpenProfile={handleOpenProfile}
+                onOpenChat={(agent) => setActiveChatAgent(agent || 'events')}
               />
             </div>
           )}
