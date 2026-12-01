@@ -27,10 +27,15 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Allow React dev server (Vite default: 5173)
+# Allow React dev server and Cloudflare Workers frontend origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://urbanpluse.zvii.workers.dev",
+    ],
+    allow_origin_regex=r"https://.*\.workers\.dev",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

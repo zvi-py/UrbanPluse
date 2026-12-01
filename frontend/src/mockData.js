@@ -25,6 +25,50 @@ export const MOCK_OVERVIEW_DATA = {
       congestion_level: "moderate",
       congestion_score: 0.62,
       location_name: "Belagavi City Center",
+      locations: [
+        {
+          location: "Market Area (Khade Bazar)",
+          congestion_level: "high",
+          congestion_score: 0.85,
+          incident: "accident",
+          average_speed_kmh: 11.5
+        },
+        {
+          location: "Khanapur Road (Udyambag)",
+          congestion_level: "high",
+          congestion_score: 0.72,
+          incident: "none",
+          average_speed_kmh: 18.2
+        },
+        {
+          location: "College Road (BIMS)",
+          congestion_level: "moderate",
+          congestion_score: 0.56,
+          incident: "roadwork",
+          average_speed_kmh: 24.8
+        },
+        {
+          location: "Congress Road (Tilakwadi)",
+          congestion_level: "moderate",
+          congestion_score: 0.48,
+          incident: "none",
+          average_speed_kmh: 29.4
+        },
+        {
+          location: "Camp Area (Club Road)",
+          congestion_level: "low",
+          congestion_score: 0.24,
+          incident: "none",
+          average_speed_kmh: 41.0
+        },
+        {
+          location: "NH48 Bypass Corridor",
+          congestion_level: "low",
+          congestion_score: 0.19,
+          incident: "none",
+          average_speed_kmh: 56.5
+        }
+      ],
       alternate_routes: [
         {
           route_id: "R1",
@@ -37,10 +81,28 @@ export const MOCK_OVERVIEW_DATA = {
           distance_km: 4.1
         }
       ],
-      high_congestion: false
+      high_congestion: true
     },
     events: {
       events: [
+        {
+          event_id: "E035",
+          title: "SGBIT AI & DS HackFest 2026",
+          category: "hackathon",
+          venue: "SGBIT Auditorium, Belagavi",
+          organizer: "S. G. Balekundri Institute of Technology (AI & DS)",
+          lat: 15.8692,
+          lng: 74.5138,
+          start_datetime: "2026-12-02T09:30:00+05:30",
+          end_datetime: "2026-12-03T17:30:00+05:30",
+          distance_km: 2.3,
+          expected_attendance: 250,
+          is_free: true,
+          high_attendance: false,
+          source: "instagram",
+          score: 0.891,
+          score_breakdown: { similarity: 0.94, proximity: 0.89, time: 0.84 }
+        },
         {
           event_id: "E001",
           title: "KLE Tech Fest 2026",
@@ -126,8 +188,8 @@ export const MOCK_OVERVIEW_DATA = {
           }
         }
       ],
-      count: 4,
-      total_found: 4,
+      count: 5,
+      total_found: 5,
       fallback_reason: ""
     },
     student: {

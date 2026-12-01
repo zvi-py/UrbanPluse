@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { X, Send, Key, Bot, User, Navigation, Calendar, Users, Activity, Sparkles, RefreshCw } from 'lucide-react'
 import AgentMascot from './AgentMascot.jsx'
+import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
@@ -223,15 +224,22 @@ export default function AgentChatbotModal({
         ],
       }))
     } catch (err) {
-      console.error('Agent chat query error:', err)
+      console.warn('Backend mesh unreachable, using edge Belagavi intelligence:', err)
+      const fallback = await callBrowserGeminiOrFallback({
+        prompt: promptToSend,
+        agent: currentKey,
+        apiKey,
+        history: messagesByAgent[currentKey] || [],
+      })
       setMessagesByAgent((prev) => ({
         ...prev,
         [currentKey]: [
           ...(prev[currentKey] || []),
           {
             role: 'assistant',
-            content: `I am temporarily unable to reach the UrbanPulse live telemetric mesh. Please ensure the backend is running at ${API_BASE}.`,
-            citations: ['System Alert'],
+            content: fallback.response,
+            citations: fallback.citations || [currentConfig.name],
+            source: fallback.source,
           },
         ],
       }))

@@ -80,6 +80,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isMock, setIsMock] = useState(false)
+  const [eventRefreshTick, setEventRefreshTick] = useState(0)
 
   // Apply theme to document
   useEffect(() => {
@@ -155,6 +156,7 @@ export default function App() {
       setIsMock(true)
     } finally {
       setLoading(false)
+      setEventRefreshTick((t) => t + 1)
     }
   }, [])
 
@@ -162,11 +164,25 @@ export default function App() {
     fetchData()
   }, [fetchData])
 
-  // Extract agent payloads gracefully
+  // Extract agent payloads gracefully and merge locally hosted events from Data Vault
   const resolvedTrafficData = trafficData || overview?.data?.traffic
   const envData = overview?.data?.environment
   const studentData = overview?.data?.student
-  const resolvedEvents = eventsData || overview?.data?.events
+  const resolvedEvents = useMemo(() => {
+    const base = eventsData || overview?.data?.events
+    let localHosted = []
+    try {
+      const raw = localStorage.getItem('urbanpulse_hosted_events')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) localHosted = parsed
+      }
+    } catch {}
+    if (!localHosted.length) return base
+    if (Array.isArray(base)) return [...localHosted, ...base]
+    const list = Array.isArray(base?.events) ? base.events : []
+    return { ...(base || {}), events: [...localHosted, ...list] }
+  }, [eventsData, overview, eventRefreshTick])
   const alerts = overview?.alerts || []
 
   // Derive per-agent signal alerts from live telemetry

@@ -32,6 +32,7 @@ export default function ProfileDataVaultModal({ isOpen, onClose }) {
     let totalSize = 0
 
     const keys = [
+      'urbanpulse_hosted_events',
       'urbanpulse_project_needs',
       'urbanpulse_discord_messages',
       'urbanpulse_theme',

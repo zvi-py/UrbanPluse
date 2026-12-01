@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { X, Send, Key, Check, AlertCircle, Bot, User, Compass, Activity, Navigation, Users } from 'lucide-react'
+import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
@@ -79,14 +80,21 @@ export default function GeminiAssistantModal({ isOpen, onClose }) {
         },
       ])
     } catch (err) {
-      console.error('Gemini query error:', err)
+      console.warn('Gemini backend unreachable, using edge Belagavi intelligence:', err)
+      const fallback = await callBrowserGeminiOrFallback({
+        prompt: promptToSend,
+        agent: 'all',
+        apiKey,
+        history: messages,
+      })
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: 'Unable to communicate with the Gemini Intelligence backend. Please ensure the UrbanPulse API orchestrator is running on port 8000.',
-          citations: ['System Alert'],
-          model: 'offline',
+          content: fallback.response,
+          citations: fallback.citations || ['UrbanPulse Belagavi Mesh'],
+          model: fallback.model || 'urbanpulse-belagavi-synthesizer',
+          source: fallback.source,
         },
       ])
     } finally {
