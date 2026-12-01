@@ -21,6 +21,7 @@ import LoginGate from './components/LoginGate.jsx'
 import CreateProfileModal from './components/community/CreateProfileModal.jsx'
 import ProfileModal from './components/community/ProfileModal.jsx'
 import NotificationsModal from './components/community/NotificationsModal.jsx'
+import CityCheckPanel from './components/community/CityCheckPanel.jsx'
 import { dataService } from './services/dataService.js'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
 import { API_BASE } from './utils/apiConfig.js'
@@ -375,6 +376,29 @@ export default function App() {
                 onClearDmTarget={() => setDmTargetUser(null)}
                 onOpenProfile={handleOpenProfile}
                 onStartDm={handleStartDm}
+                renderPostCityCheck={(post, onUseAlt) => (
+                  <CityCheckPanel
+                    lat={post.lat}
+                    lng={post.lng}
+                    area={post.area}
+                    start={post.dateTime}
+                    purpose={post.type === 'ticket' ? 'ticket' : post.type === 'project' ? 'project' : 'meetup'}
+                    skills={post.tags || []}
+                    onSelectAlternative={onUseAlt}
+                  />
+                )}
+                renderComposerCityCheck={({ lat, lng, start, purpose, skills, onSelectAlternative }) => (
+                  <CityCheckPanel
+                    lat={lat}
+                    lng={lng}
+                    start={start}
+                    purpose={purpose}
+                    skills={skills}
+                    onSelectAlternative={onSelectAlternative}
+                    autoRun
+                    title="Live City Check Preview"
+                  />
+                )}
               />
             </div>
           )}
@@ -399,6 +423,18 @@ export default function App() {
                 onOpenHostModal={() => setIsHostModalOpen(true)}
                 onOpenProfile={handleOpenProfile}
                 onOpenChat={(agent) => setActiveChatAgent(agent || 'events')}
+                renderCityCheck={(ev) => (
+                  <CityCheckPanel
+                    lat={ev.lat}
+                    lng={ev.lng}
+                    area={ev.area || ev.venue}
+                    start={ev.start || ev.start_datetime}
+                    end={ev.end || ev.end_datetime}
+                    purpose="meetup"
+                    autoRun
+                    title="4-Agent Impact & Quieter Nearby Options"
+                  />
+                )}
               />
             </div>
           )}

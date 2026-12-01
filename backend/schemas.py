@@ -56,3 +56,84 @@ def make_response(
         alerts=alerts or [],
         source=source,
     )
+
+
+class AreaCheckRequest(BaseModel):
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    lng: float = Field(..., ge=-180.0, le=180.0)
+    start: str = ""
+    end: str = ""
+    purpose: str = "meetup"
+    radius_m: int = Field(default=2000, ge=100, le=25000)
+    skills: List[str] = Field(default_factory=list)
+
+
+class AreaCheckTrafficInsight(BaseModel):
+    score: int = Field(..., ge=0, le=100)
+    level: Literal["low", "moderate", "high"]
+    headline: str
+    alternate_routes: List[str] = Field(default_factory=list)
+
+
+class AreaCheckEnvironmentInsight(BaseModel):
+    aqi: int
+    noise_db: int
+    weather_summary: str
+    headline: str
+
+
+class AreaCheckNearbyEvent(BaseModel):
+    event_id: str
+    title: str
+    category: str
+    venue: str
+    lat: float
+    lng: float
+    start: str
+    end: str
+    expected_attendance: int
+    distance_km: float
+
+
+class AreaCheckEventsInsight(BaseModel):
+    nearby: List[AreaCheckNearbyEvent] = Field(default_factory=list)
+    headline: str
+
+
+class AreaCheckStudentInsight(BaseModel):
+    matching_peers_count: int
+    headline: str
+
+
+class AreaCheckAgentsBundle(BaseModel):
+    traffic: AreaCheckTrafficInsight
+    environment: AreaCheckEnvironmentInsight
+    events: AreaCheckEventsInsight
+    student: AreaCheckStudentInsight
+
+
+class AreaCheckAlternative(BaseModel):
+    name: str
+    area: str
+    lat: float
+    lng: float
+    distance_km: float
+    why: str
+    tags: List[str] = Field(default_factory=list)
+
+
+class AreaCheckDataQuality(BaseModel):
+    traffic: Literal["estimated", "live"] = "estimated"
+    noise: Literal["estimated"] = "estimated"
+    aqi: Literal["live", "seeded"] = "seeded"
+
+
+class AreaCheckResponse(BaseModel):
+    verdict: Literal["good", "caution", "avoid"]
+    summary: str
+    reasons: List[str] = Field(default_factory=list)
+    agents: AreaCheckAgentsBundle
+    alternatives: List[AreaCheckAlternative] = Field(default_factory=list)
+    data_quality: AreaCheckDataQuality
+    generated_at: str
+
