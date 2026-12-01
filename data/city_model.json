@@ -1,0 +1,276 @@
+{
+  "version": "1.0.0",
+  "city": "Belagavi, Karnataka",
+  "default_radius_m": 2000,
+  "areas": [
+    {
+      "name": "Udyambag",
+      "lat": 15.853,
+      "lng": 74.501,
+      "baseline_congestion": 0.42,
+      "baseline_noise_db": 60,
+      "baseline_aqi": 72,
+      "weather_baseline": { "temp_c": 26, "condition": "Clear breeze", "wind_kph": 11 },
+      "alternate_routes": ["Khanapur Road -> Peeranwadi Bypass", "Udyambag 2nd Gate -> Angol Link Road"]
+    },
+    {
+      "name": "Nehru Nagar",
+      "lat": 15.8497,
+      "lng": 74.4977,
+      "baseline_congestion": 0.46,
+      "baseline_noise_db": 62,
+      "baseline_aqi": 76,
+      "weather_baseline": { "temp_c": 26, "condition": "Partly cloudy", "wind_kph": 10 },
+      "alternate_routes": ["JNMC Inner Ring -> Shivbasava Nagar", "APMC Bypass -> Ramteerth Link"]
+    },
+    {
+      "name": "Tilakwadi",
+      "lat": 15.8392,
+      "lng": 74.5065,
+      "baseline_congestion": 0.36,
+      "baseline_noise_db": 55,
+      "baseline_aqi": 64,
+      "weather_baseline": { "temp_c": 25, "condition": "Pleasant shade", "wind_kph": 12 },
+      "alternate_routes": ["1st Railway Gate -> Congress Road", "Hindwadi Cross -> RPD Circle"]
+    },
+    {
+      "name": "Hindwadi",
+      "lat": 15.8415,
+      "lng": 74.5095,
+      "baseline_congestion": 0.34,
+      "baseline_noise_db": 54,
+      "baseline_aqi": 62,
+      "weather_baseline": { "temp_c": 25, "condition": "Mild evening", "wind_kph": 11 },
+      "alternate_routes": ["Club Road -> RPD Cross", "Subhash Market -> Mandoli Road"]
+    },
+    {
+      "name": "Camp",
+      "lat": 15.862,
+      "lng": 74.491,
+      "baseline_congestion": 0.28,
+      "baseline_noise_db": 48,
+      "baseline_aqi": 52,
+      "weather_baseline": { "temp_c": 24, "condition": "Tree canopy cool", "wind_kph": 13 },
+      "alternate_routes": ["Club Road -> Fort Lake Avenue", "High Street -> Golf Course Perimeter"]
+    },
+    {
+      "name": "Sadashiv Nagar",
+      "lat": 15.868,
+      "lng": 74.508,
+      "baseline_congestion": 0.31,
+      "baseline_noise_db": 51,
+      "baseline_aqi": 58,
+      "weather_baseline": { "temp_c": 25, "condition": "Clear", "wind_kph": 12 },
+      "alternate_routes": ["Club Road North -> Kakatives Circle", "Bogarves -> Ayodhya Nagar Link"]
+    },
+    {
+      "name": "Bhagyanagar",
+      "lat": 15.833,
+      "lng": 74.513,
+      "baseline_congestion": 0.29,
+      "baseline_noise_db": 49,
+      "baseline_aqi": 56,
+      "weather_baseline": { "temp_c": 25, "condition": "Calm", "wind_kph": 10 },
+      "alternate_routes": ["Angol Main -> RPD Backroad", "3rd Railway Gate -> Tilakwadi Park"]
+    },
+    {
+      "name": "Hanuman Nagar",
+      "lat": 15.874,
+      "lng": 74.519,
+      "baseline_congestion": 0.25,
+      "baseline_noise_db": 47,
+      "baseline_aqi": 54,
+      "weather_baseline": { "temp_c": 24, "condition": "Light breeze", "wind_kph": 14 },
+      "alternate_routes": ["NH-4 Service Road -> Sahyadri Nagar", "Boxite Road -> Kuveempu Nagar"]
+    },
+    {
+      "name": "Machhe",
+      "lat": 15.792,
+      "lng": 74.478,
+      "baseline_congestion": 0.33,
+      "baseline_noise_db": 53,
+      "baseline_aqi": 66,
+      "weather_baseline": { "temp_c": 25, "condition": "Breezy", "wind_kph": 15 },
+      "alternate_routes": ["Khanapur Highway -> Santibastawad Link", "VTU Inner Ring -> Peeranwadi"]
+    },
+    {
+      "name": "Ramteerth Nagar",
+      "lat": 15.881,
+      "lng": 74.534,
+      "baseline_congestion": 0.26,
+      "baseline_noise_db": 49,
+      "baseline_aqi": 59,
+      "weather_baseline": { "temp_c": 25, "condition": "Open sky", "wind_kph": 13 },
+      "alternate_routes": ["Kanbargi Cross -> Auto Nagar Loop", "Buda Scheme -> Shivbasava Nagar"]
+    },
+    {
+      "name": "Shahapur",
+      "lat": 15.8435,
+      "lng": 74.521,
+      "baseline_congestion": 0.48,
+      "baseline_noise_db": 64,
+      "baseline_aqi": 78,
+      "weather_baseline": { "temp_c": 26, "condition": "Warm urban core", "wind_kph": 9 },
+      "alternate_routes": ["Khade Bazar Parallel -> Nath Pai Circle", "Vadgaon Link -> Khasbag Bypass"]
+    }
+  ],
+  "category_noise_boost_db": {
+    "concert": 28,
+    "fest": 25,
+    "sports": 20,
+    "treasure_hunt": 12,
+    "social": 10,
+    "hackathon": 8,
+    "competition": 9,
+    "club": 7,
+    "workshop": 5,
+    "talk": 4,
+    "default": 8
+  },
+  "size_factors": {
+    "small": 0.35,
+    "medium": 0.6,
+    "large": 0.85,
+    "very large": 1.0
+  },
+  "thresholds": {
+    "noise_avoid_study_db": 85,
+    "noise_caution_db": 70,
+    "congestion_avoid": 0.75,
+    "congestion_caution": 0.55,
+    "aqi_caution": 101,
+    "aqi_avoid": 151
+  },
+  "quiet_venues": [
+    {
+      "id": "qv-1",
+      "name": "Third Wave Coffee, Club Road",
+      "area": "Camp",
+      "lat": 15.8615,
+      "lng": 74.4922,
+      "tags": ["quiet", "wifi", "seating", "power"],
+      "open_hours": "08:00-23:00",
+      "baseline_noise_db": 52
+    },
+    {
+      "id": "qv-2",
+      "name": "District Central Library Reading Wing",
+      "area": "Tilakwadi",
+      "lat": 15.8388,
+      "lng": 74.5051,
+      "tags": ["quiet", "seating", "study"],
+      "open_hours": "08:30-20:00",
+      "baseline_noise_db": 42
+    },
+    {
+      "id": "qv-3",
+      "name": "RPD Study Cafe & Book Lounge",
+      "area": "Tilakwadi",
+      "lat": 15.8404,
+      "lng": 74.5082,
+      "tags": ["quiet", "wifi", "seating", "coffee"],
+      "open_hours": "09:00-22:00",
+      "baseline_noise_db": 50
+    },
+    {
+      "id": "qv-4",
+      "name": "Belagavi Maker & Cowork Studio",
+      "area": "Hindwadi",
+      "lat": 15.8422,
+      "lng": 74.5112,
+      "tags": ["quiet", "wifi", "seating", "whiteboard"],
+      "open_hours": "09:00-21:00",
+      "baseline_noise_db": 48
+    },
+    {
+      "id": "qv-5",
+      "name": "Bhagyanagar Neighbourhood Reading Room",
+      "area": "Bhagyanagar",
+      "lat": 15.8336,
+      "lng": 74.5141,
+      "tags": ["quiet", "wifi", "seating", "study"],
+      "open_hours": "07:00-22:00",
+      "baseline_noise_db": 44
+    },
+    {
+      "id": "qv-6",
+      "name": "Camp Heritage Bakery Garden Patio",
+      "area": "Camp",
+      "lat": 15.8648,
+      "lng": 74.4895,
+      "tags": ["quiet", "seating", "outdoor"],
+      "open_hours": "08:00-21:30",
+      "baseline_noise_db": 47
+    },
+    {
+      "id": "qv-7",
+      "name": "Sadashiv Nagar Quiet Hub Coworking",
+      "area": "Sadashiv Nagar",
+      "lat": 15.8691,
+      "lng": 74.5094,
+      "tags": ["quiet", "wifi", "seating", "power"],
+      "open_hours": "08:30-21:30",
+      "baseline_noise_db": 49
+    },
+    {
+      "id": "qv-8",
+      "name": "Hanuman Nagar Community Study Hall",
+      "area": "Hanuman Nagar",
+      "lat": 15.8752,
+      "lng": 74.5205,
+      "tags": ["quiet", "wifi", "seating", "study"],
+      "open_hours": "08:00-21:00",
+      "baseline_noise_db": 45
+    },
+    {
+      "id": "qv-9",
+      "name": "Ramteerth Knowledge Commons",
+      "area": "Ramteerth Nagar",
+      "lat": 15.8819,
+      "lng": 74.5352,
+      "tags": ["quiet", "wifi", "seating"],
+      "open_hours": "09:00-20:30",
+      "baseline_noise_db": 46
+    },
+    {
+      "id": "qv-10",
+      "name": "Fort Lake Promenade Morning Pavilion",
+      "area": "Camp",
+      "lat": 15.8591,
+      "lng": 74.5248,
+      "tags": ["quiet", "seating", "breezy"],
+      "open_hours": "06:00-20:00",
+      "baseline_noise_db": 49
+    },
+    {
+      "id": "qv-11",
+      "name": "Kuvempu Nagar Espresso Corner",
+      "area": "Sadashiv Nagar",
+      "lat": 15.8712,
+      "lng": 74.5136,
+      "tags": ["quiet", "wifi", "seating", "coffee"],
+      "open_hours": "09:30-22:30",
+      "baseline_noise_db": 51
+    },
+    {
+      "id": "qv-12",
+      "name": "VTU Research Library Annex",
+      "area": "Machhe",
+      "lat": 15.7931,
+      "lng": 74.4795,
+      "tags": ["quiet", "wifi", "seating", "study"],
+      "open_hours": "08:30-20:00",
+      "baseline_noise_db": 43
+    }
+  ],
+  "student_peers": [
+    { "username": "aarav_k", "name": "Aarav Kulkarni", "area": "Udyambag", "skills": ["python", "ml", "fastapi", "react", "data-science"] },
+    { "username": "diya_deshpande", "name": "Diya Deshpande", "area": "Tilakwadi", "skills": ["react", "ui-ux", "figma", "javascript", "frontend"] },
+    { "username": "rohan_patil", "name": "Rohan Patil", "area": "Nehru Nagar", "skills": ["music", "indie", "events", "photography", "guitar"] },
+    { "username": "meera_joshi", "name": "Meera Joshi", "area": "Camp", "skills": ["robotics", "iot", "embedded", "c++", "python"] },
+    { "username": "kabir_naik", "name": "Kabir Naik", "area": "Sadashiv Nagar", "skills": ["backend", "postgres", "docker", "fastapi", "cloud"] },
+    { "username": "sana_mirza", "name": "Sana Mirza", "area": "Bhagyanagar", "skills": ["design", "product", "pitching", "marketing", "writing"] },
+    { "username": "vikram_hegde", "name": "Vikram Hegde", "area": "Machhe", "skills": ["flutter", "kotlin", "mobile", "firebase", "dart"] },
+    { "username": "ananya_rao", "name": "Ananya Rao", "area": "Hanuman Nagar", "skills": ["cybersecurity", "linux", "ctf", "networking", "python"] }
+  ]
+}

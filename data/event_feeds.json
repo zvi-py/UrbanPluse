@@ -1,0 +1,20 @@
+{
+  "enabled": false,
+  "description": "Optional public ICS/RSS feeds for Belagavi campus & developer event sources (off by default).",
+  "feeds": [
+    {
+      "id": "kle-tech-calendar",
+      "name": "KLE Tech Public Events ICS",
+      "type": "ics",
+      "url": "https://example.org/kle-events.ics",
+      "enabled": false
+    },
+    {
+      "id": "foss-belagavi-rss",
+      "name": "FOSS Belagavi Meetups RSS",
+      "type": "rss",
+      "url": "https://example.org/foss-belagavi.xml",
+      "enabled": false
+    }
+  ]
+}

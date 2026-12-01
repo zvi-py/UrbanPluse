@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, User, Lock } from 'lucide-react'
+import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, Lock, Bell } from 'lucide-react'
 
 export default function AppHeader({
   searchQuery,
@@ -12,6 +12,9 @@ export default function AppHeader({
   onOpenAssistant,
   onOpenProfile,
   onLock,
+  currentProfile,
+  unreadNotifications = 0,
+  onOpenNotifications,
 }) {
   const isLight = theme === 'light'
 
@@ -260,11 +263,57 @@ export default function AppHeader({
           {isLight ? <Moon size={14} /> : <Sun size={14} />}
         </button>
 
-        {/* Student Profile & Local Data Vault Trigger */}
+        {/* Notifications Bell */}
+        {onOpenNotifications && (
+          <button
+            onClick={onOpenNotifications}
+            title="City Check & Community Notifications"
+            aria-label="Notifications"
+            style={{
+              position: 'relative',
+              background: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-secondary)',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <Bell size={13} />
+            {unreadNotifications > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-3px',
+                  right: '-3px',
+                  minWidth: '15px',
+                  height: '15px',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--accent)',
+                  color: '#FFFFFF',
+                  fontSize: '9px',
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 3px',
+                }}
+              >
+                {unreadNotifications}
+              </span>
+            )}
+          </button>
+        )}
+
+        {/* Student Profile Trigger */}
         {onOpenProfile && (
           <button
             onClick={onOpenProfile}
-            title="Student Profile & Data Storage Vault (Zaveriya Mulla · SGBIT Belagavi)"
+            title={currentProfile ? `@${currentProfile.username} · ${currentProfile.college}` : 'Open Profile'}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -285,7 +334,7 @@ export default function AppHeader({
                 width: '24px',
                 height: '24px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                background: currentProfile?.color || 'var(--agent-student)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -293,12 +342,17 @@ export default function AppHeader({
                 fontSize: '11px',
                 fontWeight: 800,
                 boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                overflow: 'hidden',
               }}
             >
-              Z
+              {currentProfile?.avatarUrl ? (
+                <img src={currentProfile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                (currentProfile?.name || 'U')[0].toUpperCase()
+              )}
             </div>
-            <span className="desktop-only" style={{ maxWidth: '85px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              Zaveriya
+            <span className="desktop-only" style={{ maxWidth: '95px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {currentProfile ? `@${currentProfile.username}` : 'Profile'}
             </span>
           </button>
         )}

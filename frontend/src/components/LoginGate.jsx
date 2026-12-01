@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Sun, Moon, MapPin } from 'lucide-react'
+import { Lock, Eye, EyeOff, ArrowRight, Sun, Moon, MapPin } from 'lucide-react'
 
 /**
  * LoginGate.jsx
@@ -7,7 +7,7 @@ import { Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Sun, Moon, MapPin } from 'l
  * Requires the configured access passcode to unlock the multi-agent dashboard.
  */
 
-const ACCESS_CODE = 'ZSVH'
+const ACCESS_CODE = 'ZSVR'
 
 export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) {
   const [passcode, setPasscode] = useState('')
@@ -19,7 +19,7 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (passcode.trim() === ACCESS_CODE) {
+    if (passcode.trim().toUpperCase() === ACCESS_CODE) {
       setError('')
       onUnlock()
       return
@@ -157,23 +157,6 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
 
         {/* Title & Context */}
         <div style={{ marginBottom: '24px' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '4px 10px',
-              borderRadius: '999px',
-              backgroundColor: 'var(--accent-light)',
-              color: 'var(--accent)',
-              fontSize: '10.5px',
-              fontWeight: 700,
-              marginBottom: '10px',
-            }}
-          >
-            <ShieldCheck size={12} />
-            <span>SGBIT · AI &amp; Data Science Portal</span>
-          </div>
           <h1
             style={{
               fontFamily: 'var(--font-display)',
@@ -220,7 +203,6 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
           ].map((m) => (
             <div
               key={m.name}
-              title={m.name}
               style={{ position: 'relative', width: '40px', height: '40px' }}
             >
               <img

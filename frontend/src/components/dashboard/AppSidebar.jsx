@@ -20,14 +20,16 @@ export default function AppSidebar({
   onOpenHostModal,
   onOpenChat,
   onOpenProfile,
+  currentProfile,
+  unreadDms = 0,
   theme = 'light',
 }) {
   const isLight = theme === 'light'
 
   const navItems = [
     { id: 'overview', label: 'Campus & City Feed', icon: LayoutDashboard },
-    { id: 'student', label: 'Student Community (Discord)', icon: MessageSquare, badge: 'LIVE' },
-    { id: 'events', label: 'Campus Events & Fests', icon: Compass },
+    { id: 'student', label: 'Student Community', icon: MessageSquare, unread: unreadDms },
+    { id: 'events', label: 'Campus Events', icon: Compass },
     { id: 'traffic', label: 'Traffic & Student Commute', icon: Navigation },
     { id: 'environment', label: 'Campus Climate & Eco', icon: Leaf },
     { id: 'map', label: 'Belagavi Map Atlas', icon: MapPin },
@@ -140,20 +142,18 @@ export default function AppSidebar({
               >
                 <Icon size={15} color={isActive ? 'var(--accent)' : 'var(--text-dim)'} />
                 <span style={{ flex: 1 }}>{item.label}</span>
-                {item.badge && (
+                {item.unread > 0 && (
                   <span
                     style={{
-                      fontSize: '9px',
+                      fontSize: '10px',
                       fontWeight: 800,
-                      padding: '2px 7px',
+                      padding: '1px 7px',
                       borderRadius: '999px',
-                      backgroundColor: '#22C55E',
+                      backgroundColor: 'var(--accent)',
                       color: '#FFFFFF',
-                      letterSpacing: '0.04em',
-                      animation: 'pulse 1.8s infinite',
                     }}
                   >
-                    {item.badge}
+                    {item.unread}
                   </span>
                 )}
               </div>
@@ -217,7 +217,7 @@ export default function AppSidebar({
         </div>
       </div>
 
-      {/* Student Profile & Data Storage Vault Trigger Card */}
+      {/* Active Student Profile Trigger Card */}
       {onOpenProfile && (
         <div
           style={{
@@ -228,7 +228,7 @@ export default function AppSidebar({
         >
           <div
             onClick={onOpenProfile}
-            title="Click to view Student Profile & Local Data Storage Vault (USN: 2BU24AD121)"
+            title="View your profile, followers, projects & Data Vault"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -246,7 +246,7 @@ export default function AppSidebar({
                 width: '28px',
                 height: '28px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                background: currentProfile?.color || 'var(--agent-student)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -254,17 +254,21 @@ export default function AppSidebar({
                 fontSize: '11.5px',
                 fontWeight: 800,
                 flexShrink: 0,
-                boxShadow: '0 2px 4px rgba(79, 70, 229, 0.25)',
+                overflow: 'hidden',
               }}
             >
-              Z
+              {currentProfile?.avatarUrl ? (
+                <img src={currentProfile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                (currentProfile?.name || 'U')[0].toUpperCase()
+              )}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Zaveriya Mulla
+                {currentProfile?.name || 'Create Profile'}
               </div>
               <div style={{ fontSize: '9px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                SGBIT · 2BU24AD121 · Vault
+                {currentProfile ? `@${currentProfile.username} · ${currentProfile.college}` : 'Tap to set up identity'}
               </div>
             </div>
           </div>

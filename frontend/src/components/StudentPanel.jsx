@@ -18,6 +18,13 @@ import {
   Share2,
 } from 'lucide-react'
 
+import { dataService } from '../services/dataService.js'
+import DirectMessagesView from './community/DirectMessagesView.jsx'
+import PeopleDirectory from './community/PeopleDirectory.jsx'
+import CommunityFeed from './community/CommunityFeed.jsx'
+import RoomsView from './community/RoomsView.jsx'
+import UserAvatar from './community/UserAvatar.jsx'
+
 // Default Discord channels for Belagavi students
 const CHANNELS = [
   { id: 'general-belagavi', name: 'general-belagavi', topic: 'General campus chit-chat, fests, and student life in Belagavi' },
@@ -124,10 +131,43 @@ const ONLINE_PEERS = [
   { name: 'Aishwarya Patil', college: 'VTU Belagavi', dept: 'Distributed Systems', avatar: 'A', color: '#6366F1' },
 ]
 
-export default function StudentPanel({ onOpenChat }) {
-  // Main view switcher: 'needs' | 'chat' | 'lounge'
-  const [activeView, setActiveView] = useState('needs')
+export default function StudentPanel({
+  onOpenChat,
+  activeSubView,
+  onChangeSubView,
+  dmTargetUser,
+  onClearDmTarget,
+  onOpenProfile,
+  onStartDm,
+  renderPostCityCheck = null,
+  renderComposerCityCheck = null,
+}) {
+  // Main view switcher: 'feed' | 'chat' | 'people' | 'dms' | 'lounge'
+  const [internalView, setInternalView] = useState('feed')
+  const activeView = activeSubView && ['feed', 'needs', 'chat', 'lounge', 'people', 'dms'].includes(activeSubView)
+    ? (activeSubView === 'needs' ? 'feed' : activeSubView)
+    : internalView
+  const setActiveView = (v) => {
+    setInternalView(v)
+    if (onChangeSubView) onChangeSubView(v)
+  }
   const [activeChannelId, setActiveChannelId] = useState('general-belagavi')
+  const [roomUnreadTotal, setRoomUnreadTotal] = useState(0)
+
+  useEffect(() => {
+    const refreshRoomsBadge = async () => {
+      try {
+        const counts = await dataService.getRoomUnreadCounts()
+        const total = Object.values(counts || {}).reduce((acc, n) => acc + (Number(n) || 0), 0)
+        setRoomUnreadTotal(total)
+      } catch {
+        setRoomUnreadTotal(0)
+      }
+    }
+    refreshRoomsBadge()
+    window.addEventListener('up_data_changed', refreshRoomsBadge)
+    return () => window.removeEventListener('up_data_changed', refreshRoomsBadge)
+  }, [])
 
   // Project Needs State
   const [needs, setNeeds] = useState(() => {
@@ -173,11 +213,11 @@ export default function StudentPanel({ onOpenChat }) {
 
   const handleApplyNeed = (need) => {
     setAppliedNeeds((prev) => ({ ...prev, [need.id]: true }))
-    const phone = need.contactWhatsApp || '918884931201'
-    const text = encodeURIComponent(
-      `Hi ${need.postedBy}! I saw your request on UrbanPulse for "${need.title}". I would love to collaborate!`
-    )
-    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${text}`, '_blank')
+    if (onStartDm) {
+      onStartDm('aarav_k')
+    } else {
+      setActiveView('dms')
+    }
   }
 
   const handleSendMessage = (e) => {
@@ -261,18 +301,18 @@ export default function StudentPanel({ onOpenChat }) {
         }}
       >
         {/* Left: View Tabs */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <button
-            onClick={() => setActiveView('needs')}
+            onClick={() => setActiveView('feed')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '8px 16px',
               borderRadius: 'var(--radius-pill)',
-              border: activeView === 'needs' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
-              backgroundColor: activeView === 'needs' ? 'var(--agent-student-bg)' : 'transparent',
-              color: activeView === 'needs' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              border: activeView === 'feed' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'feed' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'feed' ? 'var(--agent-student)' : 'var(--text-secondary)',
               fontSize: '12.5px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -280,7 +320,7 @@ export default function StudentPanel({ onOpenChat }) {
             }}
           >
             <Users size={14} />
-            <span>Find Teammates ({needs.length})</span>
+            <span>Community Feed ({dataService.listPosts().length})</span>
           </button>
 
           <button
@@ -301,7 +341,23 @@ export default function StudentPanel({ onOpenChat }) {
             }}
           >
             <MessageSquare size={14} />
-            <span>Student Chat</span>
+            <span>Rooms</span>
+            {roomUnreadTotal > 0 && (
+              <span
+                style={{
+                  minWidth: '18px',
+                  padding: '1px 6px',
+                  borderRadius: 'var(--radius-pill)',
+                  backgroundColor: 'var(--accent)',
+                  color: '#FFFFFF',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  textAlign: 'center',
+                }}
+              >
+                {roomUnreadTotal}
+              </span>
+            )}
           </button>
 
           <button
@@ -323,6 +379,48 @@ export default function StudentPanel({ onOpenChat }) {
           >
             <Radio size={14} color="#16A34A" />
             <span>Live Study Lounge</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('people')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-pill)',
+              border: activeView === 'people' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'people' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'people' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Users size={14} />
+            <span>People</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('dms')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-pill)',
+              border: activeView === 'dms' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'dms' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'dms' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <MessageSquare size={14} />
+            <span>Messages ({dataService.getDmUnreadCount()})</span>
           </button>
         </div>
 
@@ -418,6 +516,18 @@ export default function StudentPanel({ onOpenChat }) {
       </div>
 
       {/* 2. Content Area */}
+      {activeView === 'feed' && (
+        <CommunityFeed
+          onOpenProfile={onOpenProfile}
+          onStartDm={(username) => {
+            if (onStartDm) onStartDm(username)
+            else setActiveView('dms')
+          }}
+          renderPostCityCheck={renderPostCityCheck}
+          renderComposerCityCheck={renderComposerCityCheck}
+        />
+      )}
+
       {activeView === 'needs' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(460px, 1fr))', gap: '16px' }}>
           {needs.map((need) => {
@@ -546,14 +656,11 @@ export default function StudentPanel({ onOpenChat }) {
                       }}
                     >
                       <MessageSquare size={13} />
-                      <span>{isApplied ? 'Connected on WhatsApp ✓' : 'Connect on WhatsApp'}</span>
+                      <span>{isApplied ? 'Opened DM ✓' : 'Message'}</span>
                     </button>
 
                     <button
-                      onClick={() => {
-                        setActiveView('chat')
-                        setActiveChannelId('general-belagavi')
-                      }}
+                      onClick={() => setActiveView('chat')}
                       style={{
                         background: 'transparent',
                         border: 'none',
@@ -573,210 +680,9 @@ export default function StudentPanel({ onOpenChat }) {
         </div>
       )}
 
-      {/* View 2: Student Discussion Chat */}
+      {/* View 2: Belagavi Community Rooms (Discord-style) */}
       {activeView === 'chat' && (
-        <div
-          style={{
-            display: 'flex',
-            borderRadius: 'var(--radius-lg, 12px)',
-            border: '1px solid var(--border-hairline)',
-            backgroundColor: 'var(--bg-surface)',
-            overflow: 'hidden',
-            minHeight: '520px',
-          }}
-        >
-          {/* Channel Selector Sidebar (Left 200px) */}
-          <div
-            style={{
-              width: '210px',
-              borderRight: '1px solid var(--border-hairline)',
-              backgroundColor: 'var(--bg-surface-raised)',
-              padding: '14px 10px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
-            }}
-          >
-            <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 8px 8px' }}>
-              Discussion Channels
-            </div>
-            {CHANNELS.map((ch) => {
-              const isActive = activeChannelId === ch.id
-              return (
-                <div
-                  key={ch.id}
-                  onClick={() => setActiveChannelId(ch.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: 'var(--radius-md, 8px)',
-                    cursor: 'pointer',
-                    backgroundColor: isActive ? 'var(--agent-student-bg)' : 'transparent',
-                    color: isActive ? 'var(--agent-student)' : 'var(--text-secondary)',
-                    fontWeight: isActive ? 700 : 500,
-                    fontSize: '12px',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-                    <Hash size={13} />
-                    <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                      {ch.name}
-                    </span>
-                  </div>
-                  {ch.badge && (
-                    <span
-                      style={{
-                        fontSize: '9px',
-                        fontWeight: 800,
-                        padding: '1px 5px',
-                        borderRadius: '999px',
-                        backgroundColor: 'var(--agent-events-bg)',
-                        color: 'var(--agent-events)',
-                      }}
-                    >
-                      {ch.badge}
-                    </span>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Chat Stream (Right Flex 1) */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            {/* Channel Info Header */}
-            <div
-              style={{
-                padding: '12px 18px',
-                borderBottom: '1px solid var(--border-hairline)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <Hash size={16} color="var(--agent-student)" />
-              <div>
-                <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  #{activeChannelId}
-                </span>
-                <span style={{ fontSize: '11px', color: 'var(--text-dim)', marginLeft: '8px' }}>
-                  {CHANNELS.find((c) => c.id === activeChannelId)?.topic}
-                </span>
-              </div>
-            </div>
-
-            {/* Messages Stream */}
-            <div
-              style={{
-                flex: 1,
-                padding: '18px',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-                maxHeight: '440px',
-              }}
-            >
-              {(messages[activeChannelId] || []).map((msg) => (
-                <div key={msg.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '50%',
-                      backgroundColor: `${msg.color}20`,
-                      color: msg.color,
-                      fontWeight: 800,
-                      fontSize: '12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {msg.avatar}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                      <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {msg.user}
-                      </span>
-                      <span style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>
-                        {msg.college} · {msg.time}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '12.5px',
-                        color: 'var(--text-secondary)',
-                        lineHeight: 1.5,
-                        marginTop: '2px',
-                        backgroundColor: 'var(--bg-surface-raised)',
-                        padding: '8px 12px',
-                        borderRadius: '0 10px 10px 10px',
-                        display: 'inline-block',
-                        maxWidth: '90%',
-                      }}
-                    >
-                      {msg.text}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Chat Input Bar */}
-            <form
-              onSubmit={handleSendMessage}
-              style={{
-                padding: '12px 18px',
-                borderTop: '1px solid var(--border-hairline)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                backgroundColor: 'var(--bg-surface-raised)',
-              }}
-            >
-              <input
-                type="text"
-                placeholder={`Message #${activeChannelId}...`}
-                value={messageInput}
-                onChange={(e) => setMessageInput(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="submit"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--agent-student)',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                <Send size={14} />
-              </button>
-            </form>
-          </div>
-        </div>
+        <RoomsView onOpenProfile={onOpenProfile} />
       )}
 
       {/* View 3: Live Study Lounge */}
@@ -919,6 +825,25 @@ export default function StudentPanel({ onOpenChat }) {
             </button>
           </div>
         </div>
+      )}
+
+      {/* View 4: People Directory & Suggested Peers */}
+      {activeView === 'people' && (
+        <PeopleDirectory
+          onOpenProfile={onOpenProfile}
+          onStartDm={(username) => {
+            if (onStartDm) onStartDm(username)
+            else setActiveView('dms')
+          }}
+        />
+      )}
+
+      {/* View 5: WhatsApp-style Direct Messages */}
+      {activeView === 'dms' && (
+        <DirectMessagesView
+          initialRecipient={dmTargetUser}
+          onOpenProfile={onOpenProfile}
+        />
       )}
 
       {/* Modal: Post New Project Need */}

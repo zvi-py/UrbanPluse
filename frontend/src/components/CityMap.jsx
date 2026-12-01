@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -136,6 +136,7 @@ export default function CityMap({
   onOpenHostModal = null,
 }) {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'events' | 'traffic' | 'high'
+  const [showImpactZones, setShowImpactZones] = useState(true)
 
   const parsedEvents = (Array.isArray(events) ? events : events?.events || [])
     .filter((e) => typeof e?.lat === 'number' && typeof e?.lng === 'number')
@@ -345,6 +346,25 @@ export default function CityMap({
             >
               High Attendance
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowImpactZones((v) => !v)}
+              aria-pressed={showImpactZones}
+              style={{
+                fontSize: '11.5px',
+                padding: '5px 12px',
+                borderRadius: 'var(--radius-pill)',
+                border: `1px solid ${showImpactZones ? '#930400' : 'var(--border-hairline)'}`,
+                background: showImpactZones ? 'rgba(147, 4, 0, 0.1)' : 'var(--bg-surface)',
+                color: showImpactZones ? '#930400' : 'var(--text-secondary)',
+                cursor: 'pointer',
+                fontWeight: 600,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              Impact Zones {showImpactZones ? 'On' : 'Off'}
+            </button>
           </div>
         </div>
       </div>
@@ -479,6 +499,39 @@ export default function CityMap({
                   </div>
                 </Popup>
               </Marker>
+            )
+          })}
+
+          {/* Event Crowd & Noise Impact Zones */}
+          {showImpactZones && displayEvents.map((ev) => {
+            const att = Number(ev.expected_attendance || 0)
+            const zoneColor = att >= 2000 ? '#930400' : att >= 500 ? '#D97706' : '#838F58'
+            const zoneRadius = att >= 2000 ? 1800 : att >= 500 ? 1200 : 700
+            return (
+              <Circle
+                key={`zone-${ev.event_id || `${ev.lat}-${ev.lng}`}`}
+                center={[ev.lat, ev.lng]}
+                radius={zoneRadius}
+                pathOptions={{
+                  color: zoneColor,
+                  fillColor: zoneColor,
+                  fillOpacity: att >= 2000 ? 0.14 : 0.09,
+                  weight: 1.5,
+                  dashArray: '4 4',
+                }}
+              >
+                <Popup className="urban-glass-popup">
+                  <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
+                    <div style={{ fontWeight: 700, color: zoneColor, marginBottom: '2px' }}>
+                      {att >= 2000 ? 'High Traffic & Noise Impact Zone' : att >= 500 ? 'Moderate Crowd Impact Zone' : 'Mild Activity Radius'}
+                    </div>
+                    <div style={{ fontWeight: 600 }}>{ev.title}</div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>
+                      Estimated ripple radius: {(zoneRadius / 1000).toFixed(1)} km · ~{att || 150} expected
+                    </div>
+                  </div>
+                </Popup>
+              </Circle>
             )
           })}
 

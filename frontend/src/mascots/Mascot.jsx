@@ -87,7 +87,6 @@ export const Mascot = React.forwardRef(function Mascot(
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}
       onBlur={onBlur}
-      title={`${agent.name} (${agent.role}) · Click to Chat`}
     >
       {/* Comic Speech Bubble (Upright) */}
       {activeBubble && (
@@ -101,13 +100,6 @@ export const Mascot = React.forwardRef(function Mascot(
       {!activeBubble && IconComponent && (
         <div className="upm-floating-icon" style={counterStyle}>
           <IconComponent size={14} color={agent.colorToken} />
-        </div>
-      )}
-
-      {/* Subtle Hover Icon (Upright) */}
-      {!activeBubble && !IconComponent && HoverIconComponent && (
-        <div className="upm-floating-icon" style={counterStyle}>
-          <HoverIconComponent size={13} color={agent.colorToken} />
         </div>
       )}
 

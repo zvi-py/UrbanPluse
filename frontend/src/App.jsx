@@ -18,6 +18,11 @@ import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
 import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
 import LoginGate from './components/LoginGate.jsx'
+import CreateProfileModal from './components/community/CreateProfileModal.jsx'
+import ProfileModal from './components/community/ProfileModal.jsx'
+import NotificationsModal from './components/community/NotificationsModal.jsx'
+import CityCheckPanel from './components/community/CityCheckPanel.jsx'
+import { dataService } from './services/dataService.js'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
 import { API_BASE } from './utils/apiConfig.js'
 
@@ -39,7 +44,31 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [isDataVaultOpen, setIsDataVaultOpen] = useState(false)
+  const [profileModalUsername, setProfileModalUsername] = useState(null)
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
+  const [studentSubView, setStudentSubView] = useState('feed')
+  const [dmTargetUser, setDmTargetUser] = useState(null)
+  const [communityTick, setCommunityTick] = useState(0)
+
+  useEffect(() => {
+    return dataService.subscribe(() => setCommunityTick((t) => t + 1))
+  }, [])
+
+  const currentProfile = dataService.getCurrentProfile()
+  const unreadDms = dataService.getDmUnreadCount()
+  const unreadNotifications = dataService.getUnreadNotificationCount()
+
+  const handleOpenProfile = useCallback((username) => {
+    const target = username || dataService.getCurrentUsername()
+    if (target) setProfileModalUsername(target)
+  }, [])
+
+  const handleStartDm = useCallback((username) => {
+    setDmTargetUser(username)
+    setStudentSubView('dms')
+    setActiveTab('student')
+  }, [])
   const [activeChatAgent, setActiveChatAgent] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -83,7 +112,7 @@ export default function App() {
   const [eventRefreshTick, setEventRefreshTick] = useState(0)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
-      return typeof window !== 'undefined' && sessionStorage.getItem('urbanpulse_auth') === 'ZSVH_VERIFIED'
+      return typeof window !== 'undefined' && sessionStorage.getItem('urbanpulse_auth') === 'ZSVR_VERIFIED'
     } catch {
       return false
     }
@@ -91,7 +120,7 @@ export default function App() {
 
   const handleUnlock = useCallback(() => {
     try {
-      sessionStorage.setItem('urbanpulse_auth', 'ZSVH_VERIFIED')
+      sessionStorage.setItem('urbanpulse_auth', 'ZSVR_VERIFIED')
     } catch {}
     setIsAuthenticated(true)
   }, [])
@@ -269,13 +298,15 @@ export default function App() {
       <div className="video-dashboard-layout">
         {/* 1. Left Fixed Sidebar */}
         <AppSidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenHostModal={() => setIsHostModalOpen(true)}
-        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
-        onOpenProfile={() => setIsProfileOpen(true)}
-        theme={theme}
-      />
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          onOpenHostModal={() => setIsHostModalOpen(true)}
+          onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+          onOpenProfile={() => handleOpenProfile()}
+          currentProfile={currentProfile}
+          unreadDms={unreadDms}
+          theme={theme}
+        />
 
       {/* Main Column (Header + Dynamic Stage) */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
@@ -289,7 +320,10 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           onOpenAssistant={() => setIsAssistantModalOpen(true)}
-          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProfile={() => handleOpenProfile()}
+          currentProfile={currentProfile}
+          unreadNotifications={unreadNotifications}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
           onLock={handleLock}
           alertCount={alerts.length || 3}
         />
@@ -315,13 +349,13 @@ export default function App() {
 
           {activeTab === 'student' && (
             <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                    Belagavi Student Mesh · Rooms, Live Streams & Project Needs
+                    Belagavi Student Community · Feed, Rooms, People &amp; DMs
                   </h2>
                   <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                    Connect, chat in student rooms, join live study streams, and find project teammates across SGBIT, KLE Tech, KLS GIT & VTU
+                    Share tickets, find project partners, plan meetups with City Check, and message peers across Belagavi
                   </div>
                 </div>
                 <button
@@ -336,6 +370,35 @@ export default function App() {
                 loading={loading && !overview}
                 error={!studentData && !loading ? 'No peer network telemetry available.' : null}
                 onOpenChat={(agent) => setActiveChatAgent(agent || 'student')}
+                activeSubView={studentSubView}
+                onChangeSubView={setStudentSubView}
+                dmTargetUser={dmTargetUser}
+                onClearDmTarget={() => setDmTargetUser(null)}
+                onOpenProfile={handleOpenProfile}
+                onStartDm={handleStartDm}
+                renderPostCityCheck={(post, onUseAlt) => (
+                  <CityCheckPanel
+                    lat={post.lat}
+                    lng={post.lng}
+                    area={post.area}
+                    start={post.dateTime}
+                    purpose={post.type === 'ticket' ? 'ticket' : post.type === 'project' ? 'project' : 'meetup'}
+                    skills={post.tags || []}
+                    onSelectAlternative={onUseAlt}
+                  />
+                )}
+                renderComposerCityCheck={({ lat, lng, start, purpose, skills, onSelectAlternative }) => (
+                  <CityCheckPanel
+                    lat={lat}
+                    lng={lng}
+                    start={start}
+                    purpose={purpose}
+                    skills={skills}
+                    onSelectAlternative={onSelectAlternative}
+                    autoRun
+                    title="Live City Check Preview"
+                  />
+                )}
               />
             </div>
           )}
@@ -353,8 +416,25 @@ export default function App() {
               </div>
               <EventsPanel
                 data={resolvedEvents}
+                trafficData={resolvedTrafficData}
+                theme={theme}
                 loading={loading && !overview}
                 error={!resolvedEvents && !loading ? 'No gathering telemetry available.' : null}
+                onOpenHostModal={() => setIsHostModalOpen(true)}
+                onOpenProfile={handleOpenProfile}
+                onOpenChat={(agent) => setActiveChatAgent(agent || 'events')}
+                renderCityCheck={(ev) => (
+                  <CityCheckPanel
+                    lat={ev.lat}
+                    lng={ev.lng}
+                    area={ev.area || ev.venue}
+                    start={ev.start || ev.start_datetime}
+                    end={ev.end || ev.end_datetime}
+                    purpose="meetup"
+                    autoRun
+                    title="4-Agent Impact & Quieter Nearby Options"
+                  />
+                )}
               />
             </div>
           )}
@@ -493,10 +573,44 @@ export default function App() {
         onClose={() => setIsAssistantModalOpen(false)}
       />
 
-      {/* 8. Student Profile & Local Data Storage Vault Modal */}
+      {/* 8. First-Run Create Profile Gate */}
+      <CreateProfileModal
+        isOpen={!currentProfile}
+        onComplete={() => setCommunityTick((t) => t + 1)}
+      />
+
+      {/* 9. Instagram + LinkedIn Style Profile Modal */}
+      <ProfileModal
+        isOpen={Boolean(profileModalUsername)}
+        username={profileModalUsername}
+        onClose={() => setProfileModalUsername(null)}
+        onOpenProfile={handleOpenProfile}
+        onStartDm={handleStartDm}
+        onOpenDataVault={() => {
+          setProfileModalUsername(null)
+          setIsDataVaultOpen(true)
+        }}
+      />
+
+      {/* 10. Notifications Drawer */}
+      <NotificationsModal
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+        onSelectNotification={(n) => {
+          setIsNotificationsOpen(false)
+          if (n.type === 'follow' && n.target_id) {
+            handleOpenProfile(n.target_id)
+          } else {
+            setStudentSubView('feed')
+            setActiveTab('student')
+          }
+        }}
+      />
+
+      {/* 11. Student Profile & Local Data Storage Vault Modal */}
       <ProfileDataVaultModal
-        isOpen={isProfileOpen}
-        onClose={() => setIsProfileOpen(false)}
+        isOpen={isDataVaultOpen}
+        onClose={() => setIsDataVaultOpen(false)}
       />
 
       {/* 9. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}

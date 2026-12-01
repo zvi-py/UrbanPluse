@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   X,
   ExternalLink,
@@ -10,8 +10,13 @@ import {
   MessageSquare,
   CheckCircle2,
   Calendar,
-  Sparkles,
+  CalendarPlus,
+  Flag,
 } from 'lucide-react'
+import { downloadEventIcs } from '../utils/sanitize.js'
+import { dataService } from '../services/dataService.js'
+import UserAvatar from './community/UserAvatar.jsx'
+import ReportDialog from './community/ReportDialog.jsx'
 
 export function getEventPostUrl(ev) {
   if (!ev) return 'https://sgbit.edu.in'
@@ -99,8 +104,29 @@ export default function EventPostModal({
   isRsvp = false,
   onShareWhatsApp,
   onAskScout,
+  onOpenProfile,
+  cityCheckSlot = null,
 }) {
+  const [reportOpen, setReportOpen] = useState(false)
+  const [, setTick] = useState(0)
+
   if (!isOpen || !event) return null
+
+  const evId = event.id || event.event_id
+  const currentUser = dataService.getCurrentUsername() || 'guest'
+  const interestedList = event.interested_users || []
+  const isHubInterested = interestedList.includes(currentUser)
+  const effectiveInterested = event.id ? isHubInterested : isRsvp
+  const interestedCount = event.id ? interestedList.length : (isRsvp ? 1 : 0)
+
+  const handleToggleInterested = () => {
+    if (event.id) {
+      dataService.toggleInterestedEvent(event.id)
+      setTick((t) => t + 1)
+    } else if (onRsvp) {
+      onRsvp(evId)
+    }
+  }
 
   const postUrl = getEventPostUrl(event)
   const meta = getEventSocialMeta(event)
@@ -331,13 +357,47 @@ export default function EventPostModal({
                   Organizer
                 </div>
                 <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {event.organizer || meta.author}
+                  {event.organiser || event.organizer || meta.author}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Social Caption with Hashtags */}
+          {/* Submitted by attribution & Price / Size badges */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span style={{ padding: '3px 9px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {event.price_type === 'paid' ? `₹${event.price_amount || 150}` : 'Free Entry'}
+              </span>
+              {event.expected_size && (
+                <span style={{ padding: '3px 9px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                  Size: {event.expected_size}
+                </span>
+              )}
+              {event.source && (
+                <span style={{ padding: '3px 9px', borderRadius: 'var(--radius-pill)', backgroundColor: accentBg, color: accentColor, fontWeight: 700 }}>
+                  Source: {event.source}
+                </span>
+              )}
+            </div>
+
+            {event.submitted_by && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-dim)' }}>
+                <span>Submitted by</span>
+                <UserAvatar username={event.submitted_by} size={20} showHandle onClickProfile={onOpenProfile} />
+              </div>
+            )}
+          </div>
+
+          {event.image && (
+            <img
+              src={event.image}
+              alt={event.title}
+              style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-hairline)' }}
+            />
+          )}
+
+          {/* Description / Social Caption */}
           <div
             style={{
               fontSize: '13.5px',
@@ -349,8 +409,11 @@ export default function EventPostModal({
               margin: '4px 0',
             }}
           >
-            {meta.caption}
+            {event.description || meta.caption}
           </div>
+
+          {/* City Check Block Slot (Phase 5) */}
+          {cityCheckSlot}
 
           {/* Social Stats Row */}
           <div
@@ -477,28 +540,67 @@ export default function EventPostModal({
               </button>
             )}
 
-            {/* RSVP Button */}
-            {onRsvp && (
-              <button
-                onClick={() => onRsvp(event.event_id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: isRsvp ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
-                  backgroundColor: isRsvp ? 'var(--agent-events-bg)' : 'transparent',
-                  color: isRsvp ? 'var(--agent-events)' : 'var(--text-secondary)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Heart size={13} fill={isRsvp ? 'var(--agent-events)' : 'none'} />
-                <span>{isRsvp ? 'Going' : 'RSVP'}</span>
-              </button>
-            )}
+            {/* Interested Button */}
+            <button
+              onClick={handleToggleInterested}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '9px 14px',
+                borderRadius: 'var(--radius-pill)',
+                border: effectiveInterested ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+                backgroundColor: effectiveInterested ? 'var(--agent-events-bg)' : 'transparent',
+                color: effectiveInterested ? 'var(--agent-events)' : 'var(--text-secondary)',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Heart size={13} fill={effectiveInterested ? 'var(--agent-events)' : 'none'} />
+              <span>{effectiveInterested ? 'Interested ✓' : 'Interested'} ({interestedCount})</span>
+            </button>
+
+            {/* Add to Calendar (.ics) */}
+            <button
+              onClick={() => downloadEventIcs(event)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '9px 12px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface-raised)',
+                color: 'var(--text-primary)',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <CalendarPlus size={13} />
+              <span>Add to Calendar</span>
+            </button>
+
+            {/* Report */}
+            <button
+              onClick={() => setReportOpen(true)}
+              title="Report event"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '9px 10px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'transparent',
+                color: 'var(--text-dim)',
+                fontSize: '12px',
+                cursor: 'pointer',
+              }}
+            >
+              <Flag size={13} />
+            </button>
 
             {/* Ask Gathering Scout */}
             {onAskScout && (
@@ -528,6 +630,14 @@ export default function EventPostModal({
           </div>
         </div>
       </div>
+
+      <ReportDialog
+        isOpen={reportOpen}
+        targetType="event"
+        targetId={evId || event.title}
+        targetLabel={event.title}
+        onClose={() => setReportOpen(false)}
+      />
     </div>
   )
 }

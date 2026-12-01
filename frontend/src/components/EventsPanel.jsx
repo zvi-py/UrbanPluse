@@ -1,11 +1,55 @@
-import React, { useState } from 'react'
-import { ArrowUpRight, ExternalLink } from 'lucide-react'
-import { getEventPostUrl } from './EventPostModal.jsx'
+import React, { useState, useEffect } from 'react'
+import {
+  List,
+  Calendar as CalIcon,
+  Map as MapIcon,
+  Heart,
+  CalendarPlus,
+  Shield,
+  Plus,
+  MapPin,
+  Clock,
+  Search,
+} from 'lucide-react'
+import { dataService } from '../services/dataService.js'
+import { downloadEventIcs } from '../utils/sanitize.js'
+import UserAvatar from './community/UserAvatar.jsx'
+import SubmitEventModal, { EVENT_CATEGORIES, EVENT_SOURCES } from './events/SubmitEventModal.jsx'
+import EventsCalendarView from './events/EventsCalendarView.jsx'
+import ModerationQueueModal from './events/ModerationQueueModal.jsx'
+import EventPostModal from './EventPostModal.jsx'
+import CityMap from './CityMap.jsx'
 
-export default function EventsPanel({ data, loading = false, error = null, onOpenHostModal }) {
-  const [expandedId, setExpandedId] = useState(null)
-  const [activeFilter, setActiveFilter] = useState('all')
+export default function EventsPanel({
+  data,
+  trafficData = null,
+  theme = 'light',
+  loading = false,
+  error = null,
+  onOpenHostModal,
+  onOpenProfile,
+  onOpenChat,
+  renderCityCheck = null,
+}) {
+  const [tick, setTick] = useState(0)
+  const [viewMode, setViewMode] = useState('list') // 'list' | 'calendar' | 'map'
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategories, setSelectedCategories] = useState([])
+  const [dateWindow, setDateWindow] = useState('all') // 'all' | 'today' | 'weekend' | 'next7'
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [areaFilter, setAreaFilter] = useState('all')
+  const [priceFilter, setPriceFilter] = useState('all')
+  const [sourceFilter, setSourceFilter] = useState('all')
+  const [onlyInterested, setOnlyInterested] = useState(false)
+
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
+  const [queueModalOpen, setQueueModalOpen] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState(null)
+
+  useEffect(() => {
+    return dataService.subscribe(() => setTick((t) => t + 1))
+  }, [])
 
   if (loading) {
     return (
@@ -27,446 +71,521 @@ export default function EventsPanel({ data, loading = false, error = null, onOpe
     )
   }
 
-  // Handle both array or { events: [...] }
-  const rawEvents = Array.isArray(data) ? data : data?.events || []
-  const count = rawEvents.length
-
-  const filteredEvents = rawEvents.filter((e) => {
-    // 1. Category / Filter match
-    let matchesCategory = true
-    if (activeFilter === 'high') {
-      matchesCategory = Boolean(e.high_attendance || (e.expected_attendance && e.expected_attendance >= 1000))
-    } else if (activeFilter !== 'all') {
-      matchesCategory = (e.category || '').toLowerCase().includes(activeFilter.toLowerCase())
-    }
-
-    if (!matchesCategory) return false
-
-    // 2. Search query match (title, venue, description, category, organizer)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
-      const text = `${e.title || ''} ${e.venue || ''} ${e.category || ''} ${e.description || ''} ${e.organizer || ''}`.toLowerCase()
-      if (!text.includes(q)) return false
-    }
-
-    return true
+  const hubEvents = dataService.listEvents({
+    categories: selectedCategories,
+    area: areaFilter,
+    price: priceFilter,
+    source: sourceFilter,
+    dateWindow,
+    dateFrom,
+    dateTo,
+    q: searchQuery,
+    onlyInterested,
   })
 
-  const categories = ['all', 'high', 'technical', 'cultural', 'academic', 'sports']
+  // Also include any local hosted events created via HostEventModal that match simple search
+  const backendEvents = Array.isArray(data) ? data : data?.events || []
+  const hubTitles = new Set(hubEvents.map((e) => e.title.toLowerCase()))
+  const extraHosted = backendEvents
+    .filter((e) => e.source === 'student_vault' && !hubTitles.has((e.title || '').toLowerCase()))
+    .map((e) => ({
+      ...e,
+      id: e.event_id,
+      organiser: e.organizer || 'Campus Organiser',
+      area: e.area || 'Belagavi',
+      price_type: e.is_free === false ? 'paid' : 'free',
+      source: 'Campus',
+      expected_size: (e.expected_attendance || 0) >= 1000 ? 'large' : 'medium',
+      interested_users: [],
+    }))
+    .filter((e) => !searchQuery.trim() || `${e.title} ${e.venue} ${e.category}`.toLowerCase().includes(searchQuery.toLowerCase()))
 
-  const toggleExpand = (id) => {
-    setExpandedId((prev) => (prev === id ? null : id))
+  const displayedEvents = [...extraHosted, ...hubEvents]
+  const allAreas = Array.from(new Set(dataService.listEvents().map((e) => e.area).filter(Boolean))).sort()
+  const pendingCount = dataService.listEventSubmissions().filter((s) => s.status === 'pending').length
+  const me = dataService.getCurrentUsername() || 'guest'
+
+  const toggleCategory = (cat) => {
+    setSelectedCategories((prev) =>
+      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    )
   }
 
   const formatDate = (dateStr) => {
     if (!dateStr) return 'Upcoming'
     try {
-      const dt = new Date(dateStr)
-      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      return new Date(dateStr).toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     } catch {
       return dateStr
     }
   }
 
+  const activeDetail = selectedEvent
+    ? displayedEvents.find((e) => (e.id || e.event_id) === (selectedEvent.id || selectedEvent.event_id)) || selectedEvent
+    : null
+
   return (
-    <div className="glass-card" style={{ padding: '36px' }}>
-      {/* Header and Filter Tabs */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* Top Bar: Stats + View Switcher + Actions */}
       <div
+        className="glass-card"
         style={{
+          padding: '20px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '20px',
           flexWrap: 'wrap',
-          gap: '16px',
+          gap: '14px',
         }}
       >
         <div>
-          <span className="editorial-label" style={{ color: 'var(--text-dim)', display: 'block', marginBottom: '4px' }}>
-            CAMPUS & CITY SOCIAL STREAM
+          <span className="editorial-label" style={{ color: 'var(--text-dim)', display: 'block', marginBottom: '2px' }}>
+            BELAGAVI EVENTS HUB
           </span>
-          <span
-            className="numeral-serif"
-            style={{ fontSize: '1.75rem', color: 'var(--text-primary)' }}
-          >
-            {filteredEvents.length} of {count} Gatherings Listed
+          <span className="numeral-serif" style={{ fontSize: '1.65rem', color: 'var(--text-primary)' }}>
+            {displayedEvents.length} Upcoming Gatherings
           </span>
         </div>
 
-        {/* Action: Post Event Button */}
-        {onOpenHostModal && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {/* List / Calendar / Map Switcher */}
+          <div style={{ display: 'inline-flex', padding: '3px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)' }}>
+            {[
+              { id: 'list', label: 'List', icon: List },
+              { id: 'calendar', label: 'Calendar', icon: CalIcon },
+              { id: 'map', label: 'Map', icon: MapIcon },
+            ].map((v) => {
+              const Icon = v.icon
+              const active = viewMode === v.id
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setViewMode(v.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: 'none',
+                    backgroundColor: active ? 'var(--accent)' : 'transparent',
+                    color: active ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Icon size={13} />
+                  <span>{v.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
           <button
-            onClick={onOpenHostModal}
+            type="button"
+            onClick={() => setSubmitModalOpen(true)}
             style={{
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--accent)',
-              color: '#FFFFFF',
-              border: 'none',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              boxShadow: '0 4px 14px rgba(147, 4, 0, 0.25)',
-              transition: 'all 0.15s ease',
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-pill)',
+              border: 'none',
+              backgroundColor: 'var(--accent)',
+              color: '#FFFFFF',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
             }}
           >
-            <span>+ Post Campus Event</span>
+            <Plus size={14} />
+            <span>Submit / Import Link</span>
           </button>
-        )}
-      </div>
 
-      {/* Search Input & Category Pills Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          marginBottom: '22px',
-          flexWrap: 'wrap',
-        }}
-      >
-        {/* Search Bar */}
-        <div style={{ flex: 1, minWidth: '240px', maxWidth: '380px', position: 'relative' }}>
-          <input
-            type="text"
-            placeholder="Search fests, hackathons, college venues..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+          <button
+            type="button"
+            onClick={() => setQueueModalOpen(true)}
             style={{
-              width: '100%',
-              padding: '8px 14px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 12px',
               borderRadius: 'var(--radius-pill)',
               border: '1px solid var(--border-hairline)',
               backgroundColor: 'var(--bg-surface-raised)',
               color: 'var(--text-primary)',
-              fontSize: '12.5px',
-              outline: 'none',
-              fontFamily: 'inherit',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
             }}
-          />
-        </div>
+          >
+            <Shield size={13} color="var(--agent-student)" />
+            <span>Queue ({pendingCount})</span>
+          </button>
 
-        {/* Filter Pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {categories.map((cat) => (
+          {onOpenHostModal && (
             <button
-              key={cat}
-              onClick={() => setActiveFilter(cat)}
+              type="button"
+              onClick={onOpenHostModal}
               style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '11px',
-                padding: '5px 12px',
+                padding: '8px 12px',
                 borderRadius: 'var(--radius-pill)',
-                background: activeFilter === cat ? 'var(--accent)' : 'transparent',
-                color: activeFilter === cat ? '#FFFFFF' : 'var(--text-secondary)',
-                border: `1px solid ${activeFilter === cat ? 'var(--accent)' : 'var(--border-hairline)'}`,
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'transparent',
+                color: 'var(--text-secondary)',
+                fontSize: '12px',
+                fontWeight: 700,
                 cursor: 'pointer',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                fontWeight: activeFilter === cat ? 700 : 500,
-                transition: 'all var(--transition-fast)',
               }}
             >
-              {cat === 'all'
-                ? 'All Events'
-                : cat === 'high'
-                ? '🔥 High Attendance'
-                : cat === 'technical'
-                ? '💻 Tech & Hackathons'
-                : cat === 'cultural'
-                ? '🎉 Cultural Fests'
-                : cat === 'academic'
-                ? '📚 Academic'
-                : cat}
+              + Host Campus Event
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      {/* Events List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {filteredEvents.slice(0, 50).map((ev) => {
-          const isExpanded = expandedId === ev.event_id
-          const isHighAttendance = ev.high_attendance || (ev.expected_attendance && ev.expected_attendance >= 1000)
-          const sourceBadge = ev.source === 'user' ? '👥 Student Submission' : (ev.event_id?.includes('fest') || ev.title?.includes('Festival') || ev.title?.includes('Cultural')) ? '📱 Instagram Stream' : '💼 LinkedIn / Campus Post'
-          const scorePercent = typeof ev.score === 'number' ? Math.round(ev.score * 100) : 75
-          const breakdown = ev.score_breakdown || {
-            similarity: 0.65,
-            proximity: 0.8,
-            time: 0.7,
-          }
+      {/* Filters Panel */}
+      <div
+        className="glass-card"
+        style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+      >
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 220px', position: 'relative' }}>
+            <Search size={13} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search hackathons, fests, venues, organisers..."
+              style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+            />
+          </div>
 
-          return (
-            <div
-              key={ev.event_id || ev.title}
-              onClick={() => toggleExpand(ev.event_id)}
+          <select
+            aria-label="Filter by area"
+            value={areaFilter}
+            onChange={(e) => setAreaFilter(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+          >
+            <option value="all">All Areas</option>
+            {allAreas.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+
+          <select
+            aria-label="Filter by price"
+            value={priceFilter}
+            onChange={(e) => setPriceFilter(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+          >
+            <option value="all">Free &amp; Paid</option>
+            <option value="free">Free Only</option>
+            <option value="paid">Paid Only</option>
+          </select>
+
+          <select
+            aria-label="Filter by source"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+          >
+            <option value="all">All Sources</option>
+            {EVENT_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setOnlyInterested((prev) => !prev)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '7px 12px',
+              borderRadius: 'var(--radius-pill)',
+              border: onlyInterested ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+              backgroundColor: onlyInterested ? 'var(--agent-events-bg)' : 'var(--bg-surface-raised)',
+              color: onlyInterested ? 'var(--agent-events)' : 'var(--text-secondary)',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <Heart size={12} fill={onlyInterested ? 'var(--agent-events)' : 'none'} />
+            <span>Interested</span>
+          </button>
+        </div>
+
+        {/* Date Presets + Custom Range */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {[
+            { id: 'all', label: 'Any Date' },
+            { id: 'today', label: 'Today' },
+            { id: 'weekend', label: 'This Weekend' },
+            { id: 'next7', label: 'Next 7 Days' },
+          ].map((dw) => (
+            <button
+              key={dw.id}
+              type="button"
+              onClick={() => {
+                setDateWindow(dw.id)
+                setDateFrom('')
+                setDateTo('')
+              }}
               style={{
-                padding: '18px 20px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: isExpanded ? 'rgba(255, 244, 230, 0.05)' : 'rgba(255, 244, 230, 0.02)',
-                border: `1px solid ${isExpanded ? 'var(--border-glass-bright)' : 'var(--border-hairline)'}`,
+                padding: '4px 11px',
+                borderRadius: 'var(--radius-pill)',
+                border: dateWindow === dw.id && !dateFrom && !dateTo ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
+                backgroundColor: dateWindow === dw.id && !dateFrom && !dateTo ? 'var(--accent-light)' : 'transparent',
+                color: dateWindow === dw.id && !dateFrom && !dateTo ? 'var(--accent)' : 'var(--text-secondary)',
+                fontSize: '11.5px',
+                fontWeight: 700,
                 cursor: 'pointer',
-                transition: 'all var(--transition-fast)',
-              }}
-              onMouseEnter={(e) => {
-                if (!isExpanded) {
-                  e.currentTarget.style.borderColor = 'var(--border-glass)'
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 244, 230, 0.035)'
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isExpanded) {
-                  e.currentTarget.style.borderColor = 'var(--border-hairline)'
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 244, 230, 0.02)'
-                }
               }}
             >
-              {/* Row 1: Title, Category, High Attendance, Distance */}
-              <div
+              {dw.label}
+            </button>
+          ))}
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', flexWrap: 'wrap', fontSize: '11px', color: 'var(--text-dim)' }}>
+            <span>From</span>
+            <input
+              type="date"
+              aria-label="Date from"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value)
+                setDateWindow('all')
+              }}
+              style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '11.5px' }}
+            />
+            <span>To</span>
+            <input
+              type="date"
+              aria-label="Date to"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value)
+                setDateWindow('all')
+              }}
+              style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '11.5px' }}
+            />
+          </div>
+        </div>
+
+        {/* Multi-Select Categories */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => setSelectedCategories([])}
+            style={{
+              padding: '4px 10px',
+              borderRadius: 'var(--radius-pill)',
+              border: selectedCategories.length === 0 ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+              backgroundColor: selectedCategories.length === 0 ? 'var(--agent-events-bg)' : 'transparent',
+              color: selectedCategories.length === 0 ? 'var(--agent-events)' : 'var(--text-secondary)',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            All Categories
+          </button>
+          {EVENT_CATEGORIES.map((cat) => {
+            const active = selectedCategories.includes(cat)
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => toggleCategory(cat)}
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                  marginBottom: '8px',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: active ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+                  backgroundColor: active ? 'var(--agent-events-bg)' : 'transparent',
+                  color: active ? 'var(--agent-events)' : 'var(--text-secondary)',
+                  fontSize: '11px',
+                  fontWeight: active ? 700 : 500,
+                  cursor: 'pointer',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <h4
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '19px',
-                      color: 'var(--text-primary)',
-                      letterSpacing: '-0.01em',
-                      margin: 0,
-                    }}
-                  >
-                    {ev.title}
-                  </h4>
+                {cat}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
-                  {ev.category && (
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-pill)',
-                        border: '1px solid var(--border-hairline)',
-                        color: 'var(--text-dim)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      {ev.category.replace('_', ' ')}
-                    </span>
-                  )}
-
-                  {isHighAttendance && (
-                    <span
-                      style={{
-                        fontSize: '9.5px',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-pill)',
-                        backgroundColor: 'var(--status-warning-bg)',
-                        color: 'var(--status-warning)',
-                        border: '1px solid rgba(212, 168, 95, 0.4)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.08em',
-                        fontWeight: 600,
-                      }}
-                    >
-                      High Attendance · {ev.expected_attendance || '1,000+'}
-                    </span>
-                  )}
-
-                  <span
-                    style={{
-                      fontSize: '9.5px',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-pill)',
-                      backgroundColor: 'var(--bg-surface-raised)',
-                      border: '1px solid var(--border-hairline)',
-                      color: 'var(--text-secondary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {sourceBadge}
-                  </span>
-
-                  {/* Direct Link to Post */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      window.open(getEventPostUrl(ev), '_blank', 'noopener,noreferrer')
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-pill)',
-                      border: '1px solid var(--border-hairline)',
-                      backgroundColor: 'var(--bg-surface-raised)',
-                      color: 'var(--accent)',
-                      fontSize: '10.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-elevated)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-raised)')}
-                    title="Open post in new tab"
-                  >
-                    <span>View Post</span>
-                    <ArrowUpRight size={11} />
-                  </button>
-                </div>
-
-                {/* Match Score Indicator */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="editorial-label" style={{ fontSize: '10px' }}>
-                    MATCH SCORE
-                  </span>
-                  <span
-                    className="numeral-serif"
-                    style={{ fontSize: '18px', color: 'var(--accent)' }}
-                  >
-                    {scorePercent}%
-                  </span>
-                </div>
-              </div>
-
-              {/* Row 2: Venue, Date, Distance */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '16px',
-                  fontSize: '12.5px',
-                  color: 'var(--text-secondary)',
-                  marginBottom: '10px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                {ev.venue && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                      <circle cx="12" cy="10" r="3"></circle>
-                    </svg>
-                    {ev.venue}
-                  </span>
-                )}
-
-                <span>·</span>
-
-                <span>{formatDate(ev.start_datetime || ev.date)}</span>
-
-                {typeof ev.distance_km === 'number' && (
-                  <>
-                    <span>·</span>
-                    <span style={{ color: 'var(--accent)' }}>{ev.distance_km} km away</span>
-                  </>
-                )}
-              </div>
-
-              {/* Thin Overall Score Bar */}
-              <div
-                style={{
-                  width: '100%',
-                  height: '2px',
-                  backgroundColor: 'rgba(255, 244, 230, 0.08)',
-                  borderRadius: '1px',
-                  overflow: 'hidden',
-                  marginTop: '6px',
-                }}
-              >
+      {/* View Content */}
+      {viewMode === 'list' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '14px' }}>
+          {displayedEvents.length === 0 ? (
+            <div className="glass-card" style={{ gridColumn: '1 / -1', padding: '36px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '13px' }}>
+              No events matched your filters. Try clearing a filter or submit a new event!
+            </div>
+          ) : (
+            displayedEvents.map((ev) => {
+              const evId = ev.id || ev.event_id
+              const interestedList = ev.interested_users || []
+              const isInterested = interestedList.includes(me)
+              return (
                 <div
+                  key={evId}
+                  onClick={() => setSelectedEvent(ev)}
+                  className="glass-card"
                   style={{
-                    width: `${scorePercent}%`,
-                    height: '100%',
-                    backgroundColor: 'var(--accent)',
-                    borderRadius: '1px',
-                  }}
-                />
-              </div>
-
-              {/* Expanded Score Breakdown on Click or Hover */}
-              {isExpanded && (
-                <div
-                  style={{
-                    marginTop: '16px',
-                    paddingTop: '14px',
-                    borderTop: '1px solid var(--border-hairline)',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-                    gap: '14px',
+                    padding: '18px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '12px',
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--text-dim)', marginBottom: '4px' }}>
-                      <span>SIMILARITY (0.60)</span>
-                      <span>{Math.round((breakdown.similarity || 0) * 100)}%</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--agent-events-bg)', color: 'var(--agent-events)' }}>
+                        {ev.category}
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', color: 'var(--text-secondary)' }}>
+                          {ev.source || 'Direct'}
+                        </span>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: ev.price_type === 'free' ? 'var(--status-ok)' : 'var(--text-primary)' }}>
+                          {ev.price_type === 'paid' ? `₹${ev.price_amount || 150}` : 'Free'}
+                        </span>
+                      </div>
                     </div>
-                    <div style={{ width: '100%', height: '2px', background: 'rgba(255,244,230,0.08)' }}>
-                      <div style={{ width: `${(breakdown.similarity || 0) * 100}%`, height: '100%', background: 'var(--status-info)' }} />
+
+                    <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                      {ev.title}
+                    </h3>
+
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <Clock size={12} color="var(--text-dim)" /> {formatDate(ev.start_datetime)}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <MapPin size={12} color="var(--agent-traffic)" /> {ev.area ? `${ev.area} · ` : ''}{ev.venue}
+                      </span>
                     </div>
+
+                    {ev.description && (
+                      <p style={{ fontSize: '12px', color: 'var(--text-dim)', margin: '8px 0 0', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {ev.description}
+                      </p>
+                    )}
                   </div>
 
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--text-dim)', marginBottom: '4px' }}>
-                      <span>PROXIMITY (0.25)</span>
-                      <span>{Math.round((breakdown.proximity || 0) * 100)}%</span>
-                    </div>
-                    <div style={{ width: '100%', height: '2px', background: 'rgba(255,244,230,0.08)' }}>
-                      <div style={{ width: `${(breakdown.proximity || 0) * 100}%`, height: '100%', background: 'var(--status-ok)' }} />
-                    </div>
-                  </div>
+                  <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (ev.id) dataService.toggleInterestedEvent(ev.id)
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '5px 10px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: isInterested ? '1px solid var(--agent-events)' : '1px solid var(--border-hairline)',
+                          backgroundColor: isInterested ? 'var(--agent-events-bg)' : 'transparent',
+                          color: isInterested ? 'var(--agent-events)' : 'var(--text-secondary)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Heart size={12} fill={isInterested ? 'var(--agent-events)' : 'none'} />
+                        <span>Interested ({interestedList.length})</span>
+                      </button>
 
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--text-dim)', marginBottom: '4px' }}>
-                      <span>TIME URGENCY (0.15)</span>
-                      <span>{Math.round((breakdown.time || 0) * 100)}%</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          downloadEventIcs(ev)
+                        }}
+                        title="Add to calendar (.ics)"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '5px 9px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface-raised)',
+                          color: 'var(--text-secondary)',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <CalendarPlus size={12} />
+                        <span>.ics</span>
+                      </button>
                     </div>
-                    <div style={{ width: '100%', height: '2px', background: 'rgba(255,244,230,0.08)' }}>
-                      <div style={{ width: `${(breakdown.time || 0) * 100}%`, height: '100%', background: 'var(--status-warning)' }} />
-                    </div>
+
+                    {ev.submitted_by && (
+                      <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span>by</span>
+                        <UserAvatar username={ev.submitted_by} size={18} showHandle onClickProfile={onOpenProfile} />
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-          )
-        })}
+              )
+            })
+          )}
+        </div>
+      )}
 
-        {filteredEvents.length === 0 && (
-          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '13px' }}>
-            No events currently match the selected filter.
-          </div>
-        )}
-      </div>
+      {viewMode === 'calendar' && (
+        <div className="glass-card" style={{ padding: '20px' }}>
+          <EventsCalendarView events={displayedEvents} onSelectEvent={setSelectedEvent} />
+        </div>
+      )}
 
-      <div style={{ marginTop: '20px', textAlign: 'center' }}>
-        <a
-          href="#city-map"
-          style={{
-            fontSize: '12px',
-            color: 'var(--accent)',
-            textDecoration: 'none',
-            letterSpacing: '0.04em',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <span>View all mapped gathering coordinates on the city atlas</span>
-          <span>↓</span>
-        </a>
-      </div>
+      {viewMode === 'map' && (
+        <div className="glass-card" style={{ padding: '16px' }}>
+          <CityMap
+            events={displayedEvents}
+            trafficData={trafficData}
+            theme={theme}
+            embedded={true}
+            onOpenHostModal={onOpenHostModal}
+          />
+        </div>
+      )}
+
+      <SubmitEventModal
+        isOpen={submitModalOpen}
+        onClose={() => setSubmitModalOpen(false)}
+      />
+
+      <ModerationQueueModal
+        isOpen={queueModalOpen}
+        onClose={() => setQueueModalOpen(false)}
+        onOpenProfile={onOpenProfile}
+      />
+
+      <EventPostModal
+        isOpen={Boolean(activeDetail)}
+        event={activeDetail}
+        onClose={() => setSelectedEvent(null)}
+        onAskScout={onOpenChat}
+        onOpenProfile={onOpenProfile}
+        cityCheckSlot={activeDetail && renderCityCheck ? renderCityCheck(activeDetail) : null}
+      />
     </div>
   )
 }
-

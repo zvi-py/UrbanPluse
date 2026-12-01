@@ -73,32 +73,6 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
     >
       {/* Section Header with Sage Editorial Styling */}
       <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 16px',
-            borderRadius: 'var(--radius-pill)',
-            background: 'var(--accent-light)',
-            border: '1px solid var(--border-accent)',
-            marginBottom: '16px',
-          }}
-        >
-          <Bot size={13} color="var(--accent)" />
-          <span
-            style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              color: 'var(--accent)',
-              textTransform: 'uppercase',
-            }}
-          >
-            Autonomous Multi-Agent Synthesis
-          </span>
-        </div>
-
         <h2
           style={{
             fontSize: 'clamp(2rem, 3.8vw, 3.2rem)',
@@ -341,21 +315,6 @@ export default function AgentNetworkVisualizer({ onSelectAgent, agentSources = {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span
-                      style={{
-                        fontSize: '9.5px',
-                        padding: '2px 7px',
-                        borderRadius: 'var(--radius-pill)',
-                        backgroundColor: agent.accentBg,
-                        color: agent.accent,
-                        border: `1px solid ${agent.accentBorder}`,
-                        fontWeight: 700,
-                        letterSpacing: '0.02em',
-                        fontFamily: 'monospace',
-                      }}
-                    >
-                      {agent.colorTag}
-                    </span>
                     <span
                       style={{
                         fontSize: '10.5px',
