@@ -26,7 +26,7 @@ export default function AppSidebar({
 
   const navItems = [
     { id: 'overview', label: 'Campus & City Feed', icon: LayoutDashboard },
-    { id: 'student', label: 'Student Community (Discord)', icon: MessageSquare, badge: 'LIVE' },
+    { id: 'student', label: 'Student Community (Discord)', icon: MessageSquare },
     { id: 'events', label: 'Campus Events & Fests', icon: Compass },
     { id: 'traffic', label: 'Traffic & Student Commute', icon: Navigation },
     { id: 'environment', label: 'Campus Climate & Eco', icon: Leaf },

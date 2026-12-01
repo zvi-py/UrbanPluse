@@ -31,7 +31,6 @@ export default function MobileBottomNav({
       color: 'var(--agent-student)',
       activeColor: 'var(--agent-student)',
       activeBg: 'var(--agent-student-bg)',
-      badge: 'LIVE',
     },
     {
       id: 'post',

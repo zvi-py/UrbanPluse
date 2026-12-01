@@ -83,7 +83,7 @@ export default function App() {
   const [eventRefreshTick, setEventRefreshTick] = useState(0)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
-      return typeof window !== 'undefined' && sessionStorage.getItem('urbanpulse_auth') === 'ZSVH_VERIFIED'
+      return typeof window !== 'undefined' && sessionStorage.getItem('urbanpulse_auth') === 'ZSVR_VERIFIED'
     } catch {
       return false
     }
@@ -91,7 +91,7 @@ export default function App() {
 
   const handleUnlock = useCallback(() => {
     try {
-      sessionStorage.setItem('urbanpulse_auth', 'ZSVH_VERIFIED')
+      sessionStorage.setItem('urbanpulse_auth', 'ZSVR_VERIFIED')
     } catch {}
     setIsAuthenticated(true)
   }, [])

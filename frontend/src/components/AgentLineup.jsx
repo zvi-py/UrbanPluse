@@ -41,7 +41,6 @@ export default function AgentLineup({
         <div
           key={ag.id}
           onClick={() => onSelectAgent && onSelectAgent(ag.id)}
-          title={`${ag.label} Agent (${ag.colorTag})`}
           style={{
             display: 'flex',
             flexDirection: 'column',

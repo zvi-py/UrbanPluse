@@ -212,31 +212,6 @@ export default function DashboardMain({
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  padding: '3px 10px',
-                  borderRadius: 'var(--radius-pill)',
-                  backgroundColor: 'var(--agent-traffic-bg)',
-                  color: 'var(--agent-traffic)',
-                  letterSpacing: '0.04em',
-                }}
-              >
-                🎓 SGBIT BELAGAVI · AI & DATA SCIENCE
-              </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--text-dim)',
-                }}
-              >
-                Instagram + LinkedIn + WhatsApp + Maps for Belagavi Students
-              </span>
-            </div>
-
             <h1
               style={{
                 fontFamily: 'var(--font-display)',

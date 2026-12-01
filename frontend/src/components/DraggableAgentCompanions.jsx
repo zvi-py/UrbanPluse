@@ -1121,7 +1121,6 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
               onPointerUp={(e) => handlePointerUp(agent.id, e)}
               onPointerEnter={() => handlePointerEnter(agent.id)}
               onPointerLeave={handlePointerLeave}
-              title={`${agent.name} (${agent.role}) · ${isAsleep ? 'Sleeping 💤' : 'Curious Pet'} · Click to Chat · Drag to Move`}
             >
               {/* Floating Zzz Sleep Indicator */}
               {isAsleep && (
@@ -1187,38 +1186,6 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                   </div>
                 )
               })}
-
-              {/* Reference-Style Hover Badge (e.g. Atelier Agent · Ask about any fabric) */}
-              {isHovered && !bubble && !isDragging && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: '100%',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    marginBottom: '8px',
-                    backgroundColor: '#1E0E12',
-                    color: '#FFFFFF',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    borderRadius: '999px',
-                    padding: '4px 12px',
-                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
-                    whiteSpace: 'nowrap',
-                    pointerEvents: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    animation: 'fadeIn 0.15s ease',
-                    zIndex: 40,
-                  }}
-                >
-                  <span style={{ fontWeight: 700, color: '#FFD7D7' }}>{agent.name}</span>
-                  <span style={{ opacity: 0.4 }}>·</span>
-                  <span style={{ opacity: 0.9 }}>{agent.tooltipHint || agent.role}</span>
-                </div>
-              )}
 
               {/* Dual-Layer Living Clay Mascot: Body + Moving Eyes */}
               <div className="upm-bob">
