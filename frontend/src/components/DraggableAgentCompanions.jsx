@@ -145,6 +145,9 @@ const MASCOT_CONFIGS = [
     accentCode: '#6B0300',
     lightBg: '#FFF0F0',
     img: '/mascot-art/rover.png',
+    bodyImg: '/mascot-art/rover_body.png',
+    eyesImg: '/mascot-art/rover_eyes.png',
+    sleepEyesImg: '/mascot-art/rover_eyes_sleep.png',
     speed: 40,
     rest: [3, 7],
     greet: 'Eyes on the road! Ask me about congestion or detours.',
@@ -163,6 +166,9 @@ const MASCOT_CONFIGS = [
     accentCode: '#F9D1D9',
     lightBg: '#FFF0F3',
     img: '/mascot-art/scout.png',
+    bodyImg: '/mascot-art/scout_body.png',
+    eyesImg: '/mascot-art/scout_eyes.png',
+    sleepEyesImg: '/mascot-art/scout_eyes_sleep.png',
     speed: 36,
     rest: [2.5, 6],
     greet: 'Hi hi! Looking for events or crowds nearby? I can help!',
@@ -181,6 +187,9 @@ const MASCOT_CONFIGS = [
     accentCode: '#95BAEB',
     lightBg: '#F0F6FF',
     img: '/mascot-art/scholar.png',
+    bodyImg: '/mascot-art/scholar_body.png',
+    eyesImg: '/mascot-art/scholar_eyes.png',
+    sleepEyesImg: '/mascot-art/scholar_eyes_sleep.png',
     speed: 30,
     rest: [3, 7],
     greet: 'Curious about something? I match you with colleges and study spots.',
@@ -199,6 +208,9 @@ const MASCOT_CONFIGS = [
     accentCode: '#838F58',
     lightBg: '#F5F7ED',
     img: '/mascot-art/guardian.png',
+    bodyImg: '/mascot-art/guardian_body.png',
+    eyesImg: '/mascot-art/guardian_eyes_open.png',
+    sleepEyesImg: '/mascot-art/guardian_eyes.png',
     speed: 15,
     rest: [4, 9],
     greet: 'Mmm... oh, hello! Ask me about air quality or quiet study spots.',
@@ -513,18 +525,15 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
         const dx = e.clientX - centerX
         const dy = e.clientY - centerY
 
-        // 3D head yaw (left/right gaze): up to +-22deg towards cursor
-        const lookRY = Math.max(-22, Math.min(22, (dx / 260) * 22))
-        // 3D head pitch (up/down gaze): up to -14deg (down) and +16deg (up)
-        const lookRX = Math.max(-14, Math.min(16, -(dy / 240) * 16))
-        // Inquisitive head tilt (roll): up to +-3.5deg
-        const lookRZ = Math.max(-3.5, Math.min(3.5, (dx / 350) * 3.5))
+        // Pure directional eye tracking across the face oval (body stays completely stationary):
+        const eyeMaxX = 5.2
+        const eyeMaxY = 4.2
+        const normDist = Math.hypot(dx, dy, 45)
+        const eyeX = (dx / normDist) * eyeMaxX
+        const eyeY = (dy / normDist) * eyeMaxY
 
-        el.style.setProperty('--look-ry', `${lookRY.toFixed(1)}deg`)
-        el.style.setProperty('--look-rx', `${lookRX.toFixed(1)}deg`)
-        el.style.setProperty('--look-rz', `${lookRZ.toFixed(1)}deg`)
-        el.style.setProperty('--look-x', '0px')
-        el.style.setProperty('--look-y', '0px')
+        el.style.setProperty('--eye-x', `${eyeX.toFixed(2)}px`)
+        el.style.setProperty('--eye-y', `${eyeY.toFixed(2)}px`)
       })
 
       // Wake up any sleeping pet if cursor comes close (within 130px)
@@ -556,7 +565,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
       window.removeEventListener('keydown', handleGlobalActivity)
       window.removeEventListener('click', handleGlobalActivity)
     }
-  }, [positions, triggerSay, triggerParticle])
+  }, [positions, wakeUpAgent])
 
   // Idle Pet Sleep Loop: automatically fall asleep after inactivity
   useEffect(() => {
@@ -578,10 +587,8 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
             changed = true
             const el = mascotDomRefs.current[agent.id]
             if (el) {
-              el.style.setProperty('--look-ry', '0deg')
-              el.style.setProperty('--look-rx', '0deg')
-              el.style.setProperty('--look-x', '0px')
-              el.style.setProperty('--look-y', '0px')
+              el.style.setProperty('--eye-x', '0px')
+              el.style.setProperty('--eye-y', '0px')
             }
             if (!hasSpokenSleepRef.current[agent.id]) {
               hasSpokenSleepRef.current[agent.id] = true
@@ -1070,19 +1077,16 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
           const dy = ptrRef.current.y - (pos.y + centerHalf)
           const dist = Math.hypot(dx, dy) || 1
 
-          let lookRY = 0
-          let lookRX = 0
-          let lookRZ = 0
-          let lookX = 0
-          let lookY = 0
+          let eyeX = 0
+          let eyeY = 0
 
-          if (!isAsleep) {
-            // Smooth 3D gaze towards cursor (no body translation)
-            lookRY = Math.max(-22, Math.min(22, (dx / 260) * 22))
-            lookRX = Math.max(-14, Math.min(16, -(dy / 240) * 16))
-            lookRZ = Math.max(-3.5, Math.min(3.5, (dx / 350) * 3.5))
-            lookX = 0
-            lookY = 0
+          if (!isAsleep && ptrRef.current.x >= 0) {
+            // Pure directional eye tracking across the face oval (body stays stationary)
+            const eyeMaxX = 5.2
+            const eyeMaxY = 4.2
+            const normDist = Math.hypot(dx, dy, 45)
+            eyeX = (dx / normDist) * eyeMaxX
+            eyeY = (dy / normDist) * eyeMaxY
           }
 
           const motionClass = isDragging
@@ -1109,11 +1113,8 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                 height: `${MASCOT_SIZE}px`,
                 transform: `rotate(${isDragging ? dragTilt : 0}deg)`,
                 '--mascot-accent': agent.colorCode,
-                '--look-ry': `${lookRY.toFixed(1)}deg`,
-                '--look-rx': `${lookRX.toFixed(1)}deg`,
-                '--look-rz': `${lookRZ.toFixed(1)}deg`,
-                '--look-x': `${lookX.toFixed(1)}px`,
-                '--look-y': `${lookY.toFixed(1)}px`,
+                '--eye-x': `${eyeX.toFixed(2)}px`,
+                '--eye-y': `${eyeY.toFixed(2)}px`,
               }}
               onPointerDown={(e) => handlePointerDown(agent.id, e)}
               onPointerMove={handlePointerMove}
@@ -1219,14 +1220,35 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {} }) {
                 </div>
               )}
 
-              {/* 3D Transparent Clay Image Mascot with Bob & Breathing Animation */}
+              {/* Dual-Layer Living Clay Mascot: Body + Moving Eyes */}
               <div className="upm-bob">
+                {/* 1. Mascot Clay Body with Clean Face Mask */}
                 <img
-                  src={agent.img}
+                  src={agent.bodyImg || agent.img}
                   alt={agent.name}
-                  className="upm-img"
+                  className="upm-img-body"
                   draggable={false}
                 />
+
+                {/* 2. Authentic Living Eyes (Glides across the face following cursor) */}
+                {!isAsleep && agent.eyesImg && (
+                  <img
+                    src={agent.eyesImg}
+                    alt={`${agent.name} Eyes`}
+                    className="upm-img-eyes"
+                    draggable={false}
+                  />
+                )}
+
+                {/* 3. Sleeping Eyes for Sleeping Mascot (aligned per mascot) */}
+                {isAsleep && agent.sleepEyesImg && (
+                  <img
+                    src={agent.sleepEyesImg}
+                    alt={`${agent.name} Sleeping Eyes`}
+                    className="upm-img-eyes sleeping"
+                    draggable={false}
+                  />
+                )}
               </div>
 
               {/* Perched Ground Shadow when sitting on line/border */}
