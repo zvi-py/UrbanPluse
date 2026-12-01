@@ -21,6 +21,7 @@ import {
 import { dataService } from '../services/dataService.js'
 import DirectMessagesView from './community/DirectMessagesView.jsx'
 import PeopleDirectory from './community/PeopleDirectory.jsx'
+import CommunityFeed from './community/CommunityFeed.jsx'
 import UserAvatar from './community/UserAvatar.jsx'
 
 // Default Discord channels for Belagavi students
@@ -137,11 +138,13 @@ export default function StudentPanel({
   onClearDmTarget,
   onOpenProfile,
   onStartDm,
+  renderPostCityCheck = null,
+  renderComposerCityCheck = null,
 }) {
-  // Main view switcher: 'needs' | 'chat' | 'lounge' | 'people' | 'dms'
-  const [internalView, setInternalView] = useState('needs')
-  const activeView = activeSubView && ['needs', 'chat', 'lounge', 'people', 'dms'].includes(activeSubView)
-    ? activeSubView
+  // Main view switcher: 'feed' | 'chat' | 'people' | 'dms' | 'lounge'
+  const [internalView, setInternalView] = useState('feed')
+  const activeView = activeSubView && ['feed', 'needs', 'chat', 'lounge', 'people', 'dms'].includes(activeSubView)
+    ? (activeSubView === 'needs' ? 'feed' : activeSubView)
     : internalView
   const setActiveView = (v) => {
     setInternalView(v)
@@ -281,18 +284,18 @@ export default function StudentPanel({
         }}
       >
         {/* Left: View Tabs */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <button
-            onClick={() => setActiveView('needs')}
+            onClick={() => setActiveView('feed')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '8px 16px',
               borderRadius: 'var(--radius-pill)',
-              border: activeView === 'needs' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
-              backgroundColor: activeView === 'needs' ? 'var(--agent-student-bg)' : 'transparent',
-              color: activeView === 'needs' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              border: activeView === 'feed' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'feed' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'feed' ? 'var(--agent-student)' : 'var(--text-secondary)',
               fontSize: '12.5px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -300,7 +303,7 @@ export default function StudentPanel({
             }}
           >
             <Users size={14} />
-            <span>Find Teammates ({needs.length})</span>
+            <span>Community Feed ({dataService.listPosts().length})</span>
           </button>
 
           <button
@@ -480,6 +483,18 @@ export default function StudentPanel({
       </div>
 
       {/* 2. Content Area */}
+      {activeView === 'feed' && (
+        <CommunityFeed
+          onOpenProfile={onOpenProfile}
+          onStartDm={(username) => {
+            if (onStartDm) onStartDm(username)
+            else setActiveView('dms')
+          }}
+          renderPostCityCheck={renderPostCityCheck}
+          renderComposerCityCheck={renderComposerCityCheck}
+        />
+      )}
+
       {activeView === 'needs' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(460px, 1fr))', gap: '16px' }}>
           {needs.map((need) => {
