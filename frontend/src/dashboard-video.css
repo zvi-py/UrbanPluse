@@ -266,4 +266,18 @@
   .mobile-only {
     display: flex !important;
   }
+
+  /* 7. Responsive DM & Rooms Split Panes (360px+) */
+  .dm-split-container {
+    grid-template-columns: 1fr !important;
+  }
+  .dm-list-pane.has-active {
+    display: none !important;
+  }
+  .dm-chat-pane:not(.has-active) {
+    display: none !important;
+  }
+  .rooms-split-container {
+    grid-template-columns: 1fr !important;
+  }
 }

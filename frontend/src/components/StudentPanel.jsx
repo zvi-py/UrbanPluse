@@ -18,6 +18,11 @@ import {
   Share2,
 } from 'lucide-react'
 
+import { dataService } from '../services/dataService.js'
+import DirectMessagesView from './community/DirectMessagesView.jsx'
+import PeopleDirectory from './community/PeopleDirectory.jsx'
+import UserAvatar from './community/UserAvatar.jsx'
+
 // Default Discord channels for Belagavi students
 const CHANNELS = [
   { id: 'general-belagavi', name: 'general-belagavi', topic: 'General campus chit-chat, fests, and student life in Belagavi' },
@@ -124,9 +129,24 @@ const ONLINE_PEERS = [
   { name: 'Aishwarya Patil', college: 'VTU Belagavi', dept: 'Distributed Systems', avatar: 'A', color: '#6366F1' },
 ]
 
-export default function StudentPanel({ onOpenChat }) {
-  // Main view switcher: 'needs' | 'chat' | 'lounge'
-  const [activeView, setActiveView] = useState('needs')
+export default function StudentPanel({
+  onOpenChat,
+  activeSubView,
+  onChangeSubView,
+  dmTargetUser,
+  onClearDmTarget,
+  onOpenProfile,
+  onStartDm,
+}) {
+  // Main view switcher: 'needs' | 'chat' | 'lounge' | 'people' | 'dms'
+  const [internalView, setInternalView] = useState('needs')
+  const activeView = activeSubView && ['needs', 'chat', 'lounge', 'people', 'dms'].includes(activeSubView)
+    ? activeSubView
+    : internalView
+  const setActiveView = (v) => {
+    setInternalView(v)
+    if (onChangeSubView) onChangeSubView(v)
+  }
   const [activeChannelId, setActiveChannelId] = useState('general-belagavi')
 
   // Project Needs State
@@ -173,11 +193,11 @@ export default function StudentPanel({ onOpenChat }) {
 
   const handleApplyNeed = (need) => {
     setAppliedNeeds((prev) => ({ ...prev, [need.id]: true }))
-    const phone = need.contactWhatsApp || '918884931201'
-    const text = encodeURIComponent(
-      `Hi ${need.postedBy}! I saw your request on UrbanPulse for "${need.title}". I would love to collaborate!`
-    )
-    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${text}`, '_blank')
+    if (onStartDm) {
+      onStartDm('aarav_k')
+    } else {
+      setActiveView('dms')
+    }
   }
 
   const handleSendMessage = (e) => {
@@ -323,6 +343,48 @@ export default function StudentPanel({ onOpenChat }) {
           >
             <Radio size={14} color="#16A34A" />
             <span>Live Study Lounge</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('people')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-pill)',
+              border: activeView === 'people' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'people' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'people' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Users size={14} />
+            <span>People</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('dms')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-pill)',
+              border: activeView === 'dms' ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+              backgroundColor: activeView === 'dms' ? 'var(--agent-student-bg)' : 'transparent',
+              color: activeView === 'dms' ? 'var(--agent-student)' : 'var(--text-secondary)',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <MessageSquare size={14} />
+            <span>Messages ({dataService.getDmUnreadCount()})</span>
           </button>
         </div>
 
@@ -546,7 +608,7 @@ export default function StudentPanel({ onOpenChat }) {
                       }}
                     >
                       <MessageSquare size={13} />
-                      <span>{isApplied ? 'Connected on WhatsApp ✓' : 'Connect on WhatsApp'}</span>
+                      <span>{isApplied ? 'Opened DM ✓' : 'Message'}</span>
                     </button>
 
                     <button
@@ -919,6 +981,25 @@ export default function StudentPanel({ onOpenChat }) {
             </button>
           </div>
         </div>
+      )}
+
+      {/* View 4: People Directory & Suggested Peers */}
+      {activeView === 'people' && (
+        <PeopleDirectory
+          onOpenProfile={onOpenProfile}
+          onStartDm={(username) => {
+            if (onStartDm) onStartDm(username)
+            else setActiveView('dms')
+          }}
+        />
+      )}
+
+      {/* View 5: WhatsApp-style Direct Messages */}
+      {activeView === 'dms' && (
+        <DirectMessagesView
+          initialRecipient={dmTargetUser}
+          onOpenProfile={onOpenProfile}
+        />
       )}
 
       {/* Modal: Post New Project Need */}
