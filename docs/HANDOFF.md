@@ -71,3 +71,97 @@ Audited against actual code (the original `README.md` table is outdated):
 2. **Client-Side Data Service (`frontend/src/services/`)**: Created a single unified service interface supporting both zero-setup `localStorage` persistence (seeded with fictional Belagavi students, posts, rooms, DMs, and ~25 events over the next 6 weeks) and optional Supabase (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`) using the exact same method signatures.
 3. **No Public Phone Numbers**: Existing `StudentPanel.jsx` exposed mock WhatsApp numbers; replaced public phone-based contact buttons on community posts with in-app **"Message"** buttons opening 1-to-1 DMs.
 4. **Offline-Capable City Check**: `data/city_model.json` and `frontend/src/data/cityModel.json` are kept strictly in sync so `services/areaCheck.js` produces identical deterministic results whether calling `POST /api/insights/area-check` or running offline in Cloudflare Workers static hosting.
+
+---
+
+## Implementation Summary (Phases 1–7)
+
+### Phase 1 — Cleanup & Passcode Update (`ZSVR`)
+- Updated [`frontend/src/components/LoginGate.jsx`](../frontend/src/components/LoginGate.jsx) and [`frontend/src/App.jsx`](../frontend/src/App.jsx) from `ZSVH` to case-insensitive `ZSVR` (`sessionStorage` key `urbanpulse_auth === 'ZSVR_VERIFIED'`).
+- Removed institutional subtitles/banners, pulsing `LIVE` badges, mascot hover text overlays, and `// Belagavi` title suffix across `index.html`, `DashboardMain.jsx`, `AppSidebar.jsx`, `MobileBottomNav.jsx`, `AgentNetworkVisualizer.jsx`, `DraggableAgentCompanions.jsx`, `Mascot.jsx`, and `AgentLineup.jsx`.
+
+### Phase 2 — Community Identity, Profiles, People, Follows, Blocks, Reports & DMs
+- Added [`docs/supabase-schema.sql`](supabase-schema.sql) with tables and Row Level Security policies.
+- Added [`frontend/src/utils/sanitize.js`](../frontend/src/utils/sanitize.js) for XSS-safe text sanitization, URL protocol checks, Indian phone/private-address PII blocking, and `.ics` calendar export.
+- Added unified persistence layer (`frontend/src/services/{seedData.js,localStore.js,supabaseStore.js,dataService.js}`) defaulting cleanly to `localStorage` and auto-switching to Supabase when `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` are configured.
+- Built [`CreateProfileModal.jsx`](../frontend/src/components/community/CreateProfileModal.jsx), [`ProfileModal.jsx`](../frontend/src/components/community/ProfileModal.jsx), [`PeopleDirectory.jsx`](../frontend/src/components/community/PeopleDirectory.jsx), [`DirectMessagesView.jsx`](../frontend/src/components/community/DirectMessagesView.jsx), [`NotificationsModal.jsx`](../frontend/src/components/community/NotificationsModal.jsx), [`UserAvatar.jsx`](../frontend/src/components/community/UserAvatar.jsx), and [`ReportDialog.jsx`](../frontend/src/components/community/ReportDialog.jsx).
+
+### Phase 3 — Belagavi Events Hub & Link Metadata Importer
+- Added [`backend/routers/events_import.py`](../backend/routers/events_import.py) (`POST /events/import-link` & `/api/events/import-link`) using stdlib `html.parser`, private/loopback IP SSRF blocking, 5s timeout, and graceful login-wall fallback + 4 tests in [`backend/test_event_import.py`](../backend/test_event_import.py).
+- Added [`data/event_feeds.json`](../data/event_feeds.json) (opt-in RSS/ICS feed config, disabled by default).
+- Upgraded [`EventsPanel.jsx`](../frontend/src/components/EventsPanel.jsx) & [`EventPostModal.jsx`](../frontend/src/components/EventPostModal.jsx) with List / Month+Week Calendar ([`EventsCalendarView.jsx`](../frontend/src/components/events/EventsCalendarView.jsx)) / Map views, category/area/source/free filters, Interested count, `.ics` export, `"Submit an event"` ([`SubmitEventModal.jsx`](../frontend/src/components/events/SubmitEventModal.jsx)), and moderator queue ([`ModerationQueueModal.jsx`](../frontend/src/components/events/ModerationQueueModal.jsx)).
+
+### Phase 4 — Structured Community Posts Feed
+- Built [`CommunityFeed.jsx`](../frontend/src/components/community/CommunityFeed.jsx) and [`PostComposerModal.jsx`](../frontend/src/components/community/PostComposerModal.jsx) supporting 4 post types (`ticket` with face-value safety notice, `project` with peer skill recommendations, `meetup`, `ask`), filters, status toggles (`open`/`filled`/`closed`), likes, inline comments, saves, sharing, rate limiting (5 posts/hour), and City Check slots.
+
+### Phase 5 — Multi-Agent City Check & Map Impact Zones
+- Created synced city model files [`data/city_model.json`](../data/city_model.json) and [`frontend/src/data/cityModel.json`](../frontend/src/data/cityModel.json).
+- Added [`backend/routers/insights.py`](../backend/routers/insights.py) (`POST /insights/area-check` & `/api/insights/area-check`) + additive Pydantic models in [`backend/schemas.py`](../backend/schemas.py) + 9 pytest tests in [`backend/test_area_check.py`](../backend/test_area_check.py).
+- Built JS fallback engine [`areaCheckEngine.js`](../frontend/src/services/areaCheckEngine.js), service wrapper [`areaCheck.js`](../frontend/src/services/areaCheck.js), 3-fixture parity test [`areaCheck.test.mjs`](../frontend/src/services/areaCheck.test.mjs), and 4-mascot [`CityCheckPanel.jsx`](../frontend/src/components/community/CityCheckPanel.jsx) wired into feeds, post composer, and event details.
+- Added `"Impact Zones"` Leaflet `Circle` toggle layer in [`CityMap.jsx`](../frontend/src/components/CityMap.jsx).
+
+### Phase 6 — Community Chat Rooms
+- Built [`RoomsView.jsx`](../frontend/src/components/community/RoomsView.jsx) inside `StudentPanel.jsx` covering `#general`, `#hackathons`, `#tickets-and-plus-ones`, `#project-partners`, `#study-groups`, `#belagavi-hangouts`, and auto event rooms, with 5-minute author grouping, clickable avatars, message replies, emoji reactions, `@mentions`, typing indicator, unread badges, online member list, Enter/Shift+Enter keyboard ergonomics, and message reporting.
+
+---
+
+## Real vs Mocked vs Estimated Matrix
+
+| Capability | Status Today | Details / Honesty Label |
+|---|---|---|
+| Weather & Air Quality (`agents/environment/`) | **Live API** (Open-Meteo + CAMS) with CSV/stub fallback | Real telemetry when network reaches `api.open-meteo.com`. |
+| Events Search & Recommendations (`agents/events/`) | **Real TF-IDF Engine over CSV** | Operates over `agents/events/data/events.csv`; Events Hub UI adds ~25 upcoming seeded Belagavi events + user submissions. |
+| Link Metadata Importer (`POST /api/events/import-link`) | **Live HTTP + SSRF-safe HTML Parser** | Parses OpenGraph `<meta>` tags cleanly; returns graceful manual fallback on login-walled sites (Instagram/LinkedIn). |
+| Traffic Corridors & Congestion Score (`agents/traffic/` & City Check) | **Estimated / CSV** | Computed deterministically from `traffic_sample.csv` and `city_model.json` baselines + overlapping event attendance decay (`data_quality.traffic: "estimated"`). Never labelled live unless `TRAFFIC_API_KEY` is provided. |
+| Ambient Noise & City Check AQI (`POST /api/insights/area-check`) | **Estimated Noise / Seeded AQI** (Live AQI if `OPENWEATHER_API_KEY` set) | Noise boost computed from `category_noise_boost_db` & `size_factors` (`data_quality.noise: "estimated"`). UI shows `"estimated offline"` when FastAPI backend is unreachable. |
+| Community Auth, Posts, DMs, Rooms | **Seeded `localStorage` (Default) or Supabase** | Zero-setup `localStorage` persistence with demo Belagavi profiles out of the box; switches to `@supabase/supabase-js` when build env vars are configured. |
+
+---
+
+## Environment Variables (`.env.example`)
+All variables may remain blank for local development:
+- `GEMINI_API_KEY` / `GOOGLE_API_KEY`: Optional Gemini synthesis key for `/gemini/chat`.
+- `OPENWEATHER_API_KEY`: Optional OpenWeather Air Pollution API key (upgrades City Check AQI from `"seeded"` to `"live"`).
+- `TRAFFIC_API_KEY`: Optional flag/key if integrating an external traffic feed in the future.
+- `VITE_API_BASE_URL`: Backend URL for Vite builds hosted separately from FastAPI (defaults to `http://localhost:8000` in dev, `/api` same-origin in production).
+- `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`: Optional Supabase project credentials (build-time Vite vars).
+
+---
+
+## Local Setup & Verification
+
+```powershell
+# Backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m uvicorn backend.main:app --reload
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+
+# Verification Checks
+.\venv\Scripts\python.exe -m pytest -q
+node --test frontend/src/services/areaCheck.test.mjs
+cd frontend && npm run build
+```
+
+---
+
+## Supabase Setup (Optional Shared Persistence)
+1. Create a Supabase project and run [`docs/supabase-schema.sql`](supabase-schema.sql) in the SQL Editor (creates tables and Row Level Security policies).
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `frontend/.env` (or Cloudflare Workers build environment variables).
+3. Rebuild (`npm run build`); `dataService.js` automatically switches from `localStore` to `supabaseStore`.
+
+## Deployment Notes (Cloudflare Workers + External FastAPI)
+- Cloudflare Workers serves static assets from `frontend/dist` (`wrangler.jsonc`).
+- If deploying FastAPI externally (e.g., Render/Railway/Fly.io), set `VITE_API_BASE_URL=https://your-fastapi-host.example.com` before running `npm run build` so `EventsHub`, `import-link`, and `area-check` reach the backend. Without a live backend, City Check falls back automatically to `frontend/src/data/cityModel.json` and displays `estimated offline`.
+- **Important Sync Warning**: Whenever you update venues, baselines, or thresholds in [`data/city_model.json`](../data/city_model.json), copy the exact same JSON to [`frontend/src/data/cityModel.json`](../frontend/src/data/cityModel.json) so backend and offline calculations remain identical.
+
+## Known Limitations & Safety Guardrails
+- Never scrapes Instagram or LinkedIn; password/login walls degrade cleanly to manual event entry.
+- Zero payment processing; ticket/plus-one posts carry a face-value safety notice and block Indian phone numbers & private street addresses via `sanitize.js`.
+- Demo profiles include a `role` field (`admin`/`moderator`) solely to exercise `ModerationQueueModal` in `localStorage` mode; real multi-user moderation should verify roles via Supabase RLS.
+- Interactive verification in headless Chrome could not run in this environment because local Chrome DevTools (`DevToolsActivePort`) was unavailable; verified via `pytest`, `node --test`, `vite build`, and HTTP `vite preview` serving checks instead.
+
