@@ -87,8 +87,8 @@ export default function DiscordChatHub({
   const [reportTarget, setReportTarget] = useState(null)
   const [mobileShowChat, setMobileShowChat] = useState(Boolean(initialDmUser))
 
-  const dmEndRef = useRef(null)
-  const roomEndRef = useRef(null)
+  const dmListRef = useRef(null)
+  const roomListRef = useRef(null)
 
   useEffect(() => {
     const sync = () => setTick((t) => t + 1)
@@ -157,11 +157,15 @@ export default function DiscordChatHub({
   }, [roomMessages])
 
   useEffect(() => {
-    if (mode === 'dm') dmEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (mode === 'dm' && dmListRef.current) {
+      dmListRef.current.scrollTop = dmListRef.current.scrollHeight
+    }
   }, [dmMessages.length, activeThread?.id, mode])
 
   useEffect(() => {
-    if (mode === 'room') roomEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (mode === 'room' && roomListRef.current) {
+      roomListRef.current.scrollTop = roomListRef.current.scrollHeight
+    }
   }, [roomMessages.length, activeRoom?.id, mode])
 
   const openDmWith = (username) => {
@@ -249,8 +253,8 @@ export default function DiscordChatHub({
       style={{
         display: 'grid',
         gridTemplateColumns: '60px 248px 1fr 240px',
-        minHeight: '580px',
-        maxHeight: '78vh',
+        height: 'clamp(420px, calc(100vh - 245px), 660px)',
+        minHeight: '420px',
         backgroundColor: 'var(--bg-surface)',
         border: '1px solid var(--border-hairline)',
         borderRadius: 'var(--radius-lg)',
@@ -269,6 +273,7 @@ export default function DiscordChatHub({
           alignItems: 'center',
           gap: '8px',
           overflowY: 'auto',
+          minHeight: 0,
         }}
       >
         {/* Home / Friends & DMs */}
@@ -882,7 +887,7 @@ export default function DiscordChatHub({
               </div>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div ref={dmListRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {dmMessages.length === 0 ? (
                 <div style={{ margin: 'auto', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)' }}>
                   Say hello to @{activeThread.otherUsername}.
@@ -914,7 +919,6 @@ export default function DiscordChatHub({
                   )
                 })
               )}
-              <div ref={dmEndRef} />
             </div>
 
             <form
@@ -1012,7 +1016,7 @@ export default function DiscordChatHub({
               </div>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div ref={roomListRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {roomMessages.length === 0 ? (
                 <div style={{ margin: 'auto', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)' }}>
                   No messages yet in #{(activeRoom.name || activeRoom.id).replace(/^#/, '')}.
@@ -1129,7 +1133,6 @@ export default function DiscordChatHub({
                   )
                 })
               )}
-              <div ref={roomEndRef} />
             </div>
 
             {replyTo && (
@@ -1212,6 +1215,7 @@ export default function DiscordChatHub({
           flexDirection: 'column',
           gap: '12px',
           overflowY: 'auto',
+          minHeight: 0,
         }}
       >
         <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
