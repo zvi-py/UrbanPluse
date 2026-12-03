@@ -82,11 +82,15 @@ function writeJson(key, value) {
 }
 
 const listeners = new Set()
+const typingListeners = new Set()
 let remoteSyncBooted = false
 let serverVersion = 0
 let onlineUsersList = []
 let syncInFlight = false
 let broadcastChannel = null
+let wsSocket = null
+let wsConnected = false
+let wsReconnectTimer = null
 
 function getTabScopedUsername() {
   if (typeof window === 'undefined') return ''
@@ -169,7 +173,7 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
       if (field === 'profiles' && Array.isArray(nextVal)) {
         nextVal = nextVal.map((p) => ({
           ...p,
-          online: onlineSet.has(String(p.username || '').toLowerCase()) || Boolean(p.online),
+          online: onlineSet.has(String(p.username || '').toLowerCase()),
         }))
       }
       writeJson(storageKey, nextVal)
@@ -184,7 +188,8 @@ async function pullRemoteState(force = false) {
   try {
     const qs = !force && serverVersion > 0 ? `?since_version=${serverVersion}` : ''
     const res = await fetch(`${API_BASE}/community/state${qs}`)
-    if (!res.ok) return
+    const ct = res.headers.get('content-type') || ''
+    if (!res.ok || !ct.includes('application/json')) return
     const data = await res.json()
     if (!data?.ok) return
 
@@ -194,7 +199,8 @@ async function pullRemoteState(force = false) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state: buildSeedSnapshot() }),
       })
-      if (seedRes.ok) {
+      const seedCt = seedRes.headers.get('content-type') || ''
+      if (seedRes.ok && seedCt.includes('application/json')) {
         const seeded = await seedRes.json()
         if (applyServerState(seeded.state, seeded.version, seeded.online_users)) {
           notifyChange(false)
@@ -224,6 +230,87 @@ async function pullRemoteState(force = false) {
   }
 }
 
+function getCommunityWsUrl() {
+  if (typeof window === 'undefined') return null
+  try {
+    const resolved = new URL(API_BASE, window.location.origin)
+    const wsProto = resolved.protocol === 'https:' ? 'wss:' : 'ws:'
+    const basePath = resolved.pathname === '/' ? '' : resolved.pathname.replace(/\/+$/, '')
+    return `${wsProto}//${resolved.host}${basePath}/community/ws`
+  } catch {
+    return null
+  }
+}
+
+function connectCommunityWebSocket() {
+  if (typeof window === 'undefined' || typeof WebSocket === 'undefined') return
+  const wsUrl = getCommunityWsUrl()
+  if (!wsUrl) return
+  if (wsSocket && (wsSocket.readyState === WebSocket.OPEN || wsSocket.readyState === WebSocket.CONNECTING)) {
+    return
+  }
+  try {
+    wsSocket = new WebSocket(wsUrl)
+    wsSocket.onopen = () => {
+      wsConnected = true
+      if (wsReconnectTimer) {
+        clearTimeout(wsReconnectTimer)
+        wsReconnectTimer = null
+      }
+      const me = getTabScopedUsername()
+      if (me && wsSocket?.readyState === WebSocket.OPEN) {
+        wsSocket.send(JSON.stringify({ type: 'presence', username: me }))
+      }
+      notifyChange(false)
+    }
+    wsSocket.onmessage = (evt) => {
+      try {
+        const pkt = JSON.parse(evt.data)
+        if (pkt?.type === 'sync') {
+          if (pkt.version === 0) {
+            pullRemoteState(true)
+            return
+          }
+          if (applyServerState(pkt.state, pkt.version, pkt.online_users)) {
+            notifyChange(false)
+          } else {
+            notifyChange(false)
+          }
+        } else if (pkt?.type === 'typing') {
+          typingListeners.forEach((fn) => {
+            try {
+              fn(pkt)
+            } catch {}
+          })
+        }
+      } catch {}
+    }
+    wsSocket.onclose = () => {
+      wsConnected = false
+      wsSocket = null
+      notifyChange(false)
+      if (!wsReconnectTimer) {
+        wsReconnectTimer = setTimeout(() => {
+          wsReconnectTimer = null
+          connectCommunityWebSocket()
+        }, 2500)
+      }
+    }
+    wsSocket.onerror = () => {
+      wsConnected = false
+    }
+  } catch {}
+}
+
+function sendWsPresence(username) {
+  if (!username) return
+  if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
+    try {
+      wsSocket.send(JSON.stringify({ type: 'presence', username }))
+    } catch {}
+  }
+}
+
 async function pushMutation(op, payload = {}, explicitActor = null) {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return
   const actor = explicitActor !== null ? explicitActor : getTabScopedUsername()
@@ -244,13 +331,15 @@ async function pushMutation(op, payload = {}, explicitActor = null) {
 
 async function sendPresencePing(username) {
   if (typeof window === 'undefined' || typeof fetch === 'undefined' || !username) return
+  sendWsPresence(username)
   try {
     const res = await fetch(`${API_BASE}/community/presence`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username }),
     })
-    if (res.ok) {
+    const ct = res.headers.get('content-type') || ''
+    if (res.ok && ct.includes('application/json')) {
       const data = await res.json()
       if (Array.isArray(data?.online_users)) {
         onlineUsersList = data.online_users
@@ -276,14 +365,15 @@ function initRemoteSync() {
   window.addEventListener('focus', () => pullRemoteState(false))
 
   pullRemoteState(true)
+  connectCommunityWebSocket()
   const activeMe = getTabScopedUsername()
   if (activeMe) sendPresencePing(activeMe)
 
   setInterval(() => {
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-      pullRemoteState(false)
+      if (!wsConnected) pullRemoteState(false)
     }
-  }, 2000)
+  }, 2500)
 
   setInterval(() => {
     const me = getTabScopedUsername()
@@ -338,7 +428,30 @@ export const localStore = {
 
   getOnlineUsers() {
     ensureSeeded()
-    return [...onlineUsersList]
+    const me = getTabScopedUsername()
+    const set = new Set((onlineUsersList || []).map((u) => String(u).toLowerCase()))
+    if (me) set.add(me.toLowerCase())
+    return Array.from(set)
+  },
+
+  getRealtimeStatus() {
+    ensureSeeded()
+    return wsConnected ? 'live' : 'sync'
+  },
+
+  subscribeTyping(fn) {
+    typingListeners.add(fn)
+    return () => typingListeners.delete(fn)
+  },
+
+  sendTypingIndicator({ channelId = null, threadId = null } = {}) {
+    const me = this.getCurrentUsername()
+    if (!me) return
+    if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
+      try {
+        wsSocket.send(JSON.stringify({ type: 'typing', username: me, channelId, threadId }))
+      } catch {}
+    }
   },
 
   refreshSync() {
@@ -376,10 +489,18 @@ export const localStore = {
 
   signOutCurrentUser() {
     ensureSeeded()
+    const prev = getTabScopedUsername()
     setTabScopedUsername('')
     try {
       localStorage.removeItem(STORAGE_KEYS.currentUser)
     } catch {}
+    if (prev && typeof fetch !== 'undefined') {
+      fetch(`${API_BASE}/community/offline`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: prev }),
+      }).catch(() => {})
+    }
     notifyChange()
   },
 

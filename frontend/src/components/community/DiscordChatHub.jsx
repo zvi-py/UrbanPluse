@@ -1,24 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
-  Ban,
-  Check,
   CheckCheck,
   CornerUpLeft,
   Flag,
   Hash,
-  MessageCircle,
-  MessageSquare,
-  Plus,
   Search,
   Send,
   Smile,
-  UserCheck,
   UserPlus,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
+import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
 import UserAvatar from './UserAvatar.jsx'
 import ReportDialog from './ReportDialog.jsx'
 
@@ -71,32 +67,60 @@ export default function DiscordChatHub({
   onOpenProfile = null,
 }) {
   const [tick, setTick] = useState(0)
-  // mode: 'friends' | 'dm' | 'room'
-  const [mode, setMode] = useState(initialDmUser ? 'dm' : 'friends')
-  const [friendsTab, setFriendsTab] = useState('online') // 'online' | 'all' | 'following' | 'suggestions'
-  const [activeThreadId, setActiveThreadId] = useState(null)
+  // mode: 'room' | 'dm' — opens directly into #general like real Discord
+  const [mode, setMode] = useState(initialDmUser ? 'dm' : 'room')
   const [activeRoomId, setActiveRoomId] = useState('general')
+  const [activeThreadId, setActiveThreadId] = useState(null)
+  const [showMembersDrawer, setShowMembersDrawer] = useState(false)
 
   const [sidebarSearch, setSidebarSearch] = useState('')
-  const [friendsSearch, setFriendsSearch] = useState('')
-  const [dmDraft, setDmDraft] = useState('')
-  const [roomDraft, setRoomDraft] = useState('')
+  const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState(null)
   const [pickerForMsg, setPickerForMsg] = useState(null)
-  const [roomError, setRoomError] = useState('')
+  const [sendError, setSendError] = useState('')
   const [reportTarget, setReportTarget] = useState(null)
   const [mobileShowChat, setMobileShowChat] = useState(Boolean(initialDmUser))
+  const [typingUsers, setTypingUsers] = useState({})
 
-  const dmListRef = useRef(null)
-  const roomListRef = useRef(null)
+  const scrollRef = useRef(null)
+  const lastTypingSentAt = useRef(0)
 
   useEffect(() => {
     const sync = () => setTick((t) => t + 1)
     const unsub = dataService.subscribe(sync)
     window.addEventListener('up_data_changed', sync)
+
+    const unsubTyping = dataService.subscribeTyping
+      ? dataService.subscribeTyping((pkt) => {
+          if (!pkt?.username) return
+          const uname = String(pkt.username).toLowerCase()
+          setTypingUsers((prev) => ({
+            ...prev,
+            [uname]: { ...pkt, expiresAt: Date.now() + 2600 },
+          }))
+        })
+      : null
+
+    const typingGc = setInterval(() => {
+      const now = Date.now()
+      setTypingUsers((prev) => {
+        const keys = Object.keys(prev)
+        if (!keys.length) return prev
+        const next = {}
+        let changed = false
+        for (const k of keys) {
+          if ((prev[k]?.expiresAt || 0) > now) next[k] = prev[k]
+          else changed = true
+        }
+        return changed ? next : prev
+      })
+    }, 1000)
+
     return () => {
       if (typeof unsub === 'function') unsub()
+      if (typeof unsubTyping === 'function') unsubTyping()
       window.removeEventListener('up_data_changed', sync)
+      clearInterval(typingGc)
     }
   }, [])
 
@@ -116,13 +140,14 @@ export default function DiscordChatHub({
   const me = dataService.getCurrentUsername()
   const myProfile = dataService.getCurrentProfile()
   const allProfiles = dataService.listProfiles()
+  const realtimeStatus = dataService.getRealtimeStatus ? dataService.getRealtimeStatus() : 'sync'
+
   const onlineUserSet = useMemo(() => {
     const live = dataService.getOnlineUsers ? dataService.getOnlineUsers() : []
-    return new Set([
-      ...live.map((u) => String(u).toLowerCase()),
-      ...allProfiles.filter((p) => p.online).map((p) => p.username),
-    ])
-  }, [allProfiles, tick])
+    const set = new Set(live.map((u) => String(u).toLowerCase()))
+    if (me) set.add(me.toLowerCase())
+    return set
+  }, [tick, me])
 
   const profileMap = useMemo(() => {
     const map = new Map()
@@ -130,15 +155,13 @@ export default function DiscordChatHub({
     return map
   }, [allProfiles])
 
-  const threads = dataService.listDmThreads()
   const rooms = dataService.listRooms()
   const roomUnread = dataService.getRoomUnreadCounts()
-  const followingList = dataService.getFollowing(me || '')
-  const followingSet = new Set(followingList)
-  const suggestedProfiles = dataService.getSuggestedProfiles(me, 12)
+  const threads = dataService.listDmThreads()
+  const followingSet = new Set(dataService.getFollowing(me || ''))
 
-  const activeThread = threads.find((t) => t.id === activeThreadId) || null
   const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0] || null
+  const activeThread = threads.find((t) => t.id === activeThreadId) || null
 
   useEffect(() => {
     if (mode === 'dm' && activeThread) {
@@ -148,1130 +171,739 @@ export default function DiscordChatHub({
     }
   }, [mode, activeThread?.id, activeRoom?.id, tick])
 
-  const dmMessages = activeThread ? dataService.listDmMessages(activeThread.id) : []
-  const roomMessages = activeRoom ? dataService.listRoomMessages(activeRoom.id) : []
+  const messages = useMemo(() => {
+    if (mode === 'dm') {
+      return activeThread ? dataService.listDmMessages(activeThread.id) : []
+    }
+    return activeRoom ? dataService.listRoomMessages(activeRoom.id) : []
+  }, [mode, activeThread?.id, activeRoom?.id, tick])
+
   const roomMsgMap = useMemo(() => {
     const map = new Map()
-    roomMessages.forEach((m) => map.set(m.id, m))
+    if (mode === 'room') {
+      messages.forEach((m) => map.set(m.id, m))
+    }
     return map
-  }, [roomMessages])
+  }, [messages, mode])
 
   useEffect(() => {
-    if (mode === 'dm' && dmListRef.current) {
-      dmListRef.current.scrollTop = dmListRef.current.scrollHeight
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [dmMessages.length, activeThread?.id, mode])
+  }, [messages.length, mode, activeRoom?.id, activeThread?.id])
 
-  useEffect(() => {
-    if (mode === 'room' && roomListRef.current) {
-      roomListRef.current.scrollTop = roomListRef.current.scrollHeight
-    }
-  }, [roomMessages.length, activeRoom?.id, mode])
+  const activeTypingList = useMemo(() => {
+    const meLow = (me || '').toLowerCase()
+    return Object.values(typingUsers)
+      .filter((t) => t.username && t.username !== meLow)
+      .filter((t) =>
+        mode === 'dm'
+          ? activeThread && t.threadId === activeThread.id
+          : activeRoom && t.channelId === activeRoom.id
+      )
+      .map((t) => profileMap.get(t.username)?.name || `@${t.username}`)
+  }, [typingUsers, me, mode, activeThread?.id, activeRoom?.id, profileMap])
 
-  const openDmWith = (username) => {
+  const filteredRooms = useMemo(() => {
+    const q = sidebarSearch.trim().toLowerCase()
+    const base = rooms.slice(0, 6) // Clean essential Discord channels
+    if (!q) return rooms
+    return rooms.filter((r) => `${r.name} ${r.topic || ''}`.toLowerCase().includes(q))
+  }, [rooms, sidebarSearch])
+
+  const directMessagePeers = useMemo(() => {
+    const q = sidebarSearch.trim().toLowerCase()
+    const others = allProfiles.filter((p) => p.username !== me)
+    const threadByOther = new Map(threads.map((t) => [t.otherUsername, t]))
+    const list = others.map((p) => {
+      const th = threadByOther.get(p.username)
+      return {
+        profile: p,
+        thread: th || null,
+        online: onlineUserSet.has(p.username.toLowerCase()),
+        lastMsgAt: th?.last_message_at || '',
+        unreadCount: th?.unreadCount || 0,
+        lastMessage: th?.last_message || '',
+      }
+    })
+    list.sort((a, b) => {
+      if (a.unreadCount !== b.unreadCount) return b.unreadCount - a.unreadCount
+      if (a.online !== b.online) return a.online ? -1 : 1
+      if (a.lastMsgAt && b.lastMsgAt) return b.lastMsgAt.localeCompare(a.lastMsgAt)
+      if (a.lastMsgAt) return -1
+      if (b.lastMsgAt) return 1
+      return (a.profile.name || '').localeCompare(b.profile.name || '')
+    })
+    if (!q) return list
+    return list.filter((item) =>
+      `${item.profile.name} ${item.profile.username} ${item.profile.college || ''}`.toLowerCase().includes(q)
+    )
+  }, [allProfiles, me, threads, onlineUserSet, sidebarSearch])
+
+  const selectChannel = (roomId) => {
+    setActiveRoomId(roomId)
+    setMode('room')
+    setReplyTo(null)
+    setSendError('')
+    setMobileShowChat(true)
+    dataService.markRoomRead(roomId)
+  }
+
+  const selectDm = (username) => {
     if (!username || username === me) return
     try {
       const th = dataService.openDmThread(username)
       setActiveThreadId(th.id)
       setMode('dm')
+      setReplyTo(null)
+      setSendError('')
       setMobileShowChat(true)
-      setSidebarSearch('')
       dataService.markThreadRead(th.id)
     } catch {}
   }
 
-  const openRoomChannel = (roomId) => {
-    setActiveRoomId(roomId)
-    setMode('room')
-    setMobileShowChat(true)
-    setReplyTo(null)
-    dataService.markRoomRead(roomId)
-  }
-
-  const handleSendDm = (e) => {
-    if (e) e.preventDefault()
-    if (!dmDraft.trim() || !activeThread) return
-    dataService.sendDmMessage(activeThread.otherUsername, dmDraft.trim())
-    setDmDraft('')
-  }
-
-  const handleSendRoom = (e) => {
-    if (e) e.preventDefault()
-    if (!roomDraft.trim() || !activeRoom) return
-    setRoomError('')
-    try {
-      dataService.sendRoomMessage(activeRoom.id, roomDraft.trim(), replyTo?.id || null)
-      setRoomDraft('')
-      setReplyTo(null)
-    } catch (err) {
-      setRoomError(err?.message || 'Unable to send message.')
+  const handleDraftChange = (val) => {
+    setDraft(val)
+    const now = Date.now()
+    if (val.trim() && now - lastTypingSentAt.current > 1500 && dataService.sendTypingIndicator) {
+      lastTypingSentAt.current = now
+      dataService.sendTypingIndicator(
+        mode === 'dm' ? { threadId: activeThread?.id } : { channelId: activeRoom?.id }
+      )
     }
   }
 
-  // Friends center panel filtered list
-  const otherProfiles = allProfiles.filter((p) => p.username !== me)
-  const displayedFriends = useMemo(() => {
-    const base =
-      friendsTab === 'online'
-        ? otherProfiles.filter((p) => onlineUserSet.has(p.username))
-        : friendsTab === 'following'
-        ? otherProfiles.filter((p) => followingSet.has(p.username))
-        : friendsTab === 'suggestions'
-        ? suggestedProfiles
-        : otherProfiles
-    const q = friendsSearch.trim().toLowerCase()
-    if (!q) return base
-    return base.filter((p) =>
-      `${p.name} ${p.username} ${p.college} ${(p.skills || []).join(' ')}`.toLowerCase().includes(q)
-    )
-  }, [friendsTab, otherProfiles, onlineUserSet, followingSet, suggestedProfiles, friendsSearch])
+  const handleSend = (e) => {
+    if (e) e.preventDefault()
+    const clean = draft.trim()
+    if (!clean) return
+    setSendError('')
+    try {
+      if (mode === 'dm' && activeThread) {
+        dataService.sendDmMessage(activeThread.otherUsername, clean)
+      } else if (activeRoom) {
+        dataService.sendRoomMessage(activeRoom.id, clean, replyTo?.id || null)
+      }
+      trainAllAgentsFromActivity({
+        category: 'discord_chat',
+        targetAgents: ['student'],
+        query: clean,
+      })
+      setDraft('')
+      setReplyTo(null)
+    } catch (err) {
+      setSendError(err?.message || 'Unable to send message.')
+    }
+  }
 
-  // Sidebar DM threads + quick-start people
-  const sidebarMatches = useMemo(() => {
-    const q = sidebarSearch.trim().toLowerCase()
-    const filteredThreads = q
-      ? threads.filter((th) =>
-          `${th.otherUsername} ${th.otherProfile?.name || ''} ${th.last_message || ''}`.toLowerCase().includes(q)
-        )
-      : threads
-    const existingPeers = new Set(threads.map((t) => t.otherUsername))
-    const quickPeers = otherProfiles
-      .filter((p) => !existingPeers.has(p.username))
-      .filter((p) => (!q ? true : `${p.name} ${p.username} ${p.college}`.toLowerCase().includes(q)))
-    return { filteredThreads, quickPeers }
-  }, [threads, otherProfiles, sidebarSearch])
-
-  const activeNowPeers = useMemo(() => {
-    return otherProfiles.filter((p) => onlineUserSet.has(p.username)).slice(0, 6)
-  }, [otherProfiles, onlineUserSet])
-
-  const totalDmUnread = dataService.getDmUnreadCount()
+  const displayRooms = sidebarSearch.trim() ? filteredRooms : filteredRooms.slice(0, 6)
 
   return (
     <div
-      className={`discord-hub-shell ${mobileShowChat ? 'mobile-chat-open' : ''}`}
       style={{
-        display: 'grid',
-        gridTemplateColumns: '60px 248px 1fr 240px',
-        height: 'clamp(420px, calc(100vh - 245px), 660px)',
-        minHeight: '420px',
+        display: 'flex',
+        height: 'calc(100vh - 210px)',
+        minHeight: '500px',
         backgroundColor: 'var(--bg-surface)',
+        borderRadius: 'var(--radius-lg, 14px)',
         border: '1px solid var(--border-hairline)',
-        borderRadius: 'var(--radius-lg)',
         overflow: 'hidden',
+        boxShadow: 'var(--shadow-glass)',
       }}
     >
-      {/* 1. Far-Left Channel / DM Rail */}
-      <div
-        className="discord-hub-rail"
+      {/* COLUMN 1: CLEAN DISCORD CHANNELS + DIRECT MESSAGES SIDEBAR */}
+      <aside
+        className={mobileShowChat ? 'desktop-only' : ''}
         style={{
-          backgroundColor: 'var(--bg-surface-raised)',
+          width: '250px',
+          minWidth: '250px',
           borderRight: '1px solid var(--border-hairline)',
-          padding: '12px 8px',
+          backgroundColor: 'var(--bg-surface-raised)',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          gap: '8px',
-          overflowY: 'auto',
-          minHeight: 0,
+          flexShrink: 0,
         }}
       >
-        {/* Home / Friends & DMs */}
-        <button
-          type="button"
-          title="Friends & Direct Messages"
-          onClick={() => {
-            setMode(activeThread ? 'dm' : 'friends')
-            setMobileShowChat(false)
-          }}
+        {/* Server Header */}
+        <div
           style={{
-            position: 'relative',
-            width: '40px',
-            height: '40px',
-            borderRadius: mode !== 'room' ? '12px' : '20px',
-            border: 'none',
-            backgroundColor: mode !== 'room' ? 'var(--accent)' : 'var(--bg-surface)',
-            color: mode !== 'room' ? '#FFFFFF' : 'var(--text-primary)',
+            padding: '13px 14px',
+            borderBottom: '1px solid var(--border-hairline)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            boxShadow: mode !== 'room' ? '0 4px 12px rgba(147, 4, 0, 0.22)' : '0 1px 3px rgba(0,0,0,0.06)',
+            justifyContent: 'space-between',
           }}
         >
-          <MessageSquare size={18} />
-          {totalDmUnread > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                bottom: '-2px',
-                right: '-2px',
-                minWidth: '16px',
-                height: '16px',
-                borderRadius: '999px',
-                backgroundColor: '#EF4444',
-                color: '#FFFFFF',
-                fontSize: '9.5px',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 4px',
-                border: '2px solid var(--bg-surface-raised)',
-              }}
-            >
-              {totalDmUnread}
-            </span>
-          )}
-        </button>
-
-        <div style={{ width: '28px', height: '1px', backgroundColor: 'var(--border-hairline)', margin: '2px 0' }} />
-
-        {/* Room Channels */}
-        {rooms.map((room) => {
-          const isActive = mode === 'room' && activeRoom?.id === room.id
-          const unread = roomUnread[room.id] || 0
-          const shortLabel = (room.name || room.id).replace(/^#/, '').slice(0, 2).toUpperCase()
-          return (
-            <button
-              key={room.id}
-              type="button"
-              title={`${room.name} — ${room.topic || ''}`}
-              onClick={() => openRoomChannel(room.id)}
-              style={{
-                position: 'relative',
-                width: '40px',
-                height: '40px',
-                borderRadius: isActive ? '12px' : '20px',
-                border: isActive ? '1.5px solid var(--agent-student)' : '1px solid var(--border-hairline)',
-                backgroundColor: isActive ? 'var(--agent-student)' : 'var(--bg-surface)',
-                color: isActive ? '#FFFFFF' : 'var(--text-primary)',
-                fontSize: '12px',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                flexShrink: 0,
-              }}
-            >
-              {shortLabel}
-              {unread > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '-2px',
-                    right: '-2px',
-                    minWidth: '15px',
-                    height: '15px',
-                    borderRadius: '999px',
-                    backgroundColor: 'var(--accent)',
-                    color: '#FFFFFF',
-                    fontSize: '9px',
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0 3px',
-                    border: '2px solid var(--bg-surface-raised)',
-                  }}
-                >
-                  {unread}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* 2. Inner Navigation & Direct Messages Sidebar */}
-      <div
-        className="discord-hub-list"
-        style={{
-          backgroundColor: 'var(--bg-surface-raised)',
-          borderRight: '1px solid var(--border-hairline)',
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: 0,
-        }}
-      >
-        {/* Top "Find or start a conversation" */}
-        <div style={{ padding: '10px', borderBottom: '1px solid var(--border-hairline)' }}>
-          <input
-            type="text"
-            value={sidebarSearch}
-            onChange={(e) => setSidebarSearch(e.target.value)}
-            placeholder="Find or start a conversation"
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: '1px solid var(--border-hairline)',
-              backgroundColor: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
-              fontSize: '12px',
-              outline: 'none',
-            }}
-          />
+          <div>
+            <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
+              Belagavi Server
+            </div>
+            <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#16A34A' }} />
+              <span>{onlineUserSet.size} online · {realtimeStatus === 'live' ? 'Live' : 'Sync'}</span>
+            </div>
+          </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {/* Friends Row */}
-          <button
-            type="button"
-            onClick={() => {
-              setMode('friends')
-              setActiveThreadId(null)
-              setMobileShowChat(true)
-            }}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '8px 10px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mode === 'friends' ? 'var(--bg-surface)' : 'transparent',
-              color: mode === 'friends' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              fontSize: '13px',
-              fontWeight: mode === 'friends' ? 700 : 600,
-              cursor: 'pointer',
-              boxShadow: mode === 'friends' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-            }}
-          >
-            <Users size={16} />
-            <span>Friends</span>
-          </button>
-
-          {/* Rooms Quick Jump in Mobile / Narrow Views */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 8px 4px',
-              fontSize: '10.5px',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: 'var(--text-dim)',
-            }}
-          >
-            <span>Direct Messages</span>
-            <button
-              type="button"
-              title="Find someone to DM"
-              onClick={() => {
-                setMode('friends')
-                setFriendsTab('all')
-                setMobileShowChat(true)
+        {/* Single Search Input */}
+        <div style={{ padding: '10px 10px 6px' }}>
+          <div style={{ position: 'relative' }}>
+            <Search size={12} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+            <input
+              type="text"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              placeholder="Jump to #channel or @user"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '6px 10px 6px 28px',
+                borderRadius: '7px',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+                fontSize: '12px',
+                outline: 'none',
               }}
-              style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0 }}
-            >
-              <Plus size={14} />
-            </button>
+            />
           </div>
+        </div>
 
-          {sidebarMatches.filteredThreads.map((th) => {
-            const isSelected = mode === 'dm' && activeThread?.id === th.id
+        {/* Scrollable Channels + DMs */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '6px 8px' }}>
+          <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', letterSpacing: '0.06em', padding: '6px 8px 4px' }}>
+            TEXT CHANNELS
+          </div>
+          {displayRooms.map((room) => {
+            const active = mode === 'room' && activeRoom?.id === room.id
+            const unread = roomUnread[room.id] || 0
+            const cleanName = String(room.name || room.id).replace(/^#/, '')
             return (
               <button
-                key={th.id}
+                key={room.id}
                 type="button"
-                onClick={() => openDmWith(th.otherUsername)}
+                onClick={() => selectChannel(room.id)}
                 style={{
                   width: '100%',
-                  textAlign: 'left',
-                  padding: '6px 8px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: isSelected ? 'var(--bg-surface)' : 'transparent',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '9px',
+                  gap: '7px',
+                  padding: '6px 8px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  backgroundColor: active ? 'var(--agent-student-bg)' : 'transparent',
+                  color: active ? 'var(--agent-student)' : unread > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontSize: '12.5px',
+                  fontWeight: active || unread > 0 ? 700 : 500,
                   cursor: 'pointer',
-                  boxShadow: isSelected ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                  textAlign: 'left',
+                  marginBottom: '2px',
                 }}
               >
-                <UserAvatar username={th.otherUsername} size={30} showOnlineDot />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: isSelected ? 700 : 600,
-                      color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {th.otherProfile?.name || `@${th.otherUsername}`}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--text-dim)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {th.last_message || `@${th.otherUsername}`}
-                  </div>
-                </div>
-                {th.unreadCount > 0 && (
-                  <span
-                    style={{
-                      minWidth: '17px',
-                      height: '17px',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--accent)',
-                      color: '#FFFFFF',
-                      fontSize: '10px',
-                      fontWeight: 800,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '0 4px',
-                    }}
-                  >
-                    {th.unreadCount}
+                <Hash size={14} style={{ opacity: active ? 1 : 0.65, flexShrink: 0 }} />
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {cleanName}
+                </span>
+                {unread > 0 && (
+                  <span style={{ fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: 'var(--accent)', color: '#FFFFFF' }}>
+                    {unread}
                   </span>
                 )}
               </button>
             )
           })}
 
-          {sidebarMatches.quickPeers.length > 0 && (
-            <>
-              <div
+          <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', letterSpacing: '0.06em', padding: '12px 8px 4px' }}>
+            DIRECT MESSAGES
+          </div>
+          {directMessagePeers.map(({ profile, online, unreadCount, lastMessage }) => {
+            const isSelected = mode === 'dm' && activeThread?.otherUsername === profile.username
+            return (
+              <button
+                key={profile.username}
+                type="button"
+                onClick={() => selectDm(profile.username)}
                 style={{
-                  padding: '10px 8px 4px',
-                  fontSize: '10px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  color: 'var(--text-dim)',
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '9px',
+                  padding: '6px 8px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  backgroundColor: isSelected ? 'var(--agent-student-bg)' : 'transparent',
+                  color: isSelected ? 'var(--agent-student)' : 'var(--text-primary)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  marginBottom: '2px',
                 }}
               >
-                Classmates
-              </div>
-              {sidebarMatches.quickPeers.slice(0, 6).map((p) => (
-                <button
-                  key={p.username}
-                  type="button"
-                  onClick={() => openDmWith(p.username)}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '9px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <UserAvatar username={p.username} size={28} showOnlineDot />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {p.name}
-                    </div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      @{p.username}
-                    </div>
+                <UserAvatar username={profile.username} size={26} showOnlineDot={online} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: unreadCount > 0 || isSelected ? 700 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {profile.name}
                   </div>
-                </button>
-              ))}
-            </>
-          )}
+                  <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {lastMessage || `@${profile.username}`}
+                  </div>
+                </div>
+                {unreadCount > 0 && (
+                  <span style={{ fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: 'var(--accent)', color: '#FFFFFF' }}>
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
 
-        {/* Bottom Current User Bar (clean, no fake voice/mic clutter) */}
+        {/* Bottom Logged-In User Strip */}
+        {myProfile && (
+          <div
+            style={{
+              padding: '9px 12px',
+              borderTop: '1px solid var(--border-hairline)',
+              backgroundColor: 'var(--bg-surface)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+            }}
+          >
+            <UserAvatar username={myProfile.username} size={28} showOnlineDot />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {myProfile.name}
+              </div>
+              <div style={{ fontSize: '10px', color: '#16A34A', fontWeight: 600 }}>
+                Online · @{myProfile.username}
+              </div>
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* COLUMN 2: SPACIOUS DISCORD CHAT AREA */}
+      <div
+        className={!mobileShowChat ? 'desktop-only' : ''}
+        style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-surface)' }}
+      >
+        {/* Channel / DM Header Bar */}
         <div
           style={{
-            padding: '10px',
-            borderTop: '1px solid var(--border-hairline)',
-            backgroundColor: 'var(--bg-surface)',
+            padding: '11px 16px',
+            borderBottom: '1px solid var(--border-hairline)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '8px',
+            gap: '10px',
           }}
         >
-          <button
-            type="button"
-            onClick={() => onOpenProfile && onOpenProfile(me)}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              textAlign: 'left',
-              cursor: 'pointer',
-            }}
-            title="View your profile or switch user"
-          >
-            <UserAvatar username={me} size={30} showOnlineDot />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {myProfile?.name || `@${me}`}
-              </div>
-              <div style={{ fontSize: '10px', color: '#16A34A', fontWeight: 600 }}>Online · @{me}</div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Center Main Area: Friends | DM Chat | Channel Room */}
-      <div
-        className="discord-hub-main"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          minWidth: 0,
-          minHeight: 0,
-          backgroundColor: 'var(--bg-surface)',
-        }}
-      >
-        {/* MODE A: FRIENDS / ONLINE / ALL / SUGGESTIONS */}
-        {mode === 'friends' && (
-          <>
-            <div
-              style={{
-                padding: '12px 16px',
-                borderBottom: '1px solid var(--border-hairline)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                flexWrap: 'wrap',
-              }}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <button
+              type="button"
+              className="mobile-only"
+              onClick={() => setMobileShowChat(false)}
+              style={{ border: 'none', background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer', padding: '4px' }}
+              aria-label="Back to channels"
             >
-              <button
-                type="button"
-                className="mobile-only"
-                onClick={() => setMobileShowChat(false)}
-                aria-label="Back to sidebar"
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: '2px' }}
-              >
-                <ArrowLeft size={17} />
-              </button>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontWeight: 800, fontSize: '14px', color: 'var(--text-primary)' }}>
-                <Users size={16} />
-                <span>Friends</span>
-              </div>
-              <div style={{ width: '1px', height: '18px', backgroundColor: 'var(--border-hairline)' }} />
-              {[
-                { id: 'online', label: 'Online' },
-                { id: 'all', label: 'All' },
-                { id: 'following', label: 'Following' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setFriendsTab(t.id)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: friendsTab === t.id ? 'var(--bg-surface-raised)' : 'transparent',
-                    color: friendsTab === t.id ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    fontSize: '12.5px',
-                    fontWeight: friendsTab === t.id ? 700 : 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setFriendsTab('suggestions')}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: friendsTab === 'suggestions' ? 'var(--agent-student)' : 'var(--accent)',
-                  color: '#FFFFFF',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                Add Friend
-              </button>
-            </div>
+              <ArrowLeft size={16} />
+            </button>
 
-            <div style={{ padding: '14px 16px 6px' }}>
-              <div style={{ position: 'relative' }}>
-                <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
-                <input
-                  type="text"
-                  value={friendsSearch}
-                  onChange={(e) => setFriendsSearch(e.target.value)}
-                  placeholder="Search friends by name, @username, or college"
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 34px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-hairline)',
-                    backgroundColor: 'var(--bg-surface-raised)',
-                    color: 'var(--text-primary)',
-                    fontSize: '12.5px',
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-dim)', marginTop: '14px' }}>
-                {friendsTab} — {displayedFriends.length}
-              </div>
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 16px' }}>
-              {displayedFriends.length === 0 ? (
-                <div style={{ padding: '40px 16px', textAlign: 'center', fontSize: '13px', color: 'var(--text-dim)' }}>
-                  No matching friends right now. Switch to <strong>All</strong> or <strong>Add Friend</strong> to connect with classmates.
-                </div>
-              ) : (
-                displayedFriends.map((p) => {
-                  const isOnline = onlineUserSet.has(p.username)
-                  const isFollowing = followingSet.has(p.username)
-                  return (
-                    <div
-                      key={p.username}
-                      onClick={() => onOpenProfile && onOpenProfile(p.username)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        padding: '10px 10px',
-                        borderTop: '1px solid var(--border-hairline)',
-                        cursor: 'pointer',
-                        borderRadius: '8px',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                        <UserAvatar username={p.username} size={36} showOnlineDot />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{p.name}</span>
-                            <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>@{p.username}</span>
-                          </div>
-                          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {isOnline ? 'Online' : 'Offline'} · {p.college}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => dataService.toggleFollow(p.username)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-pill)',
-                            border: isFollowing ? '1px solid var(--border-hairline)' : 'none',
-                            backgroundColor: isFollowing ? 'var(--bg-surface-raised)' : 'var(--accent)',
-                            color: isFollowing ? 'var(--text-secondary)' : '#FFFFFF',
-                            fontSize: '11.5px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {isFollowing ? <UserCheck size={12} /> : <UserPlus size={12} />}
-                          <span>{isFollowing ? 'Following' : 'Follow'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Message @${p.username}`}
-                          title="Send Direct Message"
-                          onClick={() => openDmWith(p.username)}
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '50%',
-                            border: '1px solid var(--border-hairline)',
-                            backgroundColor: 'var(--bg-surface-raised)',
-                            color: 'var(--text-primary)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <MessageCircle size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </>
-        )}
-
-        {/* MODE B: DIRECT MESSAGE CONVERSATION */}
-        {mode === 'dm' && activeThread && (
-          <>
-            <div
-              style={{
-                padding: '10px 14px',
-                borderBottom: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-surface-raised)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                <button
-                  type="button"
-                  className="mobile-only"
-                  onClick={() => setMobileShowChat(false)}
-                  aria-label="Back to chats"
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: '2px' }}
-                >
-                  <ArrowLeft size={17} />
-                </button>
+            {mode === 'dm' && activeThread ? (
+              <>
                 <UserAvatar
                   username={activeThread.otherUsername}
-                  size={34}
-                  showOnlineDot
-                  showName
-                  subtitle={`@${activeThread.otherUsername}`}
-                  onClickProfile={onOpenProfile}
+                  size={28}
+                  showOnlineDot={onlineUserSet.has(activeThread.otherUsername.toLowerCase())}
                 />
-              </div>
+                <div style={{ minWidth: 0 }}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile && onOpenProfile(activeThread.otherUsername)}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      padding: 0,
+                      fontSize: '14px',
+                      fontWeight: 800,
+                      color: 'var(--text-primary)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {activeThread.otherProfile?.name || `@${activeThread.otherUsername}`}
+                  </button>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    @{activeThread.otherUsername}
+                    {activeThread.otherProfile?.college ? ` · ${activeThread.otherProfile.college}` : ''}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <Hash size={17} color="var(--text-dim)" />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    {String(activeRoom?.name || 'general').replace(/^#/, '')}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {activeRoom?.topic || 'Real-time Belagavi discussion channel'}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setReportTarget({
-                      type: 'profile',
-                      id: activeThread.otherUsername,
-                      label: `@${activeThread.otherUsername}`,
-                    })
-                  }
-                  title="Report user"
-                  style={{ padding: '6px', borderRadius: '50%', border: '1px solid var(--border-hairline)', backgroundColor: 'transparent', color: 'var(--text-dim)', cursor: 'pointer' }}
-                >
-                  <Flag size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    dataService.blockUser(activeThread.otherUsername)
-                    setMode('friends')
-                    setActiveThreadId(null)
-                  }}
-                  title="Block user"
-                  style={{ padding: '6px', borderRadius: '50%', border: '1px solid var(--border-hairline)', backgroundColor: 'transparent', color: 'var(--text-dim)', cursor: 'pointer' }}
-                >
-                  <Ban size={13} />
-                </button>
-              </div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                backgroundColor: realtimeStatus === 'live' ? 'rgba(22, 163, 74, 0.12)' : 'var(--bg-surface-raised)',
+                color: realtimeStatus === 'live' ? '#15803D' : 'var(--text-dim)',
+                fontSize: '11px',
+                fontWeight: 700,
+              }}
+            >
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: realtimeStatus === 'live' ? '#16A34A' : '#94A3B8' }} />
+              {realtimeStatus === 'live' ? 'Live' : 'Sync'}
+            </span>
 
-            <div ref={dmListRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {dmMessages.length === 0 ? (
-                <div style={{ margin: 'auto', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)' }}>
-                  Say hello to @{activeThread.otherUsername}.
+            <button
+              type="button"
+              onClick={() => setShowMembersDrawer((v) => !v)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '999px',
+                border: showMembersDrawer ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+                backgroundColor: showMembersDrawer ? 'var(--agent-student-bg)' : 'transparent',
+                color: showMembersDrawer ? 'var(--agent-student)' : 'var(--text-secondary)',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Users size={13} />
+              <span>Members ({allProfiles.length})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Body: Messages + Optional Members Drawer */}
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
+          {/* Message Feed */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <div
+              ref={scrollRef}
+              style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              {messages.length === 0 ? (
+                <div style={{ margin: 'auto', textAlign: 'center', maxWidth: '340px', color: 'var(--text-dim)', fontSize: '13px' }}>
+                  {mode === 'dm' && activeThread
+                    ? `Start a direct real-time conversation with ${activeThread.otherProfile?.name || activeThread.otherUsername}.`
+                    : `Welcome to #${String(activeRoom?.name || 'general').replace(/^#/, '')}! Say hello — updates sync across connected users instantaneously.`}
                 </div>
               ) : (
-                dmMessages.map((m) => {
-                  const isMine = m.sender_username === me
+                messages.map((m) => {
+                  const senderUsername = mode === 'dm' ? m.sender_username : m.author_username
+                  const sender = profileMap.get(String(senderUsername || '').toLowerCase()) || {
+                    username: senderUsername,
+                    name: senderUsername,
+                    color: '#930400',
+                  }
+                  const isMine = senderUsername === me
+                  const parentMsg = mode === 'room' && m.reply_to_id ? roomMsgMap.get(m.reply_to_id) : null
+                  const reactions = m.reactions || {}
+                  const reactionEntries = Object.entries(reactions).filter(([, list]) => Array.isArray(list) && list.length > 0)
+
                   return (
                     <div
                       key={m.id}
                       style={{
-                        alignSelf: isMine ? 'flex-end' : 'flex-start',
-                        maxWidth: '78%',
-                        backgroundColor: isMine ? 'var(--agent-student)' : 'var(--bg-surface-raised)',
-                        color: isMine ? '#FFFFFF' : 'var(--text-primary)',
-                        border: isMine ? 'none' : '1px solid var(--border-hairline)',
-                        borderRadius: isMine ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
-                        padding: '9px 13px',
-                        fontSize: '13px',
-                        lineHeight: 1.45,
-                      }}
-                    >
-                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', fontSize: '10px', opacity: 0.78, marginTop: '4px' }}>
-                        <span>{formatTime(m.created_at)}</span>
-                        {isMine && (m.read ? <CheckCheck size={12} /> : <Check size={12} />)}
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-
-            <form
-              onSubmit={handleSendDm}
-              style={{
-                padding: '12px 14px',
-                borderTop: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-surface-raised)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <textarea
-                rows={1}
-                value={dmDraft}
-                onChange={(e) => setDmDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleSendDm()
-                  }
-                }}
-                placeholder={`Message @${activeThread.otherUsername}... (Enter to send)`}
-                style={{
-                  flex: 1,
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                  fontFamily: 'inherit',
-                  resize: 'none',
-                }}
-              />
-              <button
-                type="submit"
-                aria-label="Send direct message"
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  border: 'none',
-                  backgroundColor: 'var(--agent-student)',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <Send size={14} />
-              </button>
-            </form>
-          </>
-        )}
-
-        {/* MODE C: ROOM CHANNEL CHAT */}
-        {mode === 'room' && activeRoom && (
-          <>
-            <div
-              style={{
-                padding: '11px 16px',
-                borderBottom: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-surface-raised)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                <button
-                  type="button"
-                  className="mobile-only"
-                  onClick={() => setMobileShowChat(false)}
-                  aria-label="Back to rooms"
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: '2px' }}
-                >
-                  <ArrowLeft size={17} />
-                </button>
-                <Hash size={16} color="var(--agent-student)" />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {(activeRoom.name || activeRoom.id).replace(/^#/, '')}
-                  </div>
-                  {activeRoom.topic && (
-                    <div style={{ fontSize: '11px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {activeRoom.topic}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div ref={roomListRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {roomMessages.length === 0 ? (
-                <div style={{ margin: 'auto', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)' }}>
-                  No messages yet in #{(activeRoom.name || activeRoom.id).replace(/^#/, '')}.
-                </div>
-              ) : (
-                roomMessages.map((msg) => {
-                  const quoted = msg.reply_to_id ? roomMsgMap.get(msg.reply_to_id) : null
-                  const reactions = msg.reactions || {}
-                  return (
-                    <div
-                      key={msg.id}
-                      style={{
                         display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px',
-                        padding: '8px 10px',
-                        borderRadius: '10px',
-                        backgroundColor: 'var(--bg-surface-raised)',
-                        border: '1px solid var(--border-hairline)',
+                        gap: '11px',
+                        alignItems: 'flex-start',
+                        padding: '4px 6px',
+                        borderRadius: '8px',
                       }}
                     >
-                      {quoted && (
-                        <div style={{ fontSize: '11px', color: 'var(--text-dim)', borderLeft: '2px solid var(--agent-student)', paddingLeft: '8px', marginBottom: '2px' }}>
-                          Replying to <strong>@{quoted.author_username}</strong>: {String(quoted.body).slice(0, 70)}
-                        </div>
-                      )}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProfile && onOpenProfile(sender.username)}
+                        style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', flexShrink: 0, marginTop: '2px' }}
+                      >
                         <UserAvatar
-                          username={msg.author_username}
-                          size={26}
-                          showOnlineDot
-                          showName
-                          showHandle
-                          subtitle={formatTime(msg.created_at)}
-                          onClickProfile={onOpenProfile}
+                          username={sender.username}
+                          size={34}
+                          showOnlineDot={onlineUserSet.has(String(sender.username || '').toLowerCase())}
                         />
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      </button>
+
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {parentMsg && (
+                          <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <CornerUpLeft size={10} />
+                            <span>@{parentMsg.author_username}: {parentMsg.body.slice(0, 65)}</span>
+                          </div>
+                        )}
+
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '7px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
-                            onClick={() => setPickerForMsg((cur) => (cur === msg.id ? null : msg.id))}
-                            title="React"
-                            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '3px' }}
+                            onClick={() => onOpenProfile && onOpenProfile(sender.username)}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              padding: 0,
+                              fontSize: '13.5px',
+                              fontWeight: 700,
+                              color: isMine ? 'var(--accent)' : 'var(--text-primary)',
+                              cursor: 'pointer',
+                            }}
                           >
-                            <Smile size={13} />
+                            {sender.name || `@${sender.username}`}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setReplyTo(msg)}
-                            title="Reply"
-                            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '3px' }}
-                          >
-                            <CornerUpLeft size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setReportTarget({ type: 'room_message', id: msg.id, label: `@${msg.author_username}'s message` })}
-                            title="Report"
-                            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '3px' }}
-                          >
-                            <Flag size={13} />
-                          </button>
+                          <span style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>
+                            {formatTime(m.created_at)}
+                          </span>
+                          {mode === 'dm' && isMine && (
+                            <CheckCheck size={12} color={m.read ? '#16A34A' : 'var(--text-dim)'} />
+                          )}
                         </div>
-                      </div>
 
-                      <div style={{ fontSize: '13px', lineHeight: 1.48, color: 'var(--text-primary)', paddingLeft: '35px', whiteSpace: 'pre-wrap' }}>
-                        {renderMentions(msg.body, profileMap, onOpenProfile)}
-                      </div>
-
-                      {pickerForMsg === msg.id && (
-                        <div style={{ display: 'flex', gap: '4px', paddingLeft: '35px', paddingTop: '2px' }}>
-                          {QUICK_REACTIONS.map((em) => (
-                            <button
-                              key={em}
-                              type="button"
-                              onClick={() => {
-                                dataService.toggleReaction(msg.id, em)
-                                setPickerForMsg(null)
-                              }}
-                              style={{ padding: '2px 7px', borderRadius: '999px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', cursor: 'pointer', fontSize: '12px' }}
-                            >
-                              {em}
-                            </button>
-                          ))}
+                        <div style={{ fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.5, marginTop: '2px', wordBreak: 'break-word' }}>
+                          {renderMentions(m.body, profileMap, onOpenProfile)}
                         </div>
-                      )}
 
-                      {Object.keys(reactions).length > 0 && (
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', paddingLeft: '35px', paddingTop: '2px' }}>
-                          {Object.entries(reactions).map(([em, users]) => {
-                            const mine = users.includes(me)
+                        {/* Reactions + Compact Actions */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '5px' }}>
+                          {reactionEntries.map(([emoji, users]) => {
+                            const active = users.includes(me)
                             return (
                               <button
-                                key={em}
+                                key={emoji}
                                 type="button"
-                                onClick={() => dataService.toggleReaction(msg.id, em)}
+                                onClick={() => dataService.toggleReaction(m.id, emoji)}
                                 style={{
-                                  padding: '2px 8px',
+                                  padding: '1px 7px',
                                   borderRadius: '999px',
-                                  border: mine ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
-                                  backgroundColor: mine ? 'var(--agent-student-bg)' : 'var(--bg-surface)',
-                                  fontSize: '11px',
-                                  fontWeight: 700,
+                                  border: active ? '1px solid var(--agent-student)' : '1px solid var(--border-hairline)',
+                                  backgroundColor: active ? 'var(--agent-student-bg)' : 'var(--bg-surface-raised)',
                                   color: 'var(--text-primary)',
+                                  fontSize: '11px',
                                   cursor: 'pointer',
                                 }}
                               >
-                                {em} {users.length}
+                                {emoji} {users.length}
                               </button>
                             )
                           })}
+
+                          {mode === 'room' && (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', opacity: 0.72 }}>
+                              <button
+                                type="button"
+                                onClick={() => setReplyTo(m)}
+                                title="Reply"
+                                style={{ border: 'none', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', padding: '2px', display: 'inline-flex' }}
+                              >
+                                <CornerUpLeft size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPickerForMsg(pickerForMsg === m.id ? null : m.id)}
+                                title="Add reaction"
+                                style={{ border: 'none', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', padding: '2px', display: 'inline-flex' }}
+                              >
+                                <Smile size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReportTarget({ targetType: 'room_message', targetId: m.id, label: m.body.slice(0, 80) })}
+                                title="Report message"
+                                style={{ border: 'none', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', padding: '2px', display: 'inline-flex' }}
+                              >
+                                <Flag size={11} />
+                              </button>
+                            </div>
+                          )}
+
+                          {pickerForMsg === m.id && (
+                            <div style={{ display: 'inline-flex', gap: '4px', padding: '2px 6px', borderRadius: '999px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}>
+                              {QUICK_REACTIONS.map((em) => (
+                                <button
+                                  key={em}
+                                  type="button"
+                                  onClick={() => {
+                                    dataService.toggleReaction(m.id, em)
+                                    setPickerForMsg(null)
+                                  }}
+                                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '13px', padding: '1px 3px' }}
+                                >
+                                  {em}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   )
                 })
               )}
             </div>
 
-            {replyTo && (
-              <div style={{ padding: '6px 14px', backgroundColor: 'var(--bg-surface-raised)', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                <span>Replying to <strong>@{replyTo.author_username}</strong>: {String(replyTo.body).slice(0, 60)}</span>
-                <button type="button" onClick={() => setReplyTo(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer' }}>
-                  <X size={13} />
-                </button>
+            {/* Real-time Typing Indicator */}
+            {activeTypingList.length > 0 && (
+              <div style={{ padding: '4px 20px', fontSize: '11.5px', color: 'var(--agent-student)', fontWeight: 600 }}>
+                {activeTypingList.join(', ')} {activeTypingList.length === 1 ? 'is' : 'are'} typing...
               </div>
             )}
 
-            {roomError && <div style={{ padding: '4px 14px', fontSize: '11.5px', color: '#DC2626', fontWeight: 600 }}>{roomError}</div>}
-
+            {/* Reply Banner + Input */}
             <form
-              onSubmit={handleSendRoom}
+              onSubmit={handleSend}
               style={{
-                padding: '12px 14px',
+                padding: '10px 16px 14px',
                 borderTop: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              {replyTo && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 10px', marginBottom: '6px', borderRadius: '7px', backgroundColor: 'var(--bg-surface-raised)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  <span>Replying to <strong>@{replyTo.author_username}</strong>: {replyTo.body.slice(0, 60)}</span>
+                  <button type="button" onClick={() => setReplyTo(null)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-dim)', padding: 0 }}>
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
+
+              {sendError && (
+                <div style={{ marginBottom: '6px', fontSize: '11.5px', color: 'var(--status-critical)' }}>{sendError}</div>
+              )}
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={draft}
+                  onChange={(e) => handleDraftChange(e.target.value)}
+                  placeholder={
+                    mode === 'dm' && activeThread
+                      ? `Message @${activeThread.otherUsername}...`
+                      : `Message #${String(activeRoom?.name || 'general').replace(/^#/, '')} (use @username to mention)...`
+                  }
+                  style={{
+                    flex: 1,
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!draft.trim()}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '10px 15px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: draft.trim() ? 'var(--accent)' : 'var(--border-hairline)',
+                    color: '#FFFFFF',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: draft.trim() ? 'pointer' : 'default',
+                  }}
+                >
+                  <Send size={14} />
+                  <span>Send</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Optional Compact Members Drawer (Hidden by default) */}
+          {showMembersDrawer && (
+            <div
+              style={{
+                width: '220px',
+                borderLeft: '1px solid var(--border-hairline)',
                 backgroundColor: 'var(--bg-surface-raised)',
+                padding: '12px',
+                overflowY: 'auto',
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: 'column',
                 gap: '8px',
               }}
             >
-              <textarea
-                rows={1}
-                value={roomDraft}
-                onChange={(e) => setRoomDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleSendRoom()
-                  }
-                }}
-                placeholder={`Message #${(activeRoom.name || activeRoom.id).replace(/^#/, '')}...`}
-                style={{
-                  flex: 1,
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                  fontFamily: 'inherit',
-                  resize: 'none',
-                }}
-              />
-              <button
-                type="submit"
-                aria-label="Send message"
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  border: 'none',
-                  backgroundColor: 'var(--agent-student)',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <Send size={14} />
-              </button>
-            </form>
-          </>
-        )}
-      </div>
-
-      {/* 4. Right Rail: Active Now */}
-      <div
-        className="discord-hub-active"
-        style={{
-          borderLeft: '1px solid var(--border-hairline)',
-          backgroundColor: 'var(--bg-surface-raised)',
-          padding: '16px 14px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-          overflowY: 'auto',
-          minHeight: 0,
-        }}
-      >
-        <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
-          Active Now
-        </div>
-
-        {activeNowPeers.length === 0 ? (
-          <div
-            style={{
-              padding: '18px 14px',
-              borderRadius: '10px',
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border-hairline)',
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              It's quiet for now...
-            </div>
-            <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', lineHeight: 1.45 }}>
-              When classmates come online or post in Belagavi rooms, they'll show up here.
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {activeNowPeers.map((peer) => (
-              <div
-                key={peer.username}
-                onClick={() => openDmWith(peer.username)}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: '1px solid var(--border-hairline)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                }}
-              >
-                <UserAvatar username={peer.username} size={28} showOnlineDot showName subtitle={peer.college} />
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                  Click to message @{peer.username}
-                </div>
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Members ({allProfiles.length})
               </div>
-            ))}
-          </div>
-        )}
+              {allProfiles.map((p) => {
+                const isSelf = p.username === me
+                const online = onlineUserSet.has(p.username.toLowerCase())
+                const following = followingSet.has(p.username)
+                return (
+                  <div key={p.username} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 4px' }}>
+                    <UserAvatar username={p.username} size={26} showOnlineDot={online} />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProfile && onOpenProfile(p.username)}
+                        style={{ border: 'none', background: 'transparent', padding: 0, fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', cursor: 'pointer', textAlign: 'left', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}
+                      >
+                        {p.name}
+                      </button>
+                      <div style={{ fontSize: '10px', color: online ? '#16A34A' : 'var(--text-dim)' }}>
+                        {online ? 'Online' : `@${p.username}`}
+                      </div>
+                    </div>
+                    {!isSelf && (
+                      <button
+                        type="button"
+                        onClick={() => dataService.toggleFollow(p.username)}
+                        title={following ? 'Following' : 'Follow'}
+                        style={{
+                          padding: '4px 6px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: following ? 'var(--bg-surface)' : 'var(--accent)',
+                          color: following ? 'var(--text-primary)' : '#FFFFFF',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        {following ? <UserCheck size={11} /> : <UserPlus size={11} />}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <ReportDialog
         isOpen={Boolean(reportTarget)}
-        targetType={reportTarget?.type || 'profile'}
-        targetId={reportTarget?.id || ''}
         targetLabel={reportTarget?.label || ''}
         onClose={() => setReportTarget(null)}
+        onSubmit={({ reason, details }) => {
+          if (reportTarget) {
+            dataService.submitReport({ ...reportTarget, reason, details })
+          }
+        }}
       />
     </div>
   )

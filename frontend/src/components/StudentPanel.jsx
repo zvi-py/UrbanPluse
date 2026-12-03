@@ -59,9 +59,9 @@ export default function StudentPanel({
 
   const allProfiles = dataService.listProfiles()
   const onlineUsernames = new Set(dataService.getOnlineUsers ? dataService.getOnlineUsers() : [])
-  const activeProfiles = allProfiles.filter((p) => onlineUsernames.has(p.username) || p.online)
-  const displayPeers = (activeProfiles.length > 0 ? activeProfiles : allProfiles).slice(0, 5)
-  const onlineCount = Math.max(onlineUsernames.size, activeProfiles.length)
+  const activeProfiles = allProfiles.filter((p) => onlineUsernames.has((p.username || '').toLowerCase()))
+  const displayPeers = activeProfiles.slice(0, 5)
+  const onlineCount = onlineUsernames.size
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -121,7 +121,7 @@ export default function StudentPanel({
             }}
           >
             <MessageSquare size={14} />
-            <span>Chat &amp; Friends</span>
+            <span>Live Chat</span>
             {totalChatUnread > 0 && (
               <span
                 style={{

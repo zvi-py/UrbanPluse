@@ -10,20 +10,23 @@ so multiple users across browsers/devices can interact simultaneously.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
-from fastapi import APIRouter
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 router = APIRouter()
 
 _LOCK = threading.RLock()
+_WS_CLIENTS: Set[WebSocket] = set()
+_WS_LOOP: Optional[asyncio.AbstractEventLoop] = None
 _DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "community_state.json"
 PRESENCE_TTL_SECONDS = 45.0
 
@@ -115,6 +118,32 @@ def _active_online_users(presence: Dict[str, float]) -> List[str]:
     for u in stale:
         presence.pop(u, None)
     return sorted(presence.keys())
+
+
+async def _broadcast_ws_payload(payload: Dict[str, Any], exclude: Optional[WebSocket] = None) -> None:
+    if not _WS_CLIENTS:
+        return
+    msg_text = json.dumps(payload, ensure_ascii=False)
+    dead: List[WebSocket] = []
+    for ws in list(_WS_CLIENTS):
+        if ws is exclude:
+            continue
+        try:
+            await ws.send_text(msg_text)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        _WS_CLIENTS.discard(ws)
+
+
+def _schedule_ws_broadcast(payload: Dict[str, Any]) -> None:
+    if _WS_LOOP is None or not _WS_CLIENTS:
+        return
+    try:
+        if not _WS_LOOP.is_closed():
+            _WS_LOOP.call_soon_threadsafe(lambda p=payload: _WS_LOOP.create_task(_broadcast_ws_payload(p)))
+    except Exception:
+        pass
 
 
 def _append_notification(state: Dict[str, Any], notif: Dict[str, Any]) -> None:
@@ -470,6 +499,12 @@ def seed_community_state(req: SeedRequest) -> Dict[str, Any]:
             db["updated_at"] = _now_iso()
             _save_db(db)
         online = _active_online_users(db.setdefault("presence", {}))
+        _schedule_ws_broadcast({
+            "type": "sync",
+            "version": int(db.get("version", 1)),
+            "online_users": online,
+            "state": db["state"],
+        })
         return {
             "ok": True,
             "version": int(db.get("version", 1)),
@@ -493,6 +528,12 @@ def mutate_community_state(req: MutateRequest) -> Dict[str, Any]:
         db["updated_at"] = _now_iso()
         _save_db(db)
         online = _active_online_users(db["presence"])
+        _schedule_ws_broadcast({
+            "type": "sync",
+            "version": db["version"],
+            "online_users": online,
+            "state": db["state"],
+        })
         return {
             **res,
             "version": db["version"],
@@ -512,4 +553,112 @@ def heartbeat_presence(req: PresenceRequest) -> Dict[str, Any]:
             presence[uname] = time.time()
         online = _active_online_users(presence)
         _save_db(db)
+        _schedule_ws_broadcast({
+            "type": "sync",
+            "version": int(db.get("version", 0)),
+            "online_users": online,
+            "state": db.get("state", _empty_state()),
+        })
         return {"ok": True, "online_users": online, "version": int(db.get("version", 0))}
+
+
+@router.post("/offline")
+def sign_off_presence(req: PresenceRequest) -> Dict[str, Any]:
+    """Removes logged-out session from online presence immediately."""
+    with _LOCK:
+        db = _load_db()
+        uname = req.username.strip().lower()
+        presence = db.setdefault("presence", {})
+        if uname:
+            presence.pop(uname, None)
+        online = _active_online_users(presence)
+        _save_db(db)
+        _schedule_ws_broadcast({
+            "type": "sync",
+            "version": int(db.get("version", 0)),
+            "online_users": online,
+            "state": db.get("state", _empty_state()),
+        })
+        return {"ok": True, "online_users": online, "version": int(db.get("version", 0))}
+
+
+@router.websocket("/ws")
+async def community_websocket(websocket: WebSocket) -> None:
+    """Real-time WebSocket stream for instant multi-user messages, presence, and typing."""
+    global _WS_LOOP
+    _WS_LOOP = asyncio.get_running_loop()
+    await websocket.accept()
+    _WS_CLIENTS.add(websocket)
+    connected_username = ""
+
+    try:
+        with _LOCK:
+            db = _load_db()
+            online = _active_online_users(db.setdefault("presence", {}))
+            initial_payload = {
+                "type": "sync",
+                "version": int(db.get("version", 0)),
+                "online_users": online,
+                "state": db.get("state", _empty_state()),
+            }
+        await websocket.send_text(json.dumps(initial_payload, ensure_ascii=False))
+
+        while True:
+            raw_text = await websocket.receive_text()
+            try:
+                msg = json.loads(raw_text)
+            except Exception:
+                continue
+            if not isinstance(msg, dict):
+                continue
+
+            mtype = msg.get("type")
+            uname = str(msg.get("username") or "").strip().lower()
+
+            if mtype == "presence" and uname:
+                connected_username = uname
+                with _LOCK:
+                    db = _load_db()
+                    presence = db.setdefault("presence", {})
+                    presence[uname] = time.time()
+                    online = _active_online_users(presence)
+                    _save_db(db)
+                    sync_pkt = {
+                        "type": "sync",
+                        "version": int(db.get("version", 0)),
+                        "online_users": online,
+                        "state": db.get("state", _empty_state()),
+                    }
+                await _broadcast_ws_payload(sync_pkt)
+
+            elif mtype == "typing" and uname:
+                await _broadcast_ws_payload(
+                    {
+                        "type": "typing",
+                        "username": uname,
+                        "channelId": msg.get("channelId"),
+                        "threadId": msg.get("threadId"),
+                        "at": time.time(),
+                    },
+                    exclude=websocket,
+                )
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        _WS_CLIENTS.discard(websocket)
+        if connected_username:
+            with _LOCK:
+                db = _load_db()
+                presence = db.setdefault("presence", {})
+                presence.pop(connected_username, None)
+                online = _active_online_users(presence)
+                _save_db(db)
+                off_pkt = {
+                    "type": "sync",
+                    "version": int(db.get("version", 0)),
+                    "online_users": online,
+                    "state": db.get("state", _empty_state()),
+                }
+            await _broadcast_ws_payload(off_pkt)
