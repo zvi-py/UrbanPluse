@@ -87,8 +87,9 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
         body: JSON.stringify(payload),
       })
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}))
+      const ct = res.headers.get('content-type') || ''
+      if (!res.ok || !ct.includes('application/json')) {
+        const errData = ct.includes('application/json') ? await res.json().catch(() => ({})) : {}
         throw new Error(errData.detail || `Server returned HTTP ${res.status}`)
       }
 

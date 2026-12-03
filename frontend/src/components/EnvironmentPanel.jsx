@@ -138,7 +138,28 @@ export default function EnvironmentPanel({
 
   useEffect(() => {
     let cancelled = false
+
+    const calcCpcbAqi = (pm25, pm10) => {
+      const aqiPm25 =
+        pm25 <= 30 ? pm25 * (50 / 30)
+          : pm25 <= 60 ? 50 + (pm25 - 30) * (50 / 30)
+          : pm25 <= 90 ? 100 + (pm25 - 60) * (100 / 30)
+          : pm25 <= 120 ? 200 + (pm25 - 90) * (100 / 30)
+          : pm25 <= 250 ? 300 + (pm25 - 120) * (100 / 130)
+          : 400 + (pm25 - 250) * (100 / 130)
+      const aqiPm10 =
+        pm10 <= 50 ? pm10
+          : pm10 <= 100 ? 50 + (pm10 - 50)
+          : pm10 <= 250 ? 100 + (pm10 - 100) * (100 / 150)
+          : pm10 <= 350 ? 200 + (pm10 - 250)
+          : pm10 <= 430 ? 300 + (pm10 - 350) * (100 / 80)
+          : 400 + (pm10 - 430) * (100 / 70)
+      return Math.min(500, Math.round(Math.max(aqiPm25, aqiPm10)))
+    }
+
     async function loadRealTelemetry() {
+      let gotBackendAq = false
+      let gotBackendWeather = false
       try {
         const [aqRes, weatherRes, noiseRes] = await Promise.all([
           fetch(`${API_BASE}/environment/air-quality`).catch(() => null),
@@ -146,22 +167,104 @@ export default function EnvironmentPanel({
           fetch(`${API_BASE}/environment/noise`).catch(() => null),
         ])
         if (cancelled) return
-        if (aqRes?.ok) {
+        if (aqRes?.ok && (aqRes.headers.get('content-type') || '').includes('application/json')) {
           const aqJson = await aqRes.json()
-          if (aqJson?.data) setLiveAq(aqJson.data)
+          if (aqJson?.data?.pollutants) {
+            setLiveAq(aqJson.data)
+            gotBackendAq = true
+          }
         }
-        if (weatherRes?.ok) {
+        if (weatherRes?.ok && (weatherRes.headers.get('content-type') || '').includes('application/json')) {
           const wJson = await weatherRes.json()
-          if (wJson?.data) setLiveWeather(wJson.data)
+          if (wJson?.data && typeof wJson.data.temperature_celsius === 'number') {
+            setLiveWeather(wJson.data)
+            gotBackendWeather = true
+          }
         }
-        if (noiseRes?.ok) {
+        if (noiseRes?.ok && (noiseRes.headers.get('content-type') || '').includes('application/json')) {
           const nJson = await noiseRes.json()
           if (Array.isArray(nJson?.data?.reports)) {
             setBackendNoiseReports(nJson.data.reports)
           }
         }
-      } catch {
-        // Offline safe: only display real fields already present
+      } catch {}
+
+      // Direct Open-Meteo browser fetch fallback when static-hosted (e.g. Cloudflare Workers) without Python API
+      if (!gotBackendAq && !cancelled) {
+        try {
+          const omAqRes = await fetch(
+            'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=15.8497&longitude=74.4977&current=pm10,pm2_5,nitrogen_dioxide,sulphur_dioxide,ozone&hourly=pm10,pm2_5&forecast_days=1&timezone=Asia%2FKolkata'
+          )
+          if (omAqRes.ok && !cancelled) {
+            const d = await omAqRes.json()
+            const cur = d?.current || {}
+            const pm25 = Number(cur.pm2_5)
+            const pm10 = Number(cur.pm10)
+            if (Number.isFinite(pm25) && Number.isFinite(pm10)) {
+              const hTimes = d?.hourly?.time || []
+              const hP25 = d?.hourly?.pm2_5 || []
+              const hP10 = d?.hourly?.pm10 || []
+              const hourly_aqi = []
+              for (let i = 0; i < Math.min(24, hTimes.length); i += 3) {
+                if (hP25[i] == null || hP10[i] == null) continue
+                const tStr = String(hTimes[i])
+                hourly_aqi.push({
+                  time: tStr.includes('T') ? tStr.split('T')[1].slice(0, 5) : `${String(i).padStart(2, '0')}:00`,
+                  aqi: calcCpcbAqi(Number(hP25[i]), Number(hP10[i])),
+                })
+              }
+              const aqi = calcCpcbAqi(pm25, pm10)
+              setLiveAq({
+                aqi,
+                aqi_category: aqi <= 50 ? 'Good' : aqi <= 100 ? 'Moderate' : aqi <= 200 ? 'Poor' : 'Very Poor',
+                dominant_pollutant: 'PM2.5',
+                provider: 'Open-Meteo Copernicus CAMS (Live Direct)',
+                pollutants: {
+                  pm25: { label: 'PM 2.5', value: Number(pm25.toFixed(1)), standard: 60 },
+                  pm10: { label: 'PM 10', value: Number(pm10.toFixed(1)), standard: 100 },
+                  no2: { label: 'NO2', value: Number((Number(cur.nitrogen_dioxide) || 0).toFixed(1)), standard: 80 },
+                  so2: { label: 'SO2', value: Number((Number(cur.sulphur_dioxide) || 0).toFixed(1)), standard: 80 },
+                  o3: { label: 'OZONE (O3)', value: Number((Number(cur.ozone) || 0).toFixed(1)), standard: 100 },
+                },
+                hourly_aqi,
+              })
+            }
+          }
+        } catch {}
+      }
+
+      if (!gotBackendWeather && !cancelled) {
+        try {
+          const omWRes = await fetch(
+            'https://api.open-meteo.com/v1/forecast?latitude=15.8497&longitude=74.4977&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m&forecast_days=1&timezone=Asia%2FKolkata'
+          )
+          if (omWRes.ok && !cancelled) {
+            const wd = await omWRes.json()
+            const wc = wd?.current || {}
+            if (typeof wc.temperature_2m === 'number') {
+              const times = wd?.hourly?.time || []
+              const temps = wd?.hourly?.temperature_2m || []
+              const hums = wd?.hourly?.relative_humidity_2m || []
+              const forecast_hours = []
+              for (let i = 0; i < Math.min(24, times.length); i += 3) {
+                const tStr = String(times[i])
+                forecast_hours.push({
+                  time: tStr.includes('T') ? tStr.split('T')[1].slice(0, 5) : `${String(i).padStart(2, '0')}:00`,
+                  temp: Number((Number(temps[i]) || wc.temperature_2m).toFixed(1)),
+                  humidity: Math.round(Number(hums[i]) || wc.relative_humidity_2m || 60),
+                })
+              }
+              setLiveWeather({
+                temperature_celsius: Number(wc.temperature_2m.toFixed(1)),
+                humidity_percent: Math.round(wc.relative_humidity_2m || 60),
+                wind_speed_kmh: Number((wc.wind_speed_10m || 8).toFixed(1)),
+                condition: 'Live Open-Meteo',
+                provider: 'Open-Meteo Weather (Live Direct)',
+                forecast_hours,
+              })
+            }
+          }
+        } catch {}
       }
     }
     loadRealTelemetry()

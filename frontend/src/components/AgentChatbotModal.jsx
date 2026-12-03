@@ -241,7 +241,8 @@ export default function AgentChatbotModal({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: promptToSend, agent: currentKey, user_name: firstName }),
           })
-          if (res.ok) {
+          const ct = res.headers.get('content-type') || ''
+          if (res.ok && ct.includes('application/json')) {
             const data = await res.json()
             if (data?.response) {
               setMessagesByAgent((prev) => ({

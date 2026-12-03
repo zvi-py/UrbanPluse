@@ -204,8 +204,9 @@ export default function App() {
     try {
       // 1. Fetch main /overview
       const res = await fetch(`${API_BASE}/overview`)
-      if (!res.ok) {
-        throw new Error(`Overview returned HTTP ${res.status}`)
+      const ct = res.headers.get('content-type') || ''
+      if (!res.ok || !ct.includes('application/json')) {
+        throw new Error(`Overview unavailable (${res.status})`)
       }
       const json = await res.json()
       setOverview(json)
@@ -226,7 +227,8 @@ export default function App() {
       // 2. Fetch /events/nearby to get the full dataset & honest source
       try {
         const eventsRes = await fetch(`${API_BASE}/events/nearby?radius_km=25&limit=50`)
-        if (eventsRes.ok) {
+        const eCt = eventsRes.headers.get('content-type') || ''
+        if (eventsRes.ok && eCt.includes('application/json')) {
           const eventsJson = await eventsRes.json()
           setEventsData(eventsJson.data)
           if (eventsJson.source) {
@@ -240,7 +242,8 @@ export default function App() {
       // 3. Fetch /traffic/status
       try {
         const trafficRes = await fetch(`${API_BASE}/traffic/status`)
-        if (trafficRes.ok) {
+        const tCt = trafficRes.headers.get('content-type') || ''
+        if (trafficRes.ok && tCt.includes('application/json')) {
           const tJson = await trafficRes.json()
           if (tJson.data) {
             setTrafficData(tJson.data)
