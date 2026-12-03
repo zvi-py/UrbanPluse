@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CornerUpLeft, Flag, Hash, Send, Smile, Sparkles, Users, X } from 'lucide-react'
+import { CornerUpLeft, Flag, Hash, Send, Smile, Users, X } from 'lucide-react'
 import { dataService } from '../../services/dataService'
 import ReportDialog from './ReportDialog'
 import UserAvatar from './UserAvatar'
@@ -225,9 +225,8 @@ export default function RoomsView({ onOpenProfile }) {
 
         {eventRooms.length > 0 && (
           <div>
-            <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.07em', padding: '0 8px 6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <Sparkles size={11} color="var(--agent-events)" />
-              <span>Auto Event Rooms</span>
+            <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.07em', padding: '0 8px 6px' }}>
+              Event Rooms
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
               {eventRooms.map((room) => {

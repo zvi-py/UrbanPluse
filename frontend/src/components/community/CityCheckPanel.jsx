@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Compass, Loader2, MapPin, ShieldAlert, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Compass, Loader2, MapPin, ShieldAlert } from 'lucide-react'
 import { runAreaCheck } from '../../services/areaCheck'
 
 const VERDICT_META = {
@@ -92,9 +92,8 @@ export default function CityCheckPanel({
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-          <Sparkles size={14} color="var(--accent)" />
-          <span>Check Traffic Rover, Eco Guardian, Gathering Scout &amp; Scholar Matcher for this time &amp; area</span>
+        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+          Check Traffic Rover, Eco Guardian, Gathering Scout &amp; Scholar Matcher for this time &amp; area
         </div>
         <button
           type="button"
