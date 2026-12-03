@@ -1,32 +1,29 @@
 import React from 'react'
 import {
+  Home,
   Compass,
-  Users,
   CalendarPlus,
   Navigation,
-  Leaf,
   MessageSquare,
-  Radio,
 } from 'lucide-react'
 
 export default function MobileBottomNav({
   activeTab,
   onSelectTab,
   onOpenHostModal,
-  onOpenChat,
 }) {
   const tabs = [
     {
-      id: 'overview',
-      label: 'Feed',
-      icon: Compass,
-      color: 'var(--agent-traffic)',
-      activeColor: 'var(--agent-traffic)',
-      activeBg: 'var(--agent-traffic-bg)',
+      id: 'home',
+      label: 'Home',
+      icon: Home,
+      color: 'var(--accent)',
+      activeColor: 'var(--accent)',
+      activeBg: 'var(--accent-light)',
     },
     {
       id: 'student',
-      label: 'Discord',
+      label: 'Community',
       icon: MessageSquare,
       color: 'var(--agent-student)',
       activeColor: 'var(--agent-student)',
@@ -41,20 +38,20 @@ export default function MobileBottomNav({
       bgColor: 'var(--agent-traffic)',
     },
     {
+      id: 'events',
+      label: 'Events',
+      icon: Compass,
+      color: 'var(--agent-events)',
+      activeColor: 'var(--agent-events)',
+      activeBg: 'var(--agent-events-bg)',
+    },
+    {
       id: 'traffic',
-      label: 'Commute',
+      label: 'Traffic',
       icon: Navigation,
       color: 'var(--agent-traffic)',
       activeColor: 'var(--agent-traffic)',
       activeBg: 'var(--agent-traffic-bg)',
-    },
-    {
-      id: 'environment',
-      label: 'Climate',
-      icon: Leaf,
-      color: 'var(--agent-env)',
-      activeColor: 'var(--agent-env)',
-      activeBg: 'var(--agent-env-bg)',
     },
   ]
 

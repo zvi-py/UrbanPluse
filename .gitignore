@@ -57,3 +57,5 @@ Thumbs.db
 
 # Misc
 *.log
+data/community_state.json
+data/agent_training.json

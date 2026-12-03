@@ -10,6 +10,7 @@ import {
   MapPin,
   Clock,
   Search,
+  ExternalLink,
 } from 'lucide-react'
 import { dataService } from '../services/dataService.js'
 import { downloadEventIcs } from '../utils/sanitize.js'
@@ -17,7 +18,7 @@ import UserAvatar from './community/UserAvatar.jsx'
 import SubmitEventModal, { EVENT_CATEGORIES, EVENT_SOURCES } from './events/SubmitEventModal.jsx'
 import EventsCalendarView from './events/EventsCalendarView.jsx'
 import ModerationQueueModal from './events/ModerationQueueModal.jsx'
-import EventPostModal from './EventPostModal.jsx'
+import EventPostModal, { getEventPostUrl } from './EventPostModal.jsx'
 import CityMap from './CityMap.jsx'
 
 export default function EventsPanel({
@@ -532,6 +533,31 @@ export default function EventsPanel({
                       >
                         <CalendarPlus size={12} />
                         <span>.ics</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          window.open(getEventPostUrl(ev), '_blank', 'noopener,noreferrer')
+                        }}
+                        title="Open original post link"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '5px 9px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface-raised)',
+                          color: 'var(--accent)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>View Post</span>
+                        <ExternalLink size={11} />
                       </button>
                     </div>
 

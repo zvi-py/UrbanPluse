@@ -27,10 +27,11 @@ export default function UserAvatar({
     }
   }
 
+  const Tag = onClickProfile ? 'button' : 'span'
+
   return (
-    <button
-      type="button"
-      onClick={handleClick}
+    <Tag
+      {...(onClickProfile ? { type: 'button', onClick: handleClick, 'aria-label': `View profile of ${displayName}` } : {})}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -38,12 +39,11 @@ export default function UserAvatar({
         background: 'transparent',
         border: 'none',
         padding: 0,
-        cursor: onClickProfile ? 'pointer' : 'default',
+        cursor: onClickProfile ? 'pointer' : 'inherit',
         textAlign: 'left',
         color: 'inherit',
         fontFamily: 'inherit',
       }}
-      aria-label={`View profile of ${displayName}`}
     >
       <div style={{ position: 'relative', width: `${size}px`, height: `${size}px`, flexShrink: 0 }}>
         {profile?.avatarUrl ? (
@@ -119,6 +119,6 @@ export default function UserAvatar({
           )}
         </div>
       )}
-    </button>
+    </Tag>
   )
 }

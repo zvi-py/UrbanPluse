@@ -131,7 +131,7 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
                   marginTop: '2px',
                 }}
               >
-                Belagavi City Mesh
+                Belagavi, Karnataka
               </div>
             </div>
           </div>
@@ -350,7 +350,7 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
             color: 'var(--text-dim)',
           }}
         >
-          <span>Autonomous Multi-Agent v2.4</span>
+          <span>Belagavi Portal</span>
           <span>58 Wards · Belagavi</span>
         </div>
       </div>

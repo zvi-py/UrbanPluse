@@ -172,37 +172,44 @@ export default function DirectMessagesView({ initialRecipient = null, onOpenProf
           })}
 
           {/* Start a DM with any person */}
-          {searchText.trim() && (
-            <div style={{ padding: '10px 12px' }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-dim)', marginBottom: '6px' }}>
-                Start Conversation
+          {(() => {
+            const threadPeers = new Set(threads.map((t) => t.otherUsername))
+            const list = searchText.trim()
+              ? allPeople
+              : allPeople.filter((p) => !threadPeers.has(p.username))
+            if (list.length === 0) return null
+            return (
+              <div style={{ padding: '10px 12px', borderTop: threads.length > 0 ? '1px solid var(--border-hairline)' : 'none' }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-dim)', marginBottom: '6px' }}>
+                  {searchText.trim() ? 'Matching People' : 'Message a Peer'}
+                </div>
+                {list.map((p) => (
+                  <button
+                    key={p.username}
+                    type="button"
+                    onClick={() => {
+                      const th = dataService.openDmThread(p.username)
+                      setActiveThreadId(th.id)
+                      setSearchText('')
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '7px 8px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <UserAvatar username={p.username} size={28} showOnlineDot showName showHandle />
+                  </button>
+                ))}
               </div>
-              {allPeople.map((p) => (
-                <button
-                  key={p.username}
-                  type="button"
-                  onClick={() => {
-                    const th = dataService.openDmThread(p.username)
-                    setActiveThreadId(th.id)
-                    setSearchText('')
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '7px 8px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <UserAvatar username={p.username} size={28} showName showHandle />
-                </button>
-              ))}
-            </div>
-          )}
+            )
+          })()}
         </div>
       </div>
 

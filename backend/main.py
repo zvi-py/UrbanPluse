@@ -13,6 +13,7 @@ from backend.schemas import Alert, AgentResponse, make_response
 from backend.gemini import router as gemini_router
 from backend.routers.events_import import router as events_import_router
 from backend.routers.insights import router as insights_router
+from backend.routers.community import router as community_router
 from agents.traffic.api import router as traffic_router
 from agents.events.api import router as events_router
 from agents.student.api import router as student_router
@@ -39,7 +40,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "https://urbanpluse.zvii.workers.dev",
     ],
-    allow_origin_regex=r"https://.*\.(vercel\.app|workers\.dev)",
+    allow_origin_regex=r"(https://.*\.(vercel\.app|workers\.dev)|http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -117,6 +118,7 @@ _AGENT_MOUNTS = (
     (environment_router, "/environment", ["Environment"]),
     (gemini_router, "/gemini", ["Gemini AI"]),
     (insights_router, "/insights", ["Insights"]),
+    (community_router, "/community", ["Community"]),
 )
 
 

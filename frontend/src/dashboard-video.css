@@ -285,4 +285,28 @@
     border-bottom: 1px solid var(--border-hairline) !important;
     max-height: 170px !important;
   }
+
+  /* 8. Responsive Discord-style Chat & Friends Hub */
+  .discord-hub-shell {
+    grid-template-columns: 52px 1fr !important;
+    max-height: none !important;
+  }
+  .discord-hub-active {
+    display: none !important;
+  }
+  .discord-hub-shell.mobile-chat-open .discord-hub-list {
+    display: none !important;
+  }
+  .discord-hub-shell:not(.mobile-chat-open) .discord-hub-main {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  .discord-hub-shell {
+    grid-template-columns: 60px 230px 1fr !important;
+  }
+  .discord-hub-active {
+    display: none !important;
+  }
 }

@@ -5,15 +5,15 @@
  * 3. Vercel production & `vercel dev` -> same-origin `/api` rewrite prefix.
  */
 export function getApiBase() {
-  const override = import.meta.env.VITE_API_BASE_URL
+  const override = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_API_BASE_URL : ''
   if (override) {
     return override.replace(/\/+$/, '')
   }
   if (typeof window !== 'undefined') {
-    const { hostname, port } = window.location
-    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1'
-    if (isLocalhost && (port === '5173' || port === '4173')) {
-      return 'http://localhost:8000'
+    const { hostname, port, protocol } = window.location
+    if (port === '5173' || port === '4173') {
+      const apiHost = hostname === 'localhost' || hostname === '127.0.0.1' ? 'localhost' : hostname
+      return `${protocol}//${apiHost}:8000`
     }
   }
   return '/api'

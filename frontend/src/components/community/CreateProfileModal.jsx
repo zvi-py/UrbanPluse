@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { UserPlus, ShieldCheck, ArrowRight, Upload } from 'lucide-react'
+import { UserPlus, ArrowRight, Upload, ChevronDown, ChevronUp } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
 
 const COLLEGES = [
@@ -10,17 +10,18 @@ const COLLEGES = [
   'Jain College of Engineering (JCE)',
   'Angadi Institute of Technology (AITM)',
   'KLE JNMC / BIMS Belagavi',
-  'Other Belagavi College / Resident',
+  'Belagavi Resident / Other',
 ]
 
 export default function CreateProfileModal({ isOpen, onComplete }) {
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
   const [college, setCollege] = useState(COLLEGES[0])
+  const [showMore, setShowMore] = useState(false)
   const [branch, setBranch] = useState('Computer Science & Engineering')
   const [year, setYear] = useState('3rd Year')
-  const [skills, setSkills] = useState('React, Python, Machine Learning')
-  const [interests, setInterests] = useState('Hackathons, Study Groups, Music')
+  const [skills, setSkills] = useState('')
+  const [interests, setInterests] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [confirmed18Plus, setConfirmed18Plus] = useState(true)
@@ -64,6 +65,18 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
     }
   }
 
+  const inputStyle = {
+    width: '100%',
+    padding: '9px 12px',
+    borderRadius: '10px',
+    border: '1px solid var(--border-hairline)',
+    backgroundColor: 'var(--bg-surface-raised)',
+    color: 'var(--text-primary)',
+    fontSize: '13px',
+    outline: 'none',
+    fontFamily: 'inherit',
+  }
+
   return (
     <div
       role="dialog"
@@ -84,46 +97,48 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
       <div
         style={{
           width: '100%',
-          maxWidth: '540px',
+          maxWidth: '460px',
           maxHeight: '92vh',
           overflowY: 'auto',
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '28px',
+          borderRadius: '20px',
+          padding: '24px',
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '18px' }}>
           <div
             style={{
               width: '38px',
               height: '38px',
-              borderRadius: '10px',
+              borderRadius: '11px',
               backgroundColor: 'var(--accent-light)',
               color: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
-            <UserPlus size={20} />
+            <UserPlus size={19} />
           </div>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '21px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
               Create your profile
             </h2>
-            <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
-              Set up your Belagavi student &amp; community identity to post, follow, and DM
+            <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '1px' }}>
+              Pick a username to join Belagavi posts, friends &amp; chat
             </div>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '18px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
-              <label htmlFor="cp-username" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                Unique Username *
+              <label htmlFor="cp-username" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                Username *
               </label>
               <input
                 id="cp-username"
@@ -131,21 +146,13 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. diya_k"
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '13px',
-                }}
+                placeholder="diya_k"
+                style={inputStyle}
               />
             </div>
 
             <div>
-              <label htmlFor="cp-name" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              <label htmlFor="cp-name" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                 Full Name *
               </label>
               <input
@@ -154,193 +161,134 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Diya Kulkarni"
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '13px',
-                }}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 0.8fr', gap: '10px' }}>
-            <div>
-              <label htmlFor="cp-college" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                College / Campus
-              </label>
-              <select
-                id="cp-college"
-                value={college}
-                onChange={(e) => setCollege(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                }}
-              >
-                {COLLEGES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="cp-branch" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                Branch / Dept
-              </label>
-              <input
-                id="cp-branch"
-                type="text"
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                }}
-              />
-            </div>
-            <div>
-              <label htmlFor="cp-year" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                Year
-              </label>
-              <select
-                id="cp-year"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                }}
-              >
-                <option value="1st Year">1st Year</option>
-                <option value="2nd Year">2nd Year</option>
-                <option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option>
-                <option value="PG / Alumni">PG / Alumni</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div>
-              <label htmlFor="cp-skills" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                Skills (comma-separated)
-              </label>
-              <input
-                id="cp-skills"
-                type="text"
-                value={skills}
-                onChange={(e) => setSkills(e.target.value)}
-                placeholder="React, Python, Figma"
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                }}
-              />
-            </div>
-            <div>
-              <label htmlFor="cp-interests" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                Interests (comma-separated)
-              </label>
-              <input
-                id="cp-interests"
-                type="text"
-                value={interests}
-                onChange={(e) => setInterests(e.target.value)}
-                placeholder="Hackathons, Music, Sports"
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12.5px',
-                }}
+                placeholder="Diya Kulkarni"
+                style={inputStyle}
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="cp-bio" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Short Bio (optional — never include phone numbers or home addresses)
+            <label htmlFor="cp-college" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              Campus / Area
             </label>
-            <textarea
-              id="cp-bio"
-              rows={2}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="What are you building or looking for in Belagavi?"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-surface-raised)',
-                color: 'var(--text-primary)',
-                fontSize: '12.5px',
-                fontFamily: 'inherit',
-              }}
-            />
+            <select
+              id="cp-college"
+              value={college}
+              onChange={(e) => setCollege(e.target.value)}
+              style={inputStyle}
+            >
+              {COLLEGES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <label
+          {/* Photo + Optional Details Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                <Upload size={12} />
+                <span>{avatarUrl ? 'Photo added' : 'Add photo'}</span>
+                <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+              </label>
+              {avatarUrl && (
+                <img src={avatarUrl} alt="Preview" style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowMore((s) => !s)}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '7px 12px',
-                borderRadius: 'var(--radius-pill)',
-                border: '1px solid var(--border-hairline)',
-                backgroundColor: 'var(--bg-surface-raised)',
+                gap: '4px',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-secondary)',
                 fontSize: '11.5px',
                 fontWeight: 600,
-                color: 'var(--text-secondary)',
                 cursor: 'pointer',
+                padding: '4px 6px',
               }}
             >
-              <Upload size={13} />
-              <span>{avatarUrl ? 'Photo uploaded ✓' : 'Optional photo'}</span>
-              <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
-            </label>
-            {avatarUrl && (
-              <img src={avatarUrl} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} />
-            )}
+              <span>{showMore ? 'Hide details' : 'Add bio & skills'}</span>
+              {showMore ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </button>
           </div>
+
+          {showMore && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '12px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 0.8fr', gap: '8px' }}>
+                <input
+                  id="cp-branch"
+                  type="text"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  placeholder="Branch / Dept"
+                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+                />
+                <select
+                  id="cp-year"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+                >
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="PG / Alumni">PG / Alumni</option>
+                </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input
+                  id="cp-skills"
+                  type="text"
+                  value={skills}
+                  onChange={(e) => setSkills(e.target.value)}
+                  placeholder="Skills (React, Python...)"
+                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+                />
+                <input
+                  id="cp-interests"
+                  type="text"
+                  value={interests}
+                  onChange={(e) => setInterests(e.target.value)}
+                  placeholder="Interests (Music, Sports...)"
+                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+                />
+              </div>
+              <input
+                id="cp-bio"
+                type="text"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Short bio (optional)"
+                style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+              />
+            </div>
+          )}
 
           <label
             style={{
               display: 'flex',
-              alignItems: 'flex-start',
+              alignItems: 'center',
               gap: '8px',
-              padding: '10px 12px',
-              borderRadius: '10px',
-              backgroundColor: 'var(--bg-surface-raised)',
-              border: '1px solid var(--border-hairline)',
               fontSize: '11.5px',
               color: 'var(--text-secondary)',
               cursor: 'pointer',
@@ -350,11 +298,8 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
               type="checkbox"
               checked={confirmed18Plus}
               onChange={(e) => setConfirmed18Plus(e.target.checked)}
-              style={{ marginTop: '2px' }}
             />
-            <span>
-              I confirm I am <strong>18+</strong>, will keep meetups at public places, will never post phone numbers or home addresses publicly, and will not resell tickets above face value.
-            </span>
+            <span>I am 18+ and agree to keep meetups public &amp; respectful.</span>
           </label>
 
           {error && (
@@ -368,7 +313,7 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
             style={{
               width: '100%',
               padding: '11px 18px',
-              borderRadius: 'var(--radius-pill)',
+              borderRadius: '999px',
               border: 'none',
               backgroundColor: 'var(--accent)',
               color: '#FFFFFF',
@@ -381,35 +326,36 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
               gap: '8px',
             }}
           >
-            <span>Enter UrbanPulse Community</span>
+            <span>Continue</span>
             <ArrowRight size={15} />
           </button>
 
-          <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldCheck size={12} color="var(--agent-env)" /> Zero-setup local mode active
-            </span>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const p = dataService.switchCurrentUser('aarav_k')
-                  if (onComplete) onComplete(p)
-                }}
-                style={{ background: 'transparent', border: 'none', color: 'var(--agent-student)', fontWeight: 700, fontSize: '11px', cursor: 'pointer' }}
-              >
-                Demo as @aarav_k (Admin)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const p = dataService.switchCurrentUser('diya_deshpande')
-                  if (onComplete) onComplete(p)
-                }}
-                style={{ background: 'transparent', border: 'none', color: 'var(--agent-events)', fontWeight: 700, fontSize: '11px', cursor: 'pointer' }}
-              >
-                Demo as @diya_deshpande (Mod)
-              </button>
+          {/* Compact Quick Sign-In */}
+          <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px', color: 'var(--text-dim)' }}>
+            <span>Quick demo sign-in:</span>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {dataService.listProfiles().slice(0, 4).map((p) => (
+                <button
+                  key={p.username}
+                  type="button"
+                  onClick={() => {
+                    const entered = dataService.switchCurrentUser(p.username)
+                    if (onComplete) onComplete(entered)
+                  }}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    color: 'var(--text-primary)',
+                    fontWeight: 700,
+                    fontSize: '11px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  @{p.username}
+                </button>
+              ))}
             </div>
           </div>
         </form>

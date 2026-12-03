@@ -4,11 +4,11 @@ import { callBrowserGeminiOrFallback } from '../utils/belagaviResponder.js'
 import { API_BASE } from '../utils/apiConfig.js'
 
 const QUICK_PROMPTS = [
-  { label: '🚦 Traffic Bottlenecks & Detours', prompt: 'What are the main traffic bottlenecks in Belagavi right now and what detours should commuters take?' },
-  { label: '🏛️ Weekend Campus Gatherings', prompt: 'What are the top upcoming events and tech fests in Belagavi colleges this week?' },
-  { label: '🎓 Collegiate Student Projects', prompt: 'Which student groups at KLE Tech and KLS GIT are active in robotics and AI collaboration?' },
-  { label: '🌿 Quiet Study Zones in Belagavi', prompt: 'Which campus locations and library zones in Belagavi have the lowest noise levels and best air quality for focused study?' },
-  { label: 'Executive Urban Briefing', prompt: 'Provide a complete cross-agent executive briefing for Belagavi today across transit, fests, and environment.' },
+  { label: 'Traffic Bottlenecks & Detours', prompt: 'What are the main traffic bottlenecks in Belagavi right now and what detours should commuters take?' },
+  { label: 'Weekend Gatherings', prompt: 'What are the top upcoming events and tech fests in Belagavi this week?' },
+  { label: 'Collaborative Projects', prompt: 'Which groups at KLE Tech and KLS GIT are active in robotics and AI collaboration?' },
+  { label: 'Quiet Study Zones', prompt: 'Which locations and library zones in Belagavi have the lowest noise levels and best air quality?' },
+  { label: 'City Briefing', prompt: 'Provide a complete briefing for Belagavi today across traffic, events, and air quality.' },
 ]
 
 export default function GeminiAssistantModal({ isOpen, onClose }) {

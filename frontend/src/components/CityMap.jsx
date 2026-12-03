@@ -201,7 +201,8 @@ export default function CityMap({
         width: '100%',
       }}
     >
-      {/* Section Header */}
+      {/* Section Header (hidden in compact embedded dashboard preview) */}
+      {!embedded && (
       <div
         style={{
           display: 'flex',
@@ -222,12 +223,12 @@ export default function CityMap({
               letterSpacing: '0.08em',
               color: 'var(--accent)',
             }}>
-              URBAN CARTOGRAPHY · BELAGAVI CARTOGRAPHIC ATLAS
+              BELAGAVI MAP ATLAS
             </span>
           </div>
 
           <h2 style={{
-            fontSize: 'clamp(1.8rem, 3.2vw, 2.7rem)',
+            fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)',
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
             letterSpacing: '-0.025em',
@@ -235,10 +236,10 @@ export default function CityMap({
             color: 'var(--text-primary)',
             lineHeight: 1.15,
           }}>
-            Spatial Distribution of <span style={{ fontStyle: 'italic', fontWeight: 400, color: 'var(--accent)' }}>Urban Events & Traffic</span>
+            Belagavi <span style={{ fontStyle: 'italic', fontWeight: 400, color: 'var(--accent)' }}>Events &amp; Traffic</span>
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
-            Live geospatial mesh correlating arterial delays, campus fests, student guild hubs, and municipal ward vitals.
+            Live corridor congestion, campus venues, and neighborhood conditions across Belagavi.
           </p>
         </div>
 
@@ -368,12 +369,13 @@ export default function CityMap({
           </div>
         </div>
       </div>
+      )}
 
       {/* Map Viewport Container */}
       <div
         style={{
           width: '100%',
-          height: '520px',
+          height: embedded ? '240px' : '520px',
           borderRadius: '12px',
           overflow: 'hidden',
           border: `1px solid ${isLight ? '#E2E8F0' : '#1E293B'}`,
@@ -593,7 +595,7 @@ export default function CityMap({
                       margin: '0 0 6px 0',
                       lineHeight: 1.4,
                     }}>
-                      📍 {ev.venue || 'Belagavi Central Sector'}
+                      {ev.venue || 'Belagavi City'}
                     </p>
 
                     {ev.description && (
@@ -625,7 +627,8 @@ export default function CityMap({
           })}
         </MapContainer>
 
-        {/* Executive Map Legend Floating Bar with Exact Palette */}
+        {/* Map Legend Floating Bar */}
+        {!embedded && (
         <div
           style={{
             position: 'absolute',
@@ -647,21 +650,22 @@ export default function CityMap({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#F9D1D9', border: '1px solid #9A243F' }} />
-            <span>Campus Event (STRAWBERRY)</span>
+            <span>Campus Event</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#930400' }} />
-            <span>High Attendance / Delay (WINE)</span>
+            <span>High Attendance / Delay</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#838F58' }} />
-            <span>Nominal Flow (MATCHA)</span>
+            <span>Low Congestion</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#95BAEB' }} />
-            <span>Student Clusters (HEAVENLY)</span>
+            <span>Student Clusters</span>
           </div>
         </div>
+        )}
       </div>
 
       <style>{`

@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { Search, MapPin, RefreshCw, Sun, Moon, Bot, Clock, Lock, Bell } from 'lucide-react'
+import { MapPin, RefreshCw, Sun, Moon, Bot, Clock, Lock, Bell } from 'lucide-react'
 
 export default function AppHeader({
-  searchQuery,
-  setSearchQuery,
   onRefresh,
   loading,
   theme,
   onToggleTheme,
-  onOpenChat,
   onOpenAssistant,
   onOpenProfile,
   onLock,
@@ -67,78 +64,25 @@ export default function AppHeader({
         </span>
       </div>
 
-      {/* Desktop Search Bar with Keyboard Shortcut */}
-      <div className="app-header-search-desktop desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '480px' }}>
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <Search
-            size={14}
-            style={{
-              position: 'absolute',
-              left: '12px',
-              color: 'var(--text-dim)',
-              pointerEvents: 'none',
-            }}
-          />
-          <input
-            type="text"
-            placeholder="Search Belagavi campus fests, arterial corridors, wards..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 60px 8px 34px',
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--border-hairline)',
-              backgroundColor: 'var(--bg-surface-raised)',
-              color: 'var(--text-primary)',
-              fontSize: '12.5px',
-              outline: 'none',
-              fontFamily: 'inherit',
-            }}
-          />
-          <span
-            style={{
-              position: 'absolute',
-              right: '10px',
-              fontSize: '10px',
-              color: 'var(--text-dim)',
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border-hairline)',
-              padding: '2px 6px',
-              borderRadius: '4px',
-              pointerEvents: 'none',
-              fontFamily: 'monospace',
-            }}
-          >
-            ⌘K
-          </span>
-        </div>
-
-        {/* Belagavi Locality Indicator */}
+      {/* Belagavi Location Pill (Desktop) */}
+      <div className="app-header-search-desktop desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '5px',
-            padding: '6px 12px',
+            gap: '6px',
+            padding: '6px 13px',
             borderRadius: 'var(--radius-pill)',
             backgroundColor: 'var(--bg-surface-raised)',
             border: '1px solid var(--border-hairline)',
             color: 'var(--text-secondary)',
-            fontSize: '11.5px',
+            fontSize: '12px',
             fontWeight: 600,
             whiteSpace: 'nowrap',
           }}
         >
-          <MapPin size={12} color="var(--accent)" />
-          <span>Belagavi, KA</span>
+          <MapPin size={13} color="var(--accent)" />
+          <span>Belagavi, Karnataka</span>
         </div>
       </div>
 
@@ -190,35 +134,6 @@ export default function AppHeader({
         >
           <Clock size={12} color="var(--accent)" />
           <span>{formattedDate} · {formattedTime}</span>
-        </div>
-
-        {/* Sync Status Badge in Sage Style */}
-        <div
-          className="desktop-only"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '5px 12px',
-            borderRadius: 'var(--radius-pill)',
-            backgroundColor: 'var(--agent-student-bg)',
-            border: '1px solid var(--agent-student-border)',
-            color: 'var(--agent-student)',
-            fontSize: '11px',
-            fontWeight: 700,
-            letterSpacing: '0.04em',
-            fontFamily: 'monospace',
-          }}
-        >
-          <span
-            style={{
-              width: '6px',
-              height: '6px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--agent-student)',
-            }}
-          />
-          <span>4 / 4 AGENTS IN SYNC</span>
         </div>
 
         {/* Telemetry Refresh */}

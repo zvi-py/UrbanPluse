@@ -11,6 +11,7 @@ import os
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
@@ -24,6 +25,63 @@ from agents.environment.agent import get_environment_status
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+_TRAINING_PATH = Path(__file__).resolve().parents[1] / "data" / "agent_training.json"
+
+
+def _load_training_store() -> Dict[str, Any]:
+    if not _TRAINING_PATH.exists():
+        return {"notes": [], "feedback": [], "keyword_weights": {}}
+    try:
+        with _TRAINING_PATH.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+            if isinstance(data, dict):
+                return {
+                    "notes": data.get("notes") or [],
+                    "feedback": data.get("feedback") or [],
+                    "keyword_weights": data.get("keyword_weights") or {},
+                }
+    except Exception:
+        pass
+    return {"notes": [], "feedback": [], "keyword_weights": {}}
+
+
+def _save_training_store(store: Dict[str, Any]) -> None:
+    try:
+        _TRAINING_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with _TRAINING_PATH.open("w", encoding="utf-8") as fh:
+            json.dump(store, fh, indent=2)
+    except Exception as exc:
+        logger.warning("Could not persist agent training state: %s", exc)
+
+
+def _extract_tokens(text: str) -> List[str]:
+    stop = {"what", "where", "when", "which", "about", "there", "their", "this", "that", "from", "with", "have", "note", "remember", "update"}
+    words = [w.strip(".,!?:;\"'()[]").lower() for w in (text or "").split()]
+    return [w for w in words if len(w) >= 3 and w not in stop][:12]
+
+
+def _match_learned_notes(agent: str, query: str, limit: int = 2) -> List[str]:
+    store = _load_training_store()
+    tokens = set(_extract_tokens(query))
+    scored = []
+    for item in reversed(store.get("notes", [])):
+        if agent != "all" and item.get("agent") not in (agent, "all"):
+            continue
+        item_tokens = set(item.get("tokens") or _extract_tokens(item.get("note", "")))
+        overlap = len(tokens & item_tokens)
+        if overlap > 0 or not tokens:
+            scored.append((overlap, item.get("note", "")))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [note for _, note in scored[:limit] if note]
+
+
+class AgentFeedbackRequest(BaseModel):
+    agent: str = Field("all")
+    query: Optional[str] = ""
+    response: Optional[str] = ""
+    helpful: bool = True
+    note: Optional[str] = None
 
 GEMINI_ENV_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
@@ -191,53 +249,72 @@ def _call_google_gemini_api(
 
 
 def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str = "all") -> str:
-    """Generates deterministic, highly authentic synthesis when no API key is available."""
-    p_lower = prompt.lower()
+    """Generates clean, grounded synthesis incorporating live telemetry and learned agent notes."""
+    p_lower = prompt.lower().strip()
 
-    if agent == "traffic" or any(k in p_lower for k in ["traffic", "congestion", "road", "route", "bypass", "delay"]):
+    # Handle inline teaching commands ("remember:", "note:", "update:")
+    for prefix in ("remember:", "remember ", "note:", "update:", "learn:"):
+        if p_lower.startswith(prefix):
+            clean_note = prompt[len(prefix):].strip()
+            if clean_note:
+                store = _load_training_store()
+                notes = store.get("notes", [])
+                notes.append({
+                    "agent": agent or "all",
+                    "note": clean_note,
+                    "tokens": _extract_tokens(clean_note),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                })
+                store["notes"] = notes[-40:]
+                _save_training_store(store)
+                return f"Got it — learned and saved for Belagavi updates: **{clean_note}**"
+
+    learned = _match_learned_notes(agent, prompt)
+    learned_suffix = ""
+    if learned:
+        learned_suffix = "\n* **Learned Update:** " + " | ".join(learned)
+
+    if agent == "traffic" or any(k in p_lower for k in ["traffic", "congestion", "road", "route", "bypass", "delay", "gate"]):
         return (
-            "### 🚦 Belagavi Traffic & Transit Advisory\n\n"
-            "Based on live telemetry across Belagavi's 12 arterial corridors:\n\n"
-            "* **Congestion Bottlenecks:** Market Area (Khade Bazar) has an active accident causing ~85% delay index. Khanapur Road near Udyambag is operating at 78% capacity with slow movement.\n"
-            "* **Recommended Detour:** Campus commuters traveling between Tilakwadi and Central Sectors should utilize the **NH48 Bypass Corridor** or **Club Road (Camp Area)**, currently free-flowing at under 28% delay.\n"
-            "* **College Road (BIMS):** Minor roadwork maintenance in progress with single-lane constriction. Allow an extra 6-8 minutes if traveling toward Rani Channamma Circle (RCC)."
+            "Here is the latest Belagavi traffic picture:\n\n"
+            "* **Peak Corridors:** Market Area (Khade Bazar) and Khanapur Road (Udyambag) are moving slowly (~75-85% load).\n"
+            "* **Faster Detour:** Take the **NH48 Bypass Corridor** or **Club Road (Camp Area)** for smooth transit (~28% delay).\n"
+            "* **Railway Gates:** Expect brief crossing stops at Tilakwadi 1st/2nd Gate during rush windows."
+            + learned_suffix
         )
 
-    if agent == "events" or any(k in p_lower for k in ["event", "fest", "gathering", "weekend", "hackathon", "food"]):
+    if agent == "events" or any(k in p_lower for k in ["event", "fest", "gathering", "weekend", "hackathon", "food", "concert"]):
         return (
-            "### 🏛️ Belagavi Gatherings & Campus Activities\n\n"
-            "Top active campus and cultural activities happening across Belagavi:\n\n"
-            "* **Belagavi Food & Culture Festival:** At Nehru Nagar Ground, celebrating North Karnataka culinary heritage (expected ~3,500 attendees).\n"
-            "* **Inter-College 24-Hour Hackathon:** SDMCET Seminar Hall, hosting tech teams solving regional civic challenges.\n"
-            "* **Autonomous Robotics Hackathon 2026:** Live at KLE Technological University Campus with collegiate engineering contingents.\n"
-            "* **Belagavi Classical Music Evening:** Gandharva Mahavidyalaya performance at Town Hall Auditorium."
+            "Upcoming verified Belagavi events & gatherings:\n\n"
+            "* **Belagavi Food & Culture Festival:** Nehru Nagar Ground (~3,500 expected attendees).\n"
+            "* **Inter-College 24-Hour Hackathon & KLE Tech Fest:** SDMCET Seminar Hall and KLE Technological University Campus.\n"
+            "* Open any card in **Belagavi Events** and click **View Post** to jump directly to the original announcement."
+            + learned_suffix
         )
 
-    if agent == "student" or any(k in p_lower for k in ["student", "college", "kle", "git", "vtu", "peer", "project"]):
+    if agent == "student" or any(k in p_lower for k in ["student", "college", "kle", "git", "vtu", "peer", "project", "friend"]):
         return (
-            "### 🎓 Belagavi Collegiate Peer Intelligence\n\n"
-            "Connecting students across VTU Jnana Sangama, KLE Tech, KLS GIT, and BIMS:\n\n"
-            "* **Active Technical Guilds:** KLE Tech Autonomous Robotics Guild and KLS GIT ACM Chapter are actively matching project partners for state-level hackathons.\n"
-            "* **Research Clusters:** VTU Jnana Sangama Cloud Computing Cell is hosting open study sessions on distributed systems and smart city telemetry.\n"
-            "* **Peer Collaboration:** 6 verified student leads available for Python, ROS2, and Full-Stack urban analytics collaboration."
+            "Belagavi Collegiate Peer & Community Network:\n\n"
+            "* **Find Collaborators:** Connect with builders across KLE Tech, KLS GIT, SGBIT, and VTU for ML, React, and Robotics projects.\n"
+            "* **Community & Friends:** Use **Community Posts** for extra passes/meetups, or **Chat & Friends** for DMs and channel rooms."
+            + learned_suffix
         )
 
-    if agent == "environment" or any(k in p_lower for k in ["air", "pollution", "noise", "environment", "ward", "quiet"]):
+    if agent == "environment" or any(k in p_lower for k in ["air", "pollution", "noise", "environment", "ward", "quiet", "weather", "aqi"]):
         return (
-            "### 🌿 Campus Climate & Quiet Study Havens\n\n"
-            "* **Air Quality Overview:** College campus average AQI is currently **42 (Clean & Fresh)**, optimal for outdoor study and sports.\n"
-            "* **Quiet Study Zones:** Central Library (36 dB), SGBIT Campus Study Garden, Camp Area, and Tilakwadi West report whisper-quiet acoustic levels under **44 dB**, making them optimal focused study havens.\n"
-            "* **Weather & Outdoor Study:** Belagavi weather is mild and pleasant (24°C, 58% humidity) with gentle breezes ideal for reading."
+            "Belagavi Climate & Quiet Study Conditions:\n\n"
+            "* **Air Quality & Weather:** Citywide baseline is **AQI 18-48 (Good)** with mild 25°C weather and a light breeze.\n"
+            "* **Quiet Study Spots:** Central Library (36 dB), SGBIT Central Library, and Camp Area Green Belt are calmest under **44 dB**."
+            + learned_suffix
         )
 
-    # General City Synthesis
     return (
-        "### ✦ Belagavi Student & City Executive Briefing\n\n"
-        "Multi-agent synthesis across 4 intelligent campus agents:\n\n"
-        "* **Transit Alert:** Khade Bazar corridor is restricted due to an accident; diversion active via NH48 Bypass.\n"
-        "* **Campus Gatherings:** 26 verified events active across KLE Tech, KLS GIT, and Nehru Nagar Ground.\n"
-        "* **Collegiate Network:** High peer activity between KLE Tech and VTU campus guilds on autonomous systems.\n"
-        "* **Campus Climate:** All Belagavi campus zones reporting clean air quality (AQI 42) and quiet study conditions."
+        "Belagavi City Snapshot across all 4 guides:\n\n"
+        "* **Traffic:** Khade Bazar & Khanapur Rd are busy; **NH48 Bypass** & **Club Road** are clear.\n"
+        "* **Events:** Active hackathons & cultural gatherings across KLE Tech, KLS GIT, and Nehru Nagar Ground.\n"
+        "* **Community:** Collegiate builders active across campuses for projects and meetups.\n"
+        "* **Climate:** Clean air quality (AQI 42) and quiet library study spots under 44 dB."
+        + learned_suffix
     )
 
 
@@ -353,14 +430,73 @@ def gemini_briefing(x_gemini_key: Optional[str] = Header(None)) -> Dict[str, Any
 @router.get("/status")
 def gemini_status() -> Dict[str, Any]:
     """Returns Gemini service operational status."""
+    store = _load_training_store()
     return {
         "status": "online",
         "model": GEMINI_MODEL,
         "key_configured": bool(GEMINI_ENV_KEY),
+        "learned_notes_count": len(store.get("notes", [])),
+        "feedback_count": len(store.get("feedback", [])),
         "supported_features": [
             "cross_agent_synthesis",
             "belagavi_grounding",
             "real_time_corridor_routing",
             "event_recommendations",
+            "online_feedback_learning",
         ],
+    }
+
+
+@router.post("/feedback")
+def record_agent_feedback(req: AgentFeedbackRequest) -> Dict[str, Any]:
+    """Records helpful/improve feedback or taught notes so agents learn over time."""
+    store = _load_training_store()
+    agent_id = _normalize_agent_id(req.agent)
+    delta = 1.0 if req.helpful else -0.5
+
+    weights = store.get("keyword_weights", {})
+    agent_weights = weights.get(agent_id, {})
+    for tok in _extract_tokens(req.query or ""):
+        agent_weights[tok] = round(float(agent_weights.get(tok, 0.0)) + delta, 2)
+    weights[agent_id] = agent_weights
+    store["keyword_weights"] = weights
+
+    fb_list = store.get("feedback", [])
+    fb_list.append({
+        "agent": agent_id,
+        "query": (req.query or "")[:200],
+        "helpful": bool(req.helpful),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+    store["feedback"] = fb_list[-100:]
+
+    if req.note and req.note.strip():
+        notes = store.get("notes", [])
+        clean = req.note.strip()
+        notes.append({
+            "agent": agent_id,
+            "note": clean,
+            "tokens": _extract_tokens(clean),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+        store["notes"] = notes[-40:]
+
+    _save_training_store(store)
+    return {
+        "status": "trained",
+        "agent": agent_id,
+        "learned_notes": len(store.get("notes", [])),
+        "feedback_total": len(store.get("feedback", [])),
+    }
+
+
+@router.get("/training")
+def get_agent_training() -> Dict[str, Any]:
+    """Returns summary counts of learned updates & feedback signals across agents."""
+    store = _load_training_store()
+    return {
+        "notes": store.get("notes", []),
+        "feedback_count": len(store.get("feedback", [])),
+        "helpful_count": sum(1 for f in store.get("feedback", []) if f.get("helpful")),
+        "keyword_weights": store.get("keyword_weights", {}),
     }

@@ -230,7 +230,7 @@ export const SEED_EVENTS = [
     lng: 74.5010,
     organiser: 'KLE Tech Student Council',
     description: 'Annual flagship technology & cultural festival with robotics arenas, coding sprints, main-stage performances, and 6,000+ visiting students.',
-    link: 'https://example.org/kle-prahar-2026',
+    link: 'https://www.instagram.com/explore/tags/kletechprahar/',
     image: '',
     price_type: 'paid',
     price_amount: 199,

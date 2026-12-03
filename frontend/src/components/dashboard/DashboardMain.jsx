@@ -161,10 +161,11 @@ export default function DashboardMain({
 
   const shareWhatsApp = (ev, e) => {
     e.stopPropagation()
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
     const text = encodeURIComponent(
-      `Check out this event on UrbanPulse Belagavi!\n\n*${ev.title}*\nVenue: ${ev.venue || 'Belagavi'}\nCategory: ${ev.category || 'Gathering'}\nView Post & RSVP: http://localhost:5173/?event=${ev.event_id || ''}`
+      `Check out this event in Belagavi!\n\n*${ev.title}*\nVenue: ${ev.venue || 'Belagavi'}\nCategory: ${ev.category || 'Gathering'}\n${origin}/?event=${ev.event_id || ''}`
     )
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank')
+    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer')
   }
 
   const formatDate = (dateStr) => {
@@ -212,137 +213,126 @@ export default function DashboardMain({
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '28px',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                letterSpacing: '-0.02em',
-                margin: 0,
-                lineHeight: 1.2,
-              }}
-            >
-              UrbanPulse · Campus & City Life Stream
-            </h1>
+              <h1
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '26px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  letterSpacing: '-0.02em',
+                  margin: 0,
+                  lineHeight: 1.2,
+                }}
+              >
+                Belagavi Campus &amp; City Feed
+              </h1>
 
-            <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: '6px 0 0 0', maxWidth: '780px' }}>
-              Discover verified campus fests, hackathons, and city events posted across LinkedIn & Instagram.
-              Connect with engineering student guilds, plan commute detours, and find quiet study spots with fresh air.
-            </p>
-          </div>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: '6px 0 0 0', maxWidth: '720px' }}>
+                Campus events, commute corridors, student meetups, and quiet study spots across Belagavi.
+              </p>
+            </div>
 
-          {/* Primary Action Button: Post Campus Event */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button
-              onClick={onOpenHostModal}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '11px 22px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: 'var(--agent-traffic)',
-                color: '#FFFFFF',
-                border: 'none',
-                fontSize: '13px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: '0 6px 18px rgba(147, 4, 0, 0.28)',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <CalendarPlus size={16} />
-              <span>+ Post Campus Event</span>
-            </button>
+            {/* Primary Action Button: Post Event */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button
+                onClick={onOpenHostModal}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 18px',
+                  borderRadius: 'var(--radius-pill)',
+                  backgroundColor: 'var(--agent-traffic)',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(147, 4, 0, 0.22)',
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <CalendarPlus size={15} />
+                <span>Post Event</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 2. Interactive Search & Category Filter Pills */}
-      <div
-        data-snap-ledge="search-filter"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          flexWrap: 'wrap',
-          backgroundColor: 'var(--bg-surface)',
-          padding: '12px 18px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border-hairline)',
-          boxShadow: 'var(--shadow-glass)',
-        }}
-      >
-        {/* Search Input */}
-        <div style={{ flex: 1, minWidth: '260px', maxWidth: '420px', position: 'relative' }}>
-          <Search
-            size={14}
+        {/* 2. Search & Category Select */}
+        <div
+          data-snap-ledge="search-filter"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            backgroundColor: 'var(--bg-surface)',
+            padding: '10px 16px',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--border-hairline)',
+          }}
+        >
+          {/* Search Input */}
+          <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
+            <Search
+              size={14}
+              style={{
+                position: 'absolute',
+                left: '12px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-dim)',
+              }}
+            />
+            <input
+              type="text"
+              placeholder="Search hackathons, fests, workshops, clubs..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px 12px 8px 34px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface-raised)',
+                color: 'var(--text-primary)',
+                fontSize: '12.5px',
+                outline: 'none',
+                fontFamily: 'inherit',
+              }}
+            />
+          </div>
+
+          <select
+            aria-label="Filter events by category"
+            value={activeFilter}
+            onChange={(e) => setActiveFilter(e.target.value)}
             style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--text-dim)',
-            }}
-          />
-          <input
-            type="text"
-            placeholder="Search hackathons, fests, workshops, student clubs..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 12px 8px 34px',
+              padding: '8px 14px',
               borderRadius: 'var(--radius-pill)',
               border: '1px solid var(--border-hairline)',
               backgroundColor: 'var(--bg-surface-raised)',
               color: 'var(--text-primary)',
-              fontSize: '12.5px',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
               outline: 'none',
               fontFamily: 'inherit',
             }}
-          />
+          >
+            <option value="all">All Categories</option>
+            <option value="tech">Tech &amp; Hackathons</option>
+            <option value="cultural">Cultural Fests</option>
+            <option value="sports">Sports</option>
+            <option value="instagram">Instagram</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="sgbit">SGBIT Campus</option>
+          </select>
         </div>
-
-        {/* Category Pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {[
-            { id: 'all', label: '🌟 All Stream' },
-            { id: 'instagram', label: '📱 Instagram Feed' },
-            { id: 'linkedin', label: '💼 LinkedIn Campus' },
-            { id: 'tech', label: '💻 Tech & Hackathons' },
-            { id: 'cultural', label: '🎉 Cultural Fests' },
-            { id: 'sports', label: '⚽ Sports' },
-            { id: 'sgbit', label: '🎓 SGBIT Campus' },
-          ].map((pill) => {
-            const isSelected = activeFilter === pill.id
-            return (
-              <button
-                key={pill.id}
-                onClick={() => setActiveFilter(pill.id)}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: isSelected ? '1.5px solid var(--agent-traffic)' : '1px solid var(--border-hairline)',
-                  backgroundColor: isSelected ? 'var(--agent-traffic-bg)' : 'transparent',
-                  color: isSelected ? 'var(--agent-traffic)' : 'var(--text-secondary)',
-                  fontSize: '11.5px',
-                  fontWeight: isSelected ? 800 : 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {pill.label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
 
       {/* 3. Main 2-Column Split: Social Events Feed (Left 60%) + Live Hub (Right 40%) */}
       <div
@@ -418,7 +408,7 @@ export default function DashboardMain({
               const isLinkedIn = ev.source === 'linkedin' || /hackathon|tech|ai/i.test(ev.title || '')
               const postUrl = getEventPostUrl(ev)
 
-              const sourceLabel = isInsta ? '📱 Instagram Stream' : isLinkedIn ? '💼 LinkedIn Campus' : '👥 Student Post'
+              const sourceLabel = isInsta ? 'Instagram' : isLinkedIn ? 'LinkedIn' : 'Campus'
               const sourceColor = isInsta ? 'var(--agent-events)' : isLinkedIn ? 'var(--agent-student)' : 'var(--agent-traffic)'
               const sourceBg = isInsta ? 'var(--agent-events-bg)' : isLinkedIn ? 'var(--agent-student-bg)' : 'var(--agent-traffic-bg)'
 
@@ -698,7 +688,7 @@ export default function DashboardMain({
                 </div>
                 <div>
                   <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Student Commute & City Map
+                    Belagavi Traffic &amp; Map
                   </h3>
                   <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                     Traffic Rover · Arterial Corridors
@@ -802,7 +792,7 @@ export default function DashboardMain({
                   cursor: 'pointer',
                 }}
               >
-                Open Mesh &rarr;
+                Open Community &rarr;
               </button>
             </div>
 

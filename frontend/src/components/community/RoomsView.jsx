@@ -84,8 +84,12 @@ export default function RoomsView({ onOpenProfile }) {
 
   useEffect(() => {
     const handleSync = () => loadData(activeRoomId)
+    const unsub = dataService.subscribe(handleSync)
     window.addEventListener('up_data_changed', handleSync)
-    return () => window.removeEventListener('up_data_changed', handleSync)
+    return () => {
+      if (typeof unsub === 'function') unsub()
+      window.removeEventListener('up_data_changed', handleSync)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRoomId])
 

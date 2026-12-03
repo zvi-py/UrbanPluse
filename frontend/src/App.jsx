@@ -2,20 +2,17 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import 'leaflet/dist/leaflet.css'
 import AppSidebar from './components/dashboard/AppSidebar.jsx'
 import AppHeader from './components/dashboard/AppHeader.jsx'
-import DashboardMain from './components/dashboard/DashboardMain.jsx'
-import AiInsightsPanel from './components/dashboard/AiInsightsPanel.jsx'
 import TrafficPanel from './components/TrafficPanel.jsx'
 import EventsPanel from './components/EventsPanel.jsx'
 import StudentPanel from './components/StudentPanel.jsx'
 import EnvironmentPanel from './components/EnvironmentPanel.jsx'
-import CityMap from './components/CityMap.jsx'
 import HostEventModal from './components/HostEventModal.jsx'
 import AgentChatbotModal from './components/AgentChatbotModal.jsx'
 import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
 import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
+import AgentOnboardingBrief from './components/AgentOnboardingBrief.jsx'
+import WelcomeMenu from './components/WelcomeMenu.jsx'
 import MobileBottomNav from './components/MobileBottomNav.jsx'
-import AgentNetworkVisualizer from './components/AgentNetworkVisualizer.jsx'
-import EnvironmentDashboard from './components/environment/EnvironmentDashboard.jsx'
 import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
 import LoginGate from './components/LoginGate.jsx'
 import CreateProfileModal from './components/community/CreateProfileModal.jsx'
@@ -28,20 +25,27 @@ import { API_BASE } from './utils/apiConfig.js'
 
 import './dashboard-video.css'
 
+const VALID_TABS = ['home', 'student', 'events', 'traffic', 'environment']
+
+function normalizeTab(tab) {
+  if (tab === 'map') return 'traffic'
+  if (tab === 'overview') return 'home'
+  if (tab === 'agents_core') return 'home'
+  return VALID_TABS.includes(tab) ? tab : 'home'
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search)
         const tab = params.get('tab')
-        if (tab && ['overview', 'student', 'events', 'traffic', 'environment', 'agents_core', 'map'].includes(tab)) {
-          return tab
-        }
+        if (tab) return normalizeTab(tab)
       }
     } catch {}
-    return 'overview'
-  }) // 'overview' | 'student' | 'events' | 'traffic' | 'environment' | 'agents_core' | 'map'
-  const [searchQuery, setSearchQuery] = useState('')
+    return 'home'
+  }) // 'home' | 'student' | 'events' | 'traffic' | 'environment'
+  const handleSelectTab = useCallback((tab) => setActiveTab(normalizeTab(tab)), [])
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
   const [isDataVaultOpen, setIsDataVaultOpen] = useState(false)
@@ -117,18 +121,35 @@ export default function App() {
       return false
     }
   })
+  const [showAgentBrief, setShowAgentBrief] = useState(false)
+
+  const shouldShowIntro = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const p = new URLSearchParams(window.location.search)
+        if (p.get('skip_intro') === 'true') return false
+        return sessionStorage.getItem('up_agent_brief_seen') !== '1'
+      }
+    } catch {}
+    return true
+  }, [])
 
   const handleUnlock = useCallback(() => {
     try {
       sessionStorage.setItem('urbanpulse_auth', 'ZSVR_VERIFIED')
     } catch {}
     setIsAuthenticated(true)
-  }, [])
+    if (dataService.getCurrentProfile() && shouldShowIntro()) {
+      setShowAgentBrief(true)
+    }
+  }, [shouldShowIntro])
 
   const handleLock = useCallback(() => {
     try {
       sessionStorage.removeItem('urbanpulse_auth')
+      sessionStorage.removeItem('up_agent_brief_seen')
     } catch {}
+    setShowAgentBrief(false)
     setIsAuthenticated(false)
   }, [])
 
@@ -299,71 +320,52 @@ export default function App() {
         {/* 1. Left Fixed Sidebar */}
         <AppSidebar
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={handleSelectTab}
           onOpenHostModal={() => setIsHostModalOpen(true)}
-          onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           onOpenProfile={() => handleOpenProfile()}
           currentProfile={currentProfile}
           unreadDms={unreadDms}
-          theme={theme}
         />
 
       {/* Main Column (Header + Dynamic Stage) */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
         {/* 2. Top Header */}
         <AppHeader
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
           onRefresh={fetchData}
           loading={loading}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
           onOpenAssistant={() => setIsAssistantModalOpen(true)}
           onOpenProfile={() => handleOpenProfile()}
           currentProfile={currentProfile}
           unreadNotifications={unreadNotifications}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onLock={handleLock}
-          alertCount={alerts.length || 3}
         />
 
         {/* 3. Center Area (Dashboard Stage) */}
         <div className="app-stage-container" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           {/* Main Content Area */}
-          {activeTab === 'overview' && (
-            <DashboardMain
-              overview={overview}
-              eventsData={resolvedEvents}
-              trafficData={resolvedTrafficData}
-              envData={envData}
-              studentData={studentData}
-              alerts={alerts}
-              onOpenHostModal={() => setIsHostModalOpen(true)}
-              onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
-              onSelectTab={setActiveTab}
-              theme={theme}
-              agentSources={agentSources}
+          {activeTab === 'home' && (
+            <WelcomeMenu
+              currentProfile={currentProfile}
+              unreadDms={unreadDms}
+              onSelectTab={handleSelectTab}
+              onOpenChatSubView={setStudentSubView}
+              onOpenAgentChat={(ag) => setActiveChatAgent(ag || 'traffic')}
+              onOpenProfile={() => handleOpenProfile()}
             />
           )}
 
           {activeTab === 'student' && (
             <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                <div>
-                  <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                    Belagavi Student Community · Feed, Rooms, People &amp; DMs
-                  </h2>
-                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                    Share tickets, find project partners, plan meetups with City Check, and message peers across Belagavi
-                  </div>
+              <div style={{ marginBottom: '18px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                  Belagavi Community &amp; Chat
+                </h2>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Share tickets, find project partners, plan meetups with City Check, and message peers across Belagavi
                 </div>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                >
-                  &larr; Back to Dashboard
-                </button>
               </div>
               <StudentPanel
                 data={studentData}
@@ -404,15 +406,14 @@ export default function App() {
           )}
 
           {activeTab === 'events' && (
-            <div style={{ flex: 1, padding: '28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Discover Gatherings & Campus Activities</h2>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                >
-                  &larr; Back to Dashboard
-                </button>
+            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+              <div style={{ marginBottom: '18px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                  Belagavi Events &amp; Gatherings
+                </h2>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Upcoming fests, hackathons, workshops, concerts, and meetups in one calendar and map
+                </div>
               </div>
               <EventsPanel
                 data={resolvedEvents}
@@ -440,98 +441,33 @@ export default function App() {
           )}
 
           {activeTab === 'traffic' && (
-            <div style={{ flex: 1, padding: '28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Traffic Intelligence & Corridor Congestion</h2>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                >
-                  &larr; Back to Dashboard
-                </button>
+            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+              <div style={{ marginBottom: '18px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Belagavi Live Traffic &amp; Corridors</h2>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Arterial congestion, railway gate alerts, NH-48 bypass routing, and live road reports across Belgaum
+                </div>
               </div>
               <TrafficPanel
                 data={resolvedTrafficData}
+                eventsData={resolvedEvents}
+                theme={theme}
                 loading={loading && !overview}
                 error={!resolvedTrafficData && !loading ? 'No traffic telemetry available.' : null}
-              />
-            </div>
-          )}
-
-          {activeTab === 'agents_core' && (
-            <div style={{ flex: 1, padding: '28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>Four Intelligent Agents · Autonomous Architecture</h2>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                >
-                  &larr; Back to Dashboard
-                </button>
-              </div>
-              <AgentNetworkVisualizer
-                agentSources={agentSources}
-                onSelectAgent={setActiveTab}
                 onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
               />
             </div>
           )}
 
-          {activeTab === 'map' && (
-            <div style={{ flex: 1, padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ width: '16px', height: '2px', backgroundColor: 'var(--accent)' }} />
-                  <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent)' }}>
-                    Geospatial Telemetry Mesh
-                  </span>
-                </div>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-hairline)',
-                    color: 'var(--text-primary)',
-                    padding: '6px 16px',
-                    borderRadius: 'var(--radius-pill)',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  &larr; Back to Dashboard
-                </button>
-              </div>
-              <div style={{ flex: 1, minHeight: '620px', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', padding: '20px 24px' }}>
-                <CityMap
-                  events={resolvedEvents}
-                  trafficData={resolvedTrafficData}
-                  theme={theme}
-                  onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
-                  onOpenHostModal={() => setIsHostModalOpen(true)}
-                />
-              </div>
-            </div>
-          )}
-
           {activeTab === 'environment' && (
             <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
-              <div style={{ marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div>
-                  <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                    Campus Climate, Fresh Air & Quiet Study Spots
-                  </h2>
-                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                    Real-time Air Quality (AQI), weather forecasts, library quiet zones, and campus environmental intelligence
-                  </div>
+              <div style={{ marginBottom: '18px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                  Belagavi Air Quality, Weather &amp; Quiet Spots
+                </h2>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Live AQI, weather conditions, quiet reading rooms, and ward-level map across Belagavi
                 </div>
-                <button
-                  onClick={() => setActiveTab('overview')}
-                  style={{ background: 'transparent', border: theme === 'light' ? '1px solid #CBD5E1' : '1px solid #334155', color: theme === 'light' ? '#0F172A' : '#F8FAFC', padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                >
-                  &larr; Back to Dashboard
-                </button>
               </div>
               <EnvironmentPanel
                 data={envData}
@@ -550,6 +486,14 @@ export default function App() {
       <DraggableAgentCompanions
         signals={signals}
         onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
+        onStartTour={() => setShowAgentBrief(true)}
+      />
+
+      {/* 4b. Guided 4-Agent One-by-One Audio Walkthrough */}
+      <AgentOnboardingBrief
+        isOpen={showAgentBrief && Boolean(currentProfile)}
+        onClose={() => setShowAgentBrief(false)}
+        userName={currentProfile?.name || ''}
       />
 
       {/* 5. Domain-Specialized Mascot Chatbot Modal */}
@@ -576,7 +520,10 @@ export default function App() {
       {/* 8. First-Run Create Profile Gate */}
       <CreateProfileModal
         isOpen={!currentProfile}
-        onComplete={() => setCommunityTick((t) => t + 1)}
+        onComplete={() => {
+          setCommunityTick((t) => t + 1)
+          if (shouldShowIntro()) setShowAgentBrief(true)
+        }}
       />
 
       {/* 9. Instagram + LinkedIn Style Profile Modal */}
@@ -616,9 +563,8 @@ export default function App() {
       {/* 9. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
       <MobileBottomNav
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         onOpenHostModal={() => setIsHostModalOpen(true)}
-        onOpenChat={(agent) => setActiveChatAgent(agent || 'traffic')}
       />
     </>
   )

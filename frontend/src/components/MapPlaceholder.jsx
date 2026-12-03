@@ -33,7 +33,7 @@ export default function MapPlaceholder() {
       justifyContent: 'center',
       marginBottom: '20px',
     }}>
-      <div style={{ fontSize: '48px' }}>🗺️</div>
+      <div style={{ fontSize: '13px', fontWeight: 700, color: '#4a90d9', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Map Preview</div>
       <h3 style={{ margin: '8px 0 4px' }}>Leaflet Map Placeholder</h3>
       <p style={{ margin: 0, color: '#666' }}>
         Centered on Belagavi ({BELAGAVI_LAT}°N, {BELAGAVI_LNG}°E)

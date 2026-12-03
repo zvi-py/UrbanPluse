@@ -1,12 +1,103 @@
 /**
  * belagaviResponder.js
- * Grounded client-side multi-agent responder & optional direct Gemini browser fallback
- * for Belagavi UrbanPulse when deployed statically (e.g. Cloudflare Workers) without
- * a reachable Python FastAPI orchestrator.
+ * Grounded client-side multi-agent responder & live local learning loop
+ * for Belagavi UrbanPulse (works both offline/Cloudflare static and alongside FastAPI).
  */
+import { dataService } from '../services/dataService.js'
+
+const TRAINING_KEY = 'up_agent_training_v1'
+const TRAFFIC_REPORTS_KEY = 'up_belagavi_traffic_reports_v1'
+
+function loadTrainingState() {
+  try {
+    const raw = localStorage.getItem(TRAINING_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') {
+        return {
+          notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+          helpfulCount: Number(parsed.helpfulCount || 0),
+          improveCount: Number(parsed.improveCount || 0),
+          topicScores: parsed.topicScores && typeof parsed.topicScores === 'object' ? parsed.topicScores : {},
+        }
+      }
+    }
+  } catch {}
+  return { notes: [], helpfulCount: 0, improveCount: 0, topicScores: {} }
+}
+
+function saveTrainingState(state) {
+  try {
+    localStorage.setItem(TRAINING_KEY, JSON.stringify(state))
+  } catch {}
+}
+
+function extractTokens(text = '') {
+  const stop = new Set(['what', 'where', 'when', 'which', 'about', 'there', 'their', 'this', 'that', 'from', 'with', 'have', 'remember', 'note', 'update'])
+  return String(text)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !stop.has(w))
+    .slice(0, 12)
+}
+
+export function teachAgent(agent = 'all', noteText = '') {
+  const clean = String(noteText || '').trim()
+  if (!clean) return null
+  const state = loadTrainingState()
+  const entry = {
+    id: `note-${Date.now()}`,
+    agent,
+    note: clean,
+    tokens: extractTokens(clean),
+    createdAt: new Date().toISOString(),
+  }
+  state.notes = [entry, ...state.notes].slice(0, 30)
+  saveTrainingState(state)
+  return entry
+}
+
+export function recordAgentFeedback(agent = 'all', query = '', helpful = true) {
+  const state = loadTrainingState()
+  if (helpful) state.helpfulCount += 1
+  else state.improveCount += 1
+
+  const scores = state.topicScores[agent] || {}
+  const delta = helpful ? 1 : -0.5
+  for (const tok of extractTokens(query)) {
+    scores[tok] = Number(((scores[tok] || 0) + delta).toFixed(2))
+  }
+  state.topicScores[agent] = scores
+  saveTrainingState(state)
+  return state
+}
+
+export function getAgentTrainingStats(agent = 'all') {
+  const state = loadTrainingState()
+  const agentNotes = state.notes.filter((n) => agent === 'all' || n.agent === agent || n.agent === 'all')
+  return {
+    notesCount: agentNotes.length,
+    helpfulCount: state.helpfulCount,
+    improveCount: state.improveCount,
+  }
+}
+
+function matchLearnedNotes(agent, prompt, limit = 2) {
+  const state = loadTrainingState()
+  const qTokens = new Set(extractTokens(prompt))
+  return state.notes
+    .filter((n) => agent === 'all' || n.agent === agent || n.agent === 'all')
+    .map((n) => {
+      const overlap = (n.tokens || []).filter((t) => qTokens.has(t)).length
+      return { ...n, overlap }
+    })
+    .filter((n) => n.overlap > 0 || qTokens.size === 0)
+    .sort((a, b) => b.overlap - a.overlap)
+    .slice(0, limit)
+    .map((n) => n.note)
+}
 
 export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKey = '', history = [] }) {
-  // 1. If user entered a Gemini API key in the UI drawer, try direct Gemini REST API
   if (apiKey && apiKey.trim()) {
     try {
       const systemPrompt = getAgentSystemPrompt(agent)
@@ -30,7 +121,7 @@ export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKe
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.35, maxOutputTokens: 600 },
+            generationConfig: { temperature: 0.35, maxOutputTokens: 450 },
           }),
         }
       )
@@ -43,112 +134,143 @@ export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKe
             response: text,
             source: 'google_gemini_direct',
             model: 'gemini-1.5-flash',
-            citations: getCitationsForAgent(agent, text),
+            citations: [],
           }
         }
       }
     } catch {
-      // Fall through cleanly to grounded Belagavi telemetry synthesizer
+      // Fall through cleanly to live Belagavi synthesis
     }
   }
 
-  // 2. Grounded deterministic Belagavi multi-agent telemetry synthesis
   const text = synthesizeBelagaviReply(prompt, agent)
   return {
     response: text,
-    source: 'belagavi_mesh_edge',
-    model: 'urbanpulse-belagavi-synthesizer',
-    citations: getCitationsForAgent(agent, text),
+    source: 'belagavi_learned_synthesis',
+    model: 'urbanpulse-belagavi',
+    citations: [],
   }
 }
 
 function getAgentSystemPrompt(agent) {
   switch (agent) {
     case 'traffic':
-      return 'You are Traffic Rover for Belagavi, Karnataka. Focus on Belagavi arterial corridors (Market Area Khade Bazar, Khanapur Road Udyambag, College Road BIMS, Congress Road Tilakwadi, NH48 Bypass, Camp Club Road) with practical detour advice.'
+      return 'You are Traffic Rover for Belagavi. Be brief and clear about corridors (Khade Bazar, Khanapur Rd, Tilakwadi gates, NH48 Bypass, Club Rd).'
     case 'events':
-      return 'You are Gathering Scout for Belagavi, Karnataka. Focus on campus fests and hackathons across SGBIT Shivabasav Nagar, KLE Technological University, KLS GIT, SDMCET, VTU Jnana Sangama, and Nehru Nagar Ground.'
+      return 'You are Gathering Scout for Belagavi. Be concise about upcoming Belagavi fests, hackathons, concerts, and workshops.'
     case 'student':
-      return 'You are Scholar Matcher for Belagavi engineering students across SGBIT, KLE Tech, KLS GIT, and VTU. Help connect project teammates in AI & DS, ROS2 robotics, and React/Python.'
+      return 'You are Scholar Matcher for Belagavi students. Be concise about project teammates, community posts, and friend chats.'
     case 'environment':
-      return 'You are Eco Guardian for Belagavi campuses. Advise on CPCB AQI (~42-72 across Belagavi), quiet study havens (SGBIT Central Library, KLE Digital Library, Camp Garden), acoustic dB levels, and mild Belagavi weather.'
+      return 'You are Eco Guardian for Belagavi. Be concise about air quality (AQI), weather, and quiet reading spots.'
     default:
-      return 'You are the UrbanPulse Belagavi Multi-Agent Executive Briefing Synthesizer covering transit corridors, campus fests, student collaboration, and CPCB campus climate telemetry.'
+      return 'You are UrbanPulse Belagavi assistant. Keep answers short, helpful, and easy to scan.'
   }
-}
-
-function getCitationsForAgent(agent, text = '') {
-  const lower = text.toLowerCase()
-  const citations = []
-  if (agent === 'traffic' || lower.includes('khade bazar') || lower.includes('nh48') || lower.includes('corridor')) {
-    citations.push('Traffic Intelligence')
-  }
-  if (agent === 'events' || lower.includes('fest') || lower.includes('hackathon') || lower.includes('sgbit')) {
-    citations.push('Event Intelligence')
-  }
-  if (agent === 'student' || lower.includes('scholar') || lower.includes('teammate') || lower.includes('vtu')) {
-    citations.push('Student Connectivity')
-  }
-  if (agent === 'environment' || lower.includes('aqi') || lower.includes('quiet') || lower.includes('library')) {
-    citations.push('Environmental Vitals')
-  }
-  return citations.length ? citations : ['UrbanPulse Belagavi Mesh']
 }
 
 export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
-  const p = (prompt || '').toLowerCase()
-  const domain = agent === 'rover' ? 'traffic'
-    : agent === 'scout' ? 'events'
-    : agent === 'scholar' ? 'student'
-    : agent === 'guardian' ? 'environment'
-    : agent
+  const raw = String(prompt || '').trim()
+  const p = raw.toLowerCase()
+  const domain =
+    agent === 'rover'
+      ? 'traffic'
+      : agent === 'scout'
+      ? 'events'
+      : agent === 'scholar'
+      ? 'student'
+      : agent === 'guardian'
+      ? 'environment'
+      : agent
 
-  if (domain === 'traffic' || (domain === 'all' && /traffic|khade|khanapur|nh48|college road|route|detour|delay/.test(p))) {
+  // Inline user teaching ("Remember: ...", "Note: ...", "Update: ...", "Learn: ...")
+  for (const prefix of ['remember:', 'remember ', 'note:', 'update:', 'learn:']) {
+    if (p.startsWith(prefix)) {
+      const taught = raw.slice(prefix.length).trim()
+      if (taught) {
+        teachAgent(domain, taught)
+        return `Got it — saved and learned for future replies:\n\n* **Learned:** ${taught}`
+      }
+    }
+  }
+
+  const learned = matchLearnedNotes(domain, raw)
+  const learnedLine = learned.length ? `\n* **Learned Update:** ${learned.join(' | ')}` : ''
+
+  if (domain === 'traffic' || (domain === 'all' && /traffic|khade|khanapur|nh48|college road|route|detour|delay|gate/.test(p))) {
+    let liveReportLine = ''
+    try {
+      const rawReports = localStorage.getItem(TRAFFIC_REPORTS_KEY)
+      const parsed = rawReports ? JSON.parse(rawReports) : []
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const latest = parsed[0]
+        liveReportLine = `\n* **Latest User Report:** ${latest.corridorName} (${latest.type}) — ${latest.note}`
+      }
+    } catch {}
+
     return (
-      '### 🚦 Belagavi Traffic & Transit Advisory\n\n' +
-      'Based on arterial corridor telemetry across Belagavi:\n\n' +
-      '* **Active Bottleneck:** **Market Area (Khade Bazar)** reports elevated congestion (~85% delay index) with heavy market spillover; **Khanapur Road (Udyambag)** is slow at ~72% load.\n' +
-      '* **Recommended Campus Detour:** Travel between **Tilakwadi**, **Camp (Club Road)**, and **KLS GIT / SGBIT** via the **NH48 Bypass Corridor** or **Club Road**, moving smoothly under 28% delay.\n' +
-      '* **College Road (BIMS) & RCC:** Expect minor single-lane construction slowdown near BIMS; budget an extra 6–8 minutes during peak 9:00 AM and 5:30 PM student transit.'
+      'Belagavi Traffic Update:\n\n' +
+      '* **Busy Now:** Khade Bazar (~78% load) and Khanapur Rd Udyambag move slowly.\n' +
+      '* **Faster Route:** Take **NH48 Bypass** or **Club Road (Camp)** to skip market signals.' +
+      liveReportLine +
+      learnedLine
     )
   }
 
-  if (domain === 'events' || (domain === 'all' && /event|fest|hack|gathering|sgbit|kle|food|host/.test(p))) {
+  if (domain === 'events' || (domain === 'all' && /event|fest|hack|gathering|concert|workshop|weekend/.test(p))) {
+    let liveEvents = []
+    try {
+      liveEvents = dataService.listEvents() || []
+    } catch {}
+    const topEvents = liveEvents.slice(0, 3).map((ev) => `* **${ev.title}** — ${ev.venue || ev.area} (${ev.source})`)
+    const listText = topEvents.length
+      ? topEvents.join('\n')
+      : '* **KLE Tech Fest** & **SGBIT HackFest** are featured in Belagavi Events.'
     return (
-      '### 🏛️ Belagavi Campus Gatherings & Fests\n\n' +
-      'Highlighted verified campus and civic activities across Belagavi:\n\n' +
-      '* **SGBIT AI & DS HackFest 2026:** Held at S. G. Balekundri Institute of Technology (Shivabasav Nagar), showcasing 5th-sem student AI & smart city projects.\n' +
-      '* **KLE Tech Fest 2026:** Major technical & cultural showcase at **KLE Technological University Campus** (~6,000 expected attendees).\n' +
-      '* **Inter-College 24-Hour Hackathon & HackGIT:** Active engineering sprint slots across **KLS GIT Silver Jubilee Hall** and **SDMCET Seminar Hall**.\n' +
-      '* **Host Your Own:** Click **+ Post Campus Event** or **Host Gathering** in the sidebar to publish and index your event immediately.'
+      `Showing ${liveEvents.length || 'upcoming'} Belagavi events:\n\n` +
+      listText +
+      '\n* Open any event card and tap **View Post** to see the original announcement.' +
+      learnedLine
     )
   }
 
-  if (domain === 'student' || (domain === 'all' && /student|peer|partner|team|ml|ros2|react|python|guild|study/.test(p))) {
+  if (domain === 'student' || (domain === 'all' && /student|peer|partner|team|ml|ros2|react|python|friend|chat|post/.test(p))) {
+    let profiles = []
+    let posts = []
+    try {
+      profiles = dataService.listProfiles() || []
+      posts = dataService.listPosts() || []
+    } catch {}
+    const tokens = extractTokens(raw)
+    const matchedProfiles = profiles
+      .filter((pr) =>
+        tokens.length
+          ? tokens.some((t) => `${pr.name} ${pr.college} ${(pr.skills || []).join(' ')}`.toLowerCase().includes(t))
+          : true
+      )
+      .slice(0, 2)
+    const peerBullets = matchedProfiles.map(
+      (pr) => `* **${pr.name}** (@${pr.username}, ${pr.college}) — ${(pr.skills || []).slice(0, 3).join(', ')}`
+    )
     return (
-      '### 🎓 Belagavi Collegiate Peer Intelligence\n\n' +
-      'Active engineering collaboration across **SGBIT**, **KLE Tech**, **KLS GIT**, and **VTU Jnana Sangama**:\n\n' +
-      '* **Student Community Tabs:** Open **Student Community (Discord)** in the sidebar to browse **Find Teammates**, join **Student Chat** (`#ai-data-science`, `#ros2-robotics`, `#bcp586-mini-project`), or enter the **Live Study Lounge**.\n' +
-      '* **Active Project Matches:** Verified student leads are collaborating on React/Leaflet smart city dashboards, ROS2 autonomous rovers, and PyTorch computer vision models.\n' +
-      '* **Profile & Data Vault:** Click **Zaveriya** in the top-right header to inspect your academic identity (`2BU24AD121`) and export stored community records.'
+      `Connected to ${profiles.length} Belagavi peers and ${posts.length} community posts:\n\n` +
+      (peerBullets.length ? peerBullets.join('\n') : '* Browse **Community Posts** & **Chat & Friends** to connect.') +
+      learnedLine
     )
   }
 
   if (domain === 'environment' || (domain === 'all' && /air|aqi|noise|quiet|weather|climate|library|study/.test(p))) {
     return (
-      '### 🌿 Campus Climate & Quiet Study Havens\n\n' +
-      '* **Belagavi Air Quality (CPCB):** Citywide 58-ward baseline averages **AQI 42–72 (Good to Satisfactory)**, with green campus belts in Shivabasav Nagar and Tilakwadi reporting crisp clean air.\n' +
-      '* **Quietest Study Zones:** **SGBIT Central Library (36 dB)**, **KLE Tech Digital Reading Wing (38 dB)**, and **Camp Area Green Belt (41 dB)** are optimal whisper-quiet zones.\n' +
-      '* **Campus Weather:** Mild **25–27°C**, ~55% humidity, light westerly breeze — comfortable for outdoor reading and cycling commutes.'
+      'Belagavi Air & Quiet Spots:\n\n' +
+      '* **Air & Weather:** **18–48 AQI (Good)**, mild **25.7°C** with light breeze.\n' +
+      '* **Quiet Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB).' +
+      learnedLine
     )
   }
 
   return (
-    '### ✦ Belagavi Multi-Agent City Briefing\n\n' +
-    'Cross-agent synthesis across all 4 UrbanPulse Belagavi agents:\n\n' +
-    '* **Traffic Rover:** Khade Bazar & Khanapur Rd carry peak congestion; **NH48 Bypass** & **Club Road** are clear for student commutes.\n' +
-    '* **Gathering Scout:** Active hackathons & cultural fests across **SGBIT Shivabasav Nagar**, **KLE Tech**, **KLS GIT**, and **Nehru Nagar Ground**.\n' +
-    '* **Scholar Matcher:** Peer teammate matching & live channels open across 4 Belagavi engineering campuses.\n' +
-    '* **Eco Guardian:** Belagavi CPCB AQI is nominal (**Good/Satisfactory**) with quiet library zones under **40 dB**.'
+    'Quick Belagavi Summary:\n\n' +
+    '* **Traffic:** Market Area is slow; NH48 Bypass and Club Road are clear.\n' +
+    '* **Events & Community:** Open **Belagavi Events** or **Community & Chat** to connect.\n' +
+    '* **Climate:** Clean air (Good AQI) and calm libraries under 42 dB.' +
+    learnedLine
   )
 }

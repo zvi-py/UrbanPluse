@@ -1,15 +1,9 @@
 import React from 'react'
 import {
-  LayoutDashboard,
-  Users,
+  Home,
   Compass,
   CalendarPlus,
-  MapPin,
-  Cpu,
-  Activity,
-  ShieldCheck,
   Leaf,
-  Bot,
   MessageSquare,
   Navigation,
 } from 'lucide-react'
@@ -18,22 +12,16 @@ export default function AppSidebar({
   activeTab,
   onSelectTab,
   onOpenHostModal,
-  onOpenChat,
   onOpenProfile,
   currentProfile,
   unreadDms = 0,
-  theme = 'light',
 }) {
-  const isLight = theme === 'light'
-
   const navItems = [
-    { id: 'overview', label: 'Campus & City Feed', icon: LayoutDashboard },
-    { id: 'student', label: 'Student Community', icon: MessageSquare, unread: unreadDms },
-    { id: 'events', label: 'Campus Events', icon: Compass },
-    { id: 'traffic', label: 'Traffic & Student Commute', icon: Navigation },
-    { id: 'environment', label: 'Campus Climate & Eco', icon: Leaf },
-    { id: 'map', label: 'Belagavi Map Atlas', icon: MapPin },
-    { id: 'agents_core', label: '4 Intelligent Agents', icon: Cpu },
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'student', label: 'Community & Chat', icon: MessageSquare, unread: unreadDms },
+    { id: 'events', label: 'Belagavi Events', icon: Compass },
+    { id: 'traffic', label: 'Belagavi Traffic', icon: Navigation },
+    { id: 'environment', label: 'Climate & AQI', icon: Leaf },
   ]
 
   return (
@@ -88,7 +76,7 @@ export default function AppSidebar({
                   fontWeight: 700,
                 }}
               >
-                Belagavi City Mesh
+                Belagavi
               </div>
             </div>
 
@@ -187,34 +175,6 @@ export default function AppSidebar({
             <span>Host Gathering</span>
           </button>
         </div>
-
-        {/* Mascot Perch Drop Ledge (Sidebar Shelf) */}
-        <div
-          data-snap-ledge="sidebar-shelf"
-          title="Drop any Mascot Companion here to perch on the sidebar shelf"
-          style={{
-            margin: '14px 14px 8px',
-            padding: '12px 10px',
-            borderRadius: 'var(--radius-md)',
-            border: '1.5px dashed var(--border-hairline)',
-            backgroundColor: 'var(--bg-surface-raised)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '4px',
-            minHeight: '68px',
-            transition: 'all 0.2s ease',
-            userSelect: 'none',
-          }}
-        >
-          <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-            Mascot Perch Shelf
-          </span>
-          <span style={{ fontSize: '9px', color: 'var(--text-dim)' }}>
-            Drop on line to dock
-          </span>
-        </div>
       </div>
 
       {/* Active Student Profile Trigger Card */}
@@ -274,33 +234,6 @@ export default function AppSidebar({
           </div>
         </div>
       )}
-
-      {/* Footer Status with Drop Ledge */}
-      <div
-        data-snap-ledge="sidebar-footer"
-        style={{
-          padding: '16px 20px',
-          borderTop: '1px solid var(--border-hairline)',
-          backgroundColor: 'var(--bg-surface-raised)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div
-            style={{
-              width: '7px',
-              height: '7px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--agent-student)',
-            }}
-          />
-          <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-            Belagavi Mesh Online
-          </span>
-        </div>
-        <div style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '4px', fontFamily: 'monospace' }}>
-          Autonomous Multi-Agent v2.4
-        </div>
-      </div>
     </aside>
   )
 }

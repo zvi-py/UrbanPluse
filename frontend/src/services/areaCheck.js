@@ -55,8 +55,8 @@ export async function runAreaCheck({
       : resolveAreaCoords(area)
 
   const [hubEvents, profiles] = await Promise.all([
-    dataService.listEvents({ includePending: false }).catch(() => []),
-    dataService.listProfiles().catch(() => []),
+    Promise.resolve(dataService.listEvents({ includePending: false })).catch(() => []),
+    Promise.resolve(dataService.listProfiles()).catch(() => []),
   ])
   const localEvents = normalizeHubEvents(hubEvents)
   const localPeers = profiles.map((p) => ({

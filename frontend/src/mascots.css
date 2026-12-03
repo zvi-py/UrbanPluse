@@ -25,33 +25,29 @@
   height: 100%;
   transform-origin: 50% 100%;
   animation: upm-breathe 3.2s ease-in-out infinite;
+  animation-delay: var(--bob-delay, 0s);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.upm-mascot-container.walk .upm-bob {
-  animation: upm-walk 0.45s ease-in-out infinite;
-}
-
-.upm-mascot-container.skip .upm-bob {
-  animation: upm-skip 0.5s ease-in-out infinite;
-}
-
-.upm-mascot-container.dash .upm-bob {
-  animation: upm-dash 0.3s ease-in-out infinite;
-}
-
+.upm-mascot-container.walk .upm-bob,
+.upm-mascot-container.skip .upm-bob,
+.upm-mascot-container.dash .upm-bob,
 .upm-mascot-container.scoot .upm-bob {
-  animation: upm-scoot 0.4s ease-in-out infinite;
+  animation: upm-glide 1.4s ease-in-out infinite;
 }
 
-.upm-mascot-container.hover .upm-bob {
-  animation: upm-wiggle 0.55s ease-in-out infinite;
+.upm-mascot-container.hover .upm-bob,
+.upm-mascot-container.petted .upm-bob,
+.upm-mascot-container.pet-happy .upm-bob {
+  animation: upm-breathe 2.6s ease-in-out infinite;
 }
 
-.upm-mascot-container.hop .upm-bob {
-  animation: upm-hop 0.55s ease-out 1;
+.upm-mascot-container.hop .upm-bob,
+.upm-mascot-container.curious-hop .upm-bob,
+.upm-mascot-container.wake-leap .upm-bob {
+  animation: upm-breathe 3s ease-in-out infinite;
 }
 
 .upm-img,
@@ -74,6 +70,29 @@
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
 }
 
+.upm-eye-blink-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% 42%;
+  animation: upm-eye-blink 4.4s ease-in-out infinite;
+  animation-delay: var(--blink-delay, 0s);
+  z-index: 5;
+}
+
+.upm-mascot-container.sleeping .upm-eye-blink-layer {
+  animation: none !important;
+}
+
+@keyframes upm-eye-blink {
+  0%, 91%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  93.5% {
+    transform: scaleY(0.08);
+  }
+}
+
 .upm-img-eyes {
   position: absolute;
   top: 0;
@@ -87,7 +106,7 @@
   user-select: none;
   transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
   transform-origin: 50% 88%;
-  transition: transform 0.06s ease-out;
+  transition: transform 0.05s ease-out;
   z-index: 5;
 }
 
@@ -163,7 +182,7 @@
   }
 }
 
-/* Petting Purr Animation & Joyful Bounce */
+/* Petting Purr Animation & Joyful Bounce (no body tilt; eyes track cursor cleanly) */
 .upm-mascot-container.petted .upm-bob,
 .upm-mascot-container:hover .upm-bob,
 .upm-mascot-container.pet-happy .upm-bob {
@@ -172,33 +191,30 @@
 
 @keyframes upm-pet-purr {
   0%, 100% {
-    transform: translateY(0) scale(1.04) rotate(0deg);
+    transform: translateY(0) scale(1.03);
   }
-  25% {
-    transform: translateY(-6px) scale(1.08, 1.02) rotate(-3deg);
-  }
-  75% {
-    transform: translateY(-4px) scale(1.08, 1.02) rotate(3deg);
+  50% {
+    transform: translateY(-5px) scale(1.06, 0.99);
   }
 }
 
-/* Waking Up Energetic Leap */
+/* Waking Up Energetic Leap (upright, no rotation) */
 .upm-mascot-container.wake-leap .upm-bob {
   animation: upm-wake-leap 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) 1 !important;
 }
 
 @keyframes upm-wake-leap {
   0% {
-    transform: scale(0.92, 0.82) translateY(4px);
+    transform: scale(0.92, 0.86) translateY(4px);
   }
   40% {
-    transform: scale(1.18, 1.18) translateY(-16px) rotate(4deg);
+    transform: scale(1.12, 1.12) translateY(-14px);
   }
   70% {
-    transform: scale(1.05, 1.05) translateY(-4px) rotate(-2deg);
+    transform: scale(1.03, 1.03) translateY(-4px);
   }
   100% {
-    transform: scale(1, 1) translateY(0) rotate(0deg);
+    transform: scale(1, 1) translateY(0);
   }
 }
 
@@ -233,73 +249,22 @@
   }
 }
 
-/* Keyframe animations */
+/* Soft calm idle breathing & gliding (upright, no jumping) */
 @keyframes upm-breathe {
   0%, 100% {
-    transform: scale(1, 1);
+    transform: scale(1.015, 0.985);
   }
   50% {
-    transform: scale(1.035, 0.965);
+    transform: scale(0.992, 1.015);
   }
 }
 
-@keyframes upm-walk {
+@keyframes upm-glide {
   0%, 100% {
-    transform: translateY(0) rotate(-3deg) scale(1.02, 0.98);
+    transform: scale(1.02, 0.98);
   }
   50% {
-    transform: translateY(-6px) rotate(3deg);
-  }
-}
-
-@keyframes upm-skip {
-  0%, 100% {
-    transform: translateY(0) rotate(-2deg);
-  }
-  50% {
-    transform: translateY(-12px) rotate(3deg) scale(0.96, 1.04);
-  }
-}
-
-@keyframes upm-dash {
-  0%, 100% {
-    transform: translateY(0) skewX(-4deg);
-  }
-  50% {
-    transform: translateY(-3px) skewX(4deg) scale(1.04, 0.96);
-  }
-}
-
-@keyframes upm-scoot {
-  0%, 100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: translateY(-3px) scale(1.06, 0.94);
-  }
-}
-
-@keyframes upm-wiggle {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-5deg) scale(1.02);
-  }
-  75% {
-    transform: rotate(5deg) scale(1.02);
-  }
-}
-
-@keyframes upm-hop {
-  0%, 100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  30% {
-    transform: translateY(-18px) scale(0.94, 1.06);
-  }
-  65% {
-    transform: translateY(0) scale(1.06, 0.94);
+    transform: scale(0.988, 1.016);
   }
 }
 

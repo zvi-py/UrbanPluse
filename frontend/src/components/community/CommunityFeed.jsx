@@ -527,6 +527,31 @@ export default function CommunityFeed({
                       {copiedId === post.id ? <Check size={12} color="var(--status-ok)" /> : <Share2 size={12} />}
                       <span>{copiedId === post.id ? 'Copied' : 'Share'}</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shareUrl = `${window.location.origin}/?tab=student&post=${post.id}`
+                        const text = `${post.title} — ${post.area || 'Belagavi'} (${shareUrl})`
+                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
+                      }}
+                      title="Share on WhatsApp"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '5px 10px',
+                        borderRadius: 'var(--radius-pill)',
+                        border: '1px solid #25D366',
+                        backgroundColor: 'rgba(37, 211, 102, 0.08)',
+                        color: '#128C7E',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>WhatsApp</span>
+                    </button>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

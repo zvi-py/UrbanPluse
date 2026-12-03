@@ -20,29 +20,60 @@ import ReportDialog from './community/ReportDialog.jsx'
 
 export function getEventPostUrl(ev) {
   if (!ev) return 'https://sgbit.edu.in'
-  if (ev.post_url && ev.post_url.startsWith('http')) return ev.post_url
-  if (ev.source_url && ev.source_url.startsWith('http')) return ev.source_url
-  if (ev.url && ev.url.startsWith('http')) return ev.url
+  const candidates = [ev.link, ev.post_url, ev.source_url, ev.url]
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue
+    const trimmed = raw.trim()
+    if (!/^https?:\/\//i.test(trimmed)) continue
+    if (/example\.(org|com)/i.test(trimmed)) continue
+    try {
+      const u = new URL(trimmed)
+      // Use direct OG link whenever it points beyond a bare root homepage
+      if (u.pathname && u.pathname !== '/' && u.pathname.length > 1) {
+        return trimmed
+      }
+      if (u.search || u.hash) {
+        return trimmed
+      }
+    } catch {
+      return trimmed
+    }
+  }
+
+  const src = String(ev.source || '').toLowerCase()
+  const textBlob = `${ev.title || ''} ${ev.organiser || ev.organizer || ''} ${ev.venue || ''}`.toLowerCase()
+
+  if (src === 'devfolio' || /devfolio/.test(ev.link || '')) {
+    return `https://devfolio.co/hackathons`
+  }
+  if (src === 'unstop' || /unstop/.test(ev.link || '')) {
+    return `https://unstop.com/competitions?search=${encodeURIComponent(ev.title || 'Belagavi')}`
+  }
 
   const isInsta =
-    ev.source === 'instagram' ||
+    src === 'instagram' ||
     ev.event_id?.includes('fest') ||
-    /fest|cultural|theatre|music|arts/i.test(ev.title || '')
+    /fest|cultural|theatre|music|concert|arts/i.test(ev.title || '')
   if (isInsta) {
-    const slug = (ev.title || 'event').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+    const slug = (ev.title || 'belagavi').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
     return `https://www.instagram.com/explore/tags/${slug || 'belagavifest'}/`
   }
 
   const isLinkedIn =
-    ev.source === 'linkedin' ||
-    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code/i.test(ev.title || '')
+    src === 'linkedin' ||
+    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code|founder|pitch|open source/i.test(ev.title || '')
   if (isLinkedIn) {
-    return `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(
+    return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(
       (ev.title || 'Campus Event') + ' Belagavi'
     )}`
   }
 
-  return `https://sgbit.edu.in/events#${encodeURIComponent(ev.event_id || ev.title || 'post')}`
+  if (/kle|kletech|bvb/.test(textBlob)) return 'https://www.kletech.ac.in/'
+  if (/gogte|\bgit\b/.test(textBlob)) return 'https://git.edu/'
+  if (/\bvtu\b|jnana sangama/.test(textBlob)) return 'https://vtu.ac.in/'
+  if (/sgbit/.test(textBlob)) return 'https://sgbit.edu.in/'
+
+  return `https://www.google.com/search?q=${encodeURIComponent((ev.title || 'Belagavi event') + ' Belagavi')}`
 }
 
 export function getEventSocialMeta(ev) {
@@ -57,16 +88,26 @@ export function getEventSocialMeta(ev) {
     }
   }
 
+  const src = String(ev.source || '').toLowerCase()
   const isInsta =
-    ev.source === 'instagram' ||
+    src === 'instagram' ||
     ev.event_id?.includes('fest') ||
-    /fest|cultural|theatre|music|arts/i.test(ev.title || '')
+    /fest|cultural|theatre|music|concert|arts/i.test(ev.title || '')
   const isLinkedIn =
-    ev.source === 'linkedin' ||
-    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code/i.test(ev.title || '')
+    src === 'linkedin' ||
+    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code|founder|pitch/i.test(ev.title || '')
 
-  const platform = isInsta ? 'Instagram Stream' : isLinkedIn ? 'LinkedIn Campus' : 'Student Bulletin'
-  const author = ev.author || ev.organizer || (isInsta ? 'Belagavi Youth & Fests' : isLinkedIn ? 'Belagavi Tech Guild' : 'SGBIT Campus Community')
+  const platform =
+    src === 'devfolio'
+      ? 'Devfolio'
+      : src === 'unstop'
+      ? 'Unstop'
+      : isInsta
+      ? 'Instagram'
+      : isLinkedIn
+      ? 'LinkedIn'
+      : 'Campus Bulletin'
+  const author = ev.author || ev.organiser || ev.organizer || (isInsta ? 'Belagavi Youth & Fests' : isLinkedIn ? 'Belagavi Tech Guild' : 'SGBIT Campus Community')
   const handle =
     ev.handle ||
     `@${(author || 'belagavi')
@@ -75,10 +116,10 @@ export function getEventSocialMeta(ev) {
       .slice(0, 18)}`
 
   const defaultCaption = isInsta
-    ? `✨ ${ev.title} is happening in Belagavi! Join thousands of students for an unforgettable campus experience at ${ev.venue || 'Belagavi'}. Grab your friends, mark your calendar, and drop by! #Belagavi #CollegeFest #${(ev.category || 'fest').toUpperCase()} #StudentLife #Karnataka`
+    ? `${ev.title} at ${ev.venue || 'Belagavi'}. Share with friends and add to your calendar.`
     : isLinkedIn
-    ? `🚀 Announcing ${ev.title} at ${ev.venue || 'Belagavi'}! A premier gathering for engineering students, researchers, and developers in Belagavi. Network with project leads, showcase your skills, and connect with peer guilds. #Belagavi #Engineering #${(ev.category || 'tech').toUpperCase()} #StudentInnovation #SGBIT`
-    : `📢 ${ev.title} announced for Belagavi collegiate students at ${ev.venue || 'Belagavi'}. Verified by campus peer ambassadors. #UrbanPulse #${(ev.category || 'campus').toUpperCase()} #BelagaviStudents`
+    ? `${ev.title} at ${ev.venue || 'Belagavi'}. Open for students, builders, and campus teams.`
+    : `${ev.title} at ${ev.venue || 'Belagavi'}.`
 
   const caption = ev.caption || defaultCaption
   const likes = ev.likes || (ev.expected_attendance ? Math.round(ev.expected_attendance * 0.18) + 42 : 168)
@@ -155,6 +196,15 @@ export default function EventPostModal({
 
   const handleOpenPostDirectly = () => {
     window.open(postUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const handleWhatsAppShare = () => {
+    if (onShareWhatsApp) {
+      onShareWhatsApp(event)
+      return
+    }
+    const text = `Check out "${event.title}" in ${event.area || event.venue || 'Belagavi'} (${formatDate(event.start || event.start_datetime)}) — ${postUrl}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -242,7 +292,7 @@ export default function EventPostModal({
                     backgroundColor: accentBg,
                   }}
                 >
-                  {isInsta ? '📱 Instagram' : isLinkedIn ? '💼 LinkedIn' : '🎓 SGBIT Bulletin'}
+                  {meta.platform}
                 </span>
               </div>
             </div>
@@ -456,7 +506,7 @@ export default function EventPostModal({
             }}
           >
             <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-dim)' }}>
-              🔗 <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{postUrl}</span>
+              <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{postUrl}</span>
             </div>
             <button
               onClick={handleOpenPostDirectly}
@@ -512,33 +562,41 @@ export default function EventPostModal({
             onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
             onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
           >
-            <span>{isInsta ? '📱 Open on Instagram' : isLinkedIn ? '💼 Open on LinkedIn' : '🚀 Open Original Post'}</span>
+            <span>
+              {meta.platform === 'Devfolio'
+                ? 'Open on Devfolio'
+                : meta.platform === 'Unstop'
+                ? 'Open on Unstop'
+                : isInsta
+                ? 'Open on Instagram'
+                : isLinkedIn
+                ? 'Open on LinkedIn'
+                : 'Open Original Post'}
+            </span>
             <ExternalLink size={14} />
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {/* WhatsApp Share */}
-            {onShareWhatsApp && (
-              <button
-                onClick={() => onShareWhatsApp(event)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid #25D366',
-                  backgroundColor: 'rgba(37, 211, 102, 0.08)',
-                  color: '#128C7E',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Share2 size={13} />
-                <span>WhatsApp</span>
-              </button>
-            )}
+            <button
+              onClick={handleWhatsAppShare}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '9px 14px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid #25D366',
+                backgroundColor: 'rgba(37, 211, 102, 0.08)',
+                color: '#128C7E',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Share2 size={13} />
+              <span>WhatsApp</span>
+            </button>
 
             {/* Interested Button */}
             <button

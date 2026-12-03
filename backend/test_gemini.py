@@ -119,3 +119,33 @@ def test_gemini_chat_with_history():
     assert data["response"] == data["reply"]
 
 
+def test_gemini_agent_training_note_and_feedback(tmp_path, monkeypatch):
+    """Verify inline teaching ('Remember: ...') and feedback recording train agent memory."""
+    import backend.gemini as gem_mod
+    train_file = tmp_path / "agent_training.json"
+    monkeypatch.setattr(gem_mod, "_TRAINING_PATH", train_file)
+
+    teach_res = client.post(
+        "/gemini/chat",
+        json={"agent": "traffic", "message": "Remember: Tilakwadi 2nd gate is clear after 7pm"},
+    )
+    assert teach_res.status_code == 200
+    assert "Tilakwadi 2nd gate" in teach_res.json()["response"]
+
+    fb_res = client.post(
+        "/gemini/feedback",
+        json={"agent": "traffic", "query": "Tilakwadi gate status", "helpful": True},
+    )
+    assert fb_res.status_code == 200
+    assert fb_res.json()["status"] == "trained"
+    assert fb_res.json()["learned_notes"] == 1
+
+    ask_res = client.post(
+        "/gemini/chat",
+        json={"agent": "traffic", "message": "Any update on Tilakwadi gate?"},
+    )
+    assert ask_res.status_code == 200
+    assert "Tilakwadi 2nd gate is clear after 7pm" in ask_res.json()["response"]
+
+
+

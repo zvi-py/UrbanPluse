@@ -21,10 +21,12 @@ import {
   sanitizeUrl,
   containsPhoneOrPrivateAddress,
 } from '../utils/sanitize.js'
+import { API_BASE } from '../utils/apiConfig.js'
 
 const STORAGE_KEYS = {
   initialized: 'up_community_seeded_v1',
   currentUser: 'up_current_username',
+  tabUser: 'up_tab_username',
   profiles: 'up_profiles',
   follows: 'up_follows',
   blocks: 'up_blocks',
@@ -43,6 +45,23 @@ const STORAGE_KEYS = {
   notifications: 'up_notifications',
   postRateLimits: 'up_post_rate_limits',
 }
+
+const SHARED_SYNC_KEY_MAP = [
+  ['profiles', STORAGE_KEYS.profiles, SEED_PROFILES],
+  ['follows', STORAGE_KEYS.follows, SEED_FOLLOWS],
+  ['posts', STORAGE_KEYS.posts, SEED_POSTS],
+  ['comments', STORAGE_KEYS.comments, SEED_COMMENTS],
+  ['likes', STORAGE_KEYS.likes, SEED_LIKES],
+  ['events', STORAGE_KEYS.events, SEED_EVENTS],
+  ['eventSubmissions', STORAGE_KEYS.eventSubmissions, []],
+  ['reports', STORAGE_KEYS.reports, []],
+  ['rooms', STORAGE_KEYS.rooms, SEED_ROOMS],
+  ['roomMessages', STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES],
+  ['dmThreads', STORAGE_KEYS.dmThreads, SEED_DM_THREADS],
+  ['dmMessages', STORAGE_KEYS.dmMessages, SEED_DM_MESSAGES],
+  ['notifications', STORAGE_KEYS.notifications, SEED_NOTIFICATIONS],
+  ['postRateLimits', STORAGE_KEYS.postRateLimits, {}],
+]
 
 function readJson(key, fallback) {
   try {
@@ -63,36 +82,241 @@ function writeJson(key, value) {
 }
 
 const listeners = new Set()
-function notifyChange() {
+let remoteSyncBooted = false
+let serverVersion = 0
+let onlineUsersList = []
+let syncInFlight = false
+let broadcastChannel = null
+
+function getTabScopedUsername() {
+  if (typeof window === 'undefined') return ''
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const paramUser = sanitizeUsername(params.get('user') || '')
+    if (paramUser) {
+      sessionStorage.setItem(STORAGE_KEYS.tabUser, paramUser)
+      return paramUser
+    }
+    const tabUser = sessionStorage.getItem(STORAGE_KEYS.tabUser)
+    if (tabUser) return tabUser
+    return localStorage.getItem(STORAGE_KEYS.currentUser) || ''
+  } catch {
+    return ''
+  }
+}
+
+function setTabScopedUsername(username) {
+  if (typeof window === 'undefined') return
+  try {
+    if (username) {
+      sessionStorage.setItem(STORAGE_KEYS.tabUser, username)
+      localStorage.setItem(STORAGE_KEYS.currentUser, username)
+    } else {
+      sessionStorage.removeItem(STORAGE_KEYS.tabUser)
+    }
+  } catch {}
+}
+
+function getScopedUserKey(baseKey) {
+  const me = getTabScopedUsername() || 'guest'
+  return `${baseKey}__${me}`
+}
+
+function notifyChange(broadcast = true) {
   listeners.forEach((fn) => {
     try {
       fn()
     } catch {}
   })
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('up_data_changed'))
+    } catch {}
+    if (broadcast && broadcastChannel) {
+      try {
+        broadcastChannel.postMessage({ type: 'sync', at: Date.now() })
+      } catch {}
+    }
+  }
+}
+
+function buildSeedSnapshot() {
+  const state = {}
+  SHARED_SYNC_KEY_MAP.forEach(([field, storageKey, fallback]) => {
+    state[field] = readJson(storageKey, fallback)
+  })
+  return state
+}
+
+function applyServerState(serverState, nextVersion, onlineUsers) {
+  if (!serverState || typeof serverState !== 'object') return false
+  let changed = false
+  if (typeof nextVersion === 'number' && nextVersion !== serverVersion) {
+    serverVersion = nextVersion
+    changed = true
+  }
+  if (Array.isArray(onlineUsers)) {
+    const nextStr = JSON.stringify(onlineUsers)
+    if (nextStr !== JSON.stringify(onlineUsersList)) {
+      onlineUsersList = onlineUsers
+      changed = true
+    }
+  }
+  const onlineSet = new Set((onlineUsersList || []).map((u) => String(u).toLowerCase()))
+  SHARED_SYNC_KEY_MAP.forEach(([field, storageKey]) => {
+    if (serverState[field] !== undefined) {
+      let nextVal = serverState[field]
+      if (field === 'profiles' && Array.isArray(nextVal)) {
+        nextVal = nextVal.map((p) => ({
+          ...p,
+          online: onlineSet.has(String(p.username || '').toLowerCase()) || Boolean(p.online),
+        }))
+      }
+      writeJson(storageKey, nextVal)
+    }
+  })
+  return changed
+}
+
+async function pullRemoteState(force = false) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || syncInFlight) return
+  syncInFlight = true
+  try {
+    const qs = !force && serverVersion > 0 ? `?since_version=${serverVersion}` : ''
+    const res = await fetch(`${API_BASE}/community/state${qs}`)
+    if (!res.ok) return
+    const data = await res.json()
+    if (!data?.ok) return
+
+    if (data.version === 0) {
+      const seedRes = await fetch(`${API_BASE}/community/seed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state: buildSeedSnapshot() }),
+      })
+      if (seedRes.ok) {
+        const seeded = await seedRes.json()
+        if (applyServerState(seeded.state, seeded.version, seeded.online_users)) {
+          notifyChange(false)
+        }
+      }
+      return
+    }
+
+    if (data.unchanged) {
+      const onlineChanged =
+        Array.isArray(data.online_users) &&
+        JSON.stringify(data.online_users) !== JSON.stringify(onlineUsersList)
+      if (onlineChanged) {
+        onlineUsersList = data.online_users
+        notifyChange(false)
+      }
+      return
+    }
+
+    if (applyServerState(data.state, data.version, data.online_users)) {
+      notifyChange(false)
+    }
+  } catch {
+    // Graceful offline / test fallback when backend is unreachable
+  } finally {
+    syncInFlight = false
+  }
+}
+
+async function pushMutation(op, payload = {}, explicitActor = null) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') return
+  const actor = explicitActor !== null ? explicitActor : getTabScopedUsername()
+  try {
+    const res = await fetch(`${API_BASE}/community/mutate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op, actor: actor || '', payload }),
+    })
+    if (!res.ok) return
+    const data = await res.json()
+    if (data?.ok && data.state) {
+      applyServerState(data.state, data.version, data.online_users)
+      notifyChange(true)
+    }
+  } catch {}
+}
+
+async function sendPresencePing(username) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !username) return
+  try {
+    const res = await fetch(`${API_BASE}/community/presence`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data?.online_users)) {
+        onlineUsersList = data.online_users
+      }
+    }
+  } catch {}
+}
+
+function initRemoteSync() {
+  if (remoteSyncBooted || typeof window === 'undefined') return
+  remoteSyncBooted = true
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      broadcastChannel = new BroadcastChannel('urbanpulse_community_sync')
+      broadcastChannel.onmessage = () => notifyChange(false)
+    } catch {}
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key && e.key.startsWith('up_')) notifyChange(false)
+  })
+  window.addEventListener('focus', () => pullRemoteState(false))
+
+  pullRemoteState(true)
+  const activeMe = getTabScopedUsername()
+  if (activeMe) sendPresencePing(activeMe)
+
+  setInterval(() => {
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      pullRemoteState(false)
+    }
+  }, 2000)
+
+  setInterval(() => {
+    const me = getTabScopedUsername()
+    if (me && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) {
+      sendPresencePing(me)
+    }
+  }, 15000)
 }
 
 function ensureSeeded() {
   if (typeof window === 'undefined') return
   const already = localStorage.getItem(STORAGE_KEYS.initialized)
-  if (already) return
-  writeJson(STORAGE_KEYS.profiles, SEED_PROFILES)
-  writeJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
-  writeJson(STORAGE_KEYS.blocks, [])
-  writeJson(STORAGE_KEYS.posts, SEED_POSTS)
-  writeJson(STORAGE_KEYS.comments, SEED_COMMENTS)
-  writeJson(STORAGE_KEYS.likes, SEED_LIKES)
-  writeJson(STORAGE_KEYS.savedPosts, [])
-  writeJson(STORAGE_KEYS.events, SEED_EVENTS)
-  writeJson(STORAGE_KEYS.eventSubmissions, [])
-  writeJson(STORAGE_KEYS.reports, [])
-  writeJson(STORAGE_KEYS.rooms, SEED_ROOMS)
-  writeJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES)
-  writeJson(STORAGE_KEYS.roomReadAt, {})
-  writeJson(STORAGE_KEYS.dmThreads, SEED_DM_THREADS)
-  writeJson(STORAGE_KEYS.dmMessages, SEED_DM_MESSAGES)
-  writeJson(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS)
-  writeJson(STORAGE_KEYS.postRateLimits, {})
-  localStorage.setItem(STORAGE_KEYS.initialized, '1')
+  if (!already) {
+    writeJson(STORAGE_KEYS.profiles, SEED_PROFILES)
+    writeJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
+    writeJson(STORAGE_KEYS.blocks, [])
+    writeJson(STORAGE_KEYS.posts, SEED_POSTS)
+    writeJson(STORAGE_KEYS.comments, SEED_COMMENTS)
+    writeJson(STORAGE_KEYS.likes, SEED_LIKES)
+    writeJson(STORAGE_KEYS.savedPosts, [])
+    writeJson(STORAGE_KEYS.events, SEED_EVENTS)
+    writeJson(STORAGE_KEYS.eventSubmissions, [])
+    writeJson(STORAGE_KEYS.reports, [])
+    writeJson(STORAGE_KEYS.rooms, SEED_ROOMS)
+    writeJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES)
+    writeJson(STORAGE_KEYS.roomReadAt, {})
+    writeJson(STORAGE_KEYS.dmThreads, SEED_DM_THREADS)
+    writeJson(STORAGE_KEYS.dmMessages, SEED_DM_MESSAGES)
+    writeJson(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS)
+    writeJson(STORAGE_KEYS.postRateLimits, {})
+    localStorage.setItem(STORAGE_KEYS.initialized, '1')
+  }
+  initRemoteSync()
 }
 
 function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -112,12 +336,22 @@ export const localStore = {
     return () => listeners.delete(listener)
   },
 
+  getOnlineUsers() {
+    ensureSeeded()
+    return [...onlineUsersList]
+  },
+
+  refreshSync() {
+    ensureSeeded()
+    return pullRemoteState(true)
+  },
+
   // ------------------------------------------------------------------
   // Profiles & Auth Session
   // ------------------------------------------------------------------
   getCurrentUsername() {
     ensureSeeded()
-    return localStorage.getItem(STORAGE_KEYS.currentUser) || ''
+    return getTabScopedUsername()
   },
 
   getCurrentProfile() {
@@ -134,9 +368,19 @@ export const localStore = {
     const profiles = readJson(STORAGE_KEYS.profiles, SEED_PROFILES)
     const found = profiles.find((p) => p.username === clean)
     if (!found) throw new Error('Profile not found')
-    localStorage.setItem(STORAGE_KEYS.currentUser, found.username)
+    setTabScopedUsername(found.username)
+    sendPresencePing(found.username)
     notifyChange()
     return found
+  },
+
+  signOutCurrentUser() {
+    ensureSeeded()
+    setTabScopedUsername('')
+    try {
+      localStorage.removeItem(STORAGE_KEYS.currentUser)
+    } catch {}
+    notifyChange()
   },
 
   createProfile(payload) {
@@ -197,10 +441,10 @@ export const localStore = {
     }
 
     writeJson(STORAGE_KEYS.profiles, [newProfile, ...profiles])
-    localStorage.setItem(STORAGE_KEYS.currentUser, newProfile.username)
+    setTabScopedUsername(newProfile.username)
 
     // Welcome notification
-    this.addNotification({
+    const welcomeNotif = this.addNotification({
       recipient_username: newProfile.username,
       type: 'welcome',
       title: `Welcome to UrbanPulse Belagavi, @${newProfile.username}!`,
@@ -208,6 +452,8 @@ export const localStore = {
       target_id: null,
     })
 
+    pushMutation('create_profile', { profile: newProfile, welcomeNotification: welcomeNotif }, newProfile.username)
+    sendPresencePing(newProfile.username)
     notifyChange()
     return newProfile
   },
@@ -263,6 +509,7 @@ export const localStore = {
     }
     profiles[idx] = updated
     writeJson(STORAGE_KEYS.profiles, profiles)
+    pushMutation('update_profile', { username: target, patch: updated }, me)
     notifyChange()
     return updated
   },
@@ -350,12 +597,13 @@ export const localStore = {
     const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
     const idx = follows.findIndex((f) => f.follower === me && f.following === target)
     let nowFollowing = false
+    let followNotif = null
     if (idx >= 0) {
       follows.splice(idx, 1)
     } else {
       follows.push({ follower: me, following: target })
       nowFollowing = true
-      this.addNotification({
+      followNotif = this.addNotification({
         recipient_username: target,
         type: 'follow',
         title: `@${me} started following you`,
@@ -364,16 +612,16 @@ export const localStore = {
       })
     }
     writeJson(STORAGE_KEYS.follows, follows)
+    pushMutation('toggle_follow', { target, notification: followNotif }, me)
     notifyChange()
     return nowFollowing
   },
 
   getBlockedUsers() {
     ensureSeeded()
-    const me = this.getCurrentUsername()
-    const map = readJson(STORAGE_KEYS.blocks, [])
-    if (Array.isArray(map)) return map
-    return map[me] || []
+    const raw = readJson(getScopedUserKey(STORAGE_KEYS.blocks), null)
+    if (Array.isArray(raw)) return raw
+    return readJson(STORAGE_KEYS.blocks, [])
   },
 
   blockUser(targetUsername) {
@@ -381,11 +629,11 @@ export const localStore = {
     const target = sanitizeUsername(targetUsername)
     const me = this.getCurrentUsername()
     if (!target || target === me) return
-    const raw = readJson(STORAGE_KEYS.blocks, [])
-    const list = Array.isArray(raw) ? raw : raw[me] || []
+    const key = getScopedUserKey(STORAGE_KEYS.blocks)
+    const list = this.getBlockedUsers().slice()
     if (!list.includes(target)) {
       list.push(target)
-      writeJson(STORAGE_KEYS.blocks, list)
+      writeJson(key, list)
       // Remove mutual follows
       const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS).filter(
         (f) => !(f.follower === me && f.following === target) && !(f.follower === target && f.following === me)
@@ -398,9 +646,9 @@ export const localStore = {
   unblockUser(targetUsername) {
     ensureSeeded()
     const target = sanitizeUsername(targetUsername)
-    const raw = readJson(STORAGE_KEYS.blocks, [])
-    const list = (Array.isArray(raw) ? raw : []).filter((u) => u !== target)
-    writeJson(STORAGE_KEYS.blocks, list)
+    const key = getScopedUserKey(STORAGE_KEYS.blocks)
+    const list = this.getBlockedUsers().filter((u) => u !== target)
+    writeJson(key, list)
     notifyChange()
   },
 
@@ -412,7 +660,7 @@ export const localStore = {
     const posts = readJson(STORAGE_KEYS.posts, SEED_POSTS)
     const comments = readJson(STORAGE_KEYS.comments, SEED_COMMENTS)
     const likes = readJson(STORAGE_KEYS.likes, SEED_LIKES)
-    const saved = readJson(STORAGE_KEYS.savedPosts, [])
+    const saved = readJson(getScopedUserKey(STORAGE_KEYS.savedPosts), [])
     const blocked = this.getBlockedUsers()
     const me = this.getCurrentUsername()
     const following = new Set(me ? this.getFollowing(me) : [])
@@ -498,6 +746,7 @@ export const localStore = {
     rateMap[me] = [...recentTimestamps, Date.now()]
     writeJson(STORAGE_KEYS.postRateLimits, rateMap)
 
+    pushMutation('create_post', { post: newPost }, me)
     notifyChange()
     return newPost
   },
@@ -513,6 +762,7 @@ export const localStore = {
     }
     posts[idx] = { ...posts[idx], ...patch }
     writeJson(STORAGE_KEYS.posts, posts)
+    pushMutation('update_post', { postId, patch }, me)
     notifyChange()
     return posts[idx]
   },
@@ -531,13 +781,15 @@ export const localStore = {
       liked = true
     }
     writeJson(STORAGE_KEYS.likes, likes)
+    pushMutation('toggle_like', { postId }, me)
     notifyChange()
     return liked
   },
 
   toggleSavePost(postId) {
     ensureSeeded()
-    const saved = readJson(STORAGE_KEYS.savedPosts, [])
+    const key = getScopedUserKey(STORAGE_KEYS.savedPosts)
+    const saved = readJson(key, [])
     const idx = saved.indexOf(postId)
     let isSaved = false
     if (idx >= 0) {
@@ -546,14 +798,14 @@ export const localStore = {
       saved.push(postId)
       isSaved = true
     }
-    writeJson(STORAGE_KEYS.savedPosts, saved)
+    writeJson(key, saved)
     notifyChange()
     return isSaved
   },
 
   getSavedPostIds() {
     ensureSeeded()
-    return readJson(STORAGE_KEYS.savedPosts, [])
+    return readJson(getScopedUserKey(STORAGE_KEYS.savedPosts), [])
   },
 
   listComments(postId) {
@@ -575,7 +827,7 @@ export const localStore = {
     if (piiErr) throw new Error(piiErr)
 
     const comment = {
-      id: `cmt-${Date.now()}`,
+      id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       post_id: postId,
       author_username: me,
       body: clean,
@@ -583,6 +835,21 @@ export const localStore = {
     }
     const comments = readJson(STORAGE_KEYS.comments, SEED_COMMENTS)
     writeJson(STORAGE_KEYS.comments, [...comments, comment])
+
+    const posts = readJson(STORAGE_KEYS.posts, SEED_POSTS)
+    const parentPost = posts.find((p) => p.id === postId)
+    let commentNotif = null
+    if (parentPost && parentPost.author_username && parentPost.author_username !== me) {
+      commentNotif = this.addNotification({
+        recipient_username: parentPost.author_username,
+        type: 'comment',
+        title: `@${me} commented on "${parentPost.title.slice(0, 42)}"`,
+        body: clean.slice(0, 120),
+        target_id: postId,
+      }, { skipRemote: true })
+    }
+
+    pushMutation('add_comment', { comment, notification: commentNotif }, me)
     notifyChange()
     return comment
   },
@@ -660,6 +927,7 @@ export const localStore = {
       interested = true
     }
     writeJson(STORAGE_KEYS.events, events)
+    pushMutation('toggle_interested_event', { eventId }, me)
     notifyChange()
     return interested
   },
@@ -710,6 +978,7 @@ export const localStore = {
 
     const subs = readJson(STORAGE_KEYS.eventSubmissions, [])
     writeJson(STORAGE_KEYS.eventSubmissions, [sub, ...subs])
+    pushMutation('submit_event', { submission: sub }, me)
     notifyChange()
     return sub
   },
@@ -768,7 +1037,7 @@ export const localStore = {
 
       // Trigger "Heads up" notifications if any existing post overlaps within 2km & ±3h
       const posts = readJson(STORAGE_KEYS.posts, SEED_POSTS)
-      const savedIds = readJson(STORAGE_KEYS.savedPosts, [])
+      const savedIds = readJson(getScopedUserKey(STORAGE_KEYS.savedPosts), [])
       const evTime = new Date(newEvent.start_datetime).getTime()
       posts.forEach((post) => {
         if (typeof post.lat !== 'number' || typeof post.lng !== 'number' || !post.event_time) return
@@ -790,6 +1059,9 @@ export const localStore = {
           })
         }
       })
+      pushMutation('review_submission', { subId, decision, approvedEvent: newEvent }, reviewer.username)
+    } else {
+      pushMutation('review_submission', { subId, decision }, reviewer.username)
     }
 
     notifyChange()
@@ -815,6 +1087,7 @@ export const localStore = {
       created_at: new Date().toISOString(),
     }
     writeJson(STORAGE_KEYS.reports, [rep, ...reports])
+    pushMutation('create_report', { report: rep }, me)
     notifyChange()
     return rep
   },
@@ -835,6 +1108,7 @@ export const localStore = {
     if (idx === -1) return null
     reports[idx].status = status
     writeJson(STORAGE_KEYS.reports, reports)
+    pushMutation('resolve_report', { reportId: id, status }, reviewer.username)
     notifyChange()
     return reports[idx]
   },
@@ -866,7 +1140,7 @@ export const localStore = {
     if (piiErr) throw new Error(piiErr)
 
     const msg = {
-      id: `rmsg-${Date.now()}`,
+      id: `rmsg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       room_id: roomId,
       author_username: me,
       body: clean,
@@ -877,6 +1151,28 @@ export const localStore = {
     const msgs = readJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES)
     writeJson(STORAGE_KEYS.roomMessages, [...msgs, msg])
     this.markRoomRead(roomId)
+
+    // Notify @mentioned users
+    const mentionNotifs = []
+    const mentions = new Set((clean.match(/@([a-zA-Z0-9_]+)/g) || []).map((m) => m.slice(1).toLowerCase()))
+    mentions.forEach((uname) => {
+      if (uname && uname !== me && this.getProfile(uname)) {
+        mentionNotifs.push(
+          this.addNotification(
+            {
+              recipient_username: uname,
+              type: 'mention',
+              title: `@${me} mentioned you in #${roomId}`,
+              body: clean.slice(0, 120),
+              target_id: roomId,
+            },
+            { skipRemote: true }
+          )
+        )
+      }
+    })
+
+    pushMutation('send_room_message', { message: msg, notifications: mentionNotifs }, me)
     notifyChange()
     return msg
   },
@@ -899,20 +1195,22 @@ export const localStore = {
     }
     msgs[idx].reactions = reactions
     writeJson(STORAGE_KEYS.roomMessages, msgs)
+    pushMutation('toggle_reaction', { msgId, emoji }, me)
     notifyChange()
   },
 
   markRoomRead(roomId) {
-    const readMap = readJson(STORAGE_KEYS.roomReadAt, {})
+    const key = getScopedUserKey(STORAGE_KEYS.roomReadAt)
+    const readMap = readJson(key, {})
     readMap[roomId] = new Date().toISOString()
-    writeJson(STORAGE_KEYS.roomReadAt, readMap)
+    writeJson(key, readMap)
   },
 
   getRoomUnreadCounts() {
     ensureSeeded()
     const rooms = this.listRooms()
     const msgs = readJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES)
-    const readMap = readJson(STORAGE_KEYS.roomReadAt, {})
+    const readMap = readJson(getScopedUserKey(STORAGE_KEYS.roomReadAt), {})
     const me = this.getCurrentUsername()
     const counts = {}
     rooms.forEach((r) => {
@@ -975,6 +1273,7 @@ export const localStore = {
         last_message_at: new Date().toISOString(),
       }
       writeJson(STORAGE_KEYS.dmThreads, [thread, ...threads])
+      pushMutation('open_dm_thread', { thread }, me)
       notifyChange()
     }
     return thread
@@ -998,7 +1297,7 @@ export const localStore = {
 
     const thread = this.openDmThread(recipient)
     const msg = {
-      id: `dmm-${Date.now()}`,
+      id: `dmm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       thread_id: thread.id,
       sender_username: me,
       recipient_username: recipient,
@@ -1011,12 +1310,26 @@ export const localStore = {
 
     const threads = readJson(STORAGE_KEYS.dmThreads, SEED_DM_THREADS)
     const idx = threads.findIndex((t) => t.id === thread.id)
+    let updatedThread = thread
     if (idx >= 0) {
       threads[idx].last_message = clean
       threads[idx].last_message_at = msg.created_at
+      updatedThread = threads[idx]
       writeJson(STORAGE_KEYS.dmThreads, threads)
     }
 
+    const dmNotif = this.addNotification(
+      {
+        recipient_username: recipient,
+        type: 'dm',
+        title: `New DM from @${me}`,
+        body: clean.slice(0, 120),
+        target_id: thread.id,
+      },
+      { skipRemote: true }
+    )
+
+    pushMutation('send_dm_message', { thread: updatedThread, message: msg, notification: dmNotif }, me)
     notifyChange()
     return msg
   },
@@ -1035,6 +1348,7 @@ export const localStore = {
     })
     if (changed) {
       writeJson(STORAGE_KEYS.dmMessages, msgs)
+      pushMutation('mark_dm_read', { threadId }, me)
       notifyChange()
     }
   },
@@ -1059,7 +1373,7 @@ export const localStore = {
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
   },
 
-  addNotification(notif) {
+  addNotification(notif, { skipRemote = false } = {}) {
     ensureSeeded()
     const all = readJson(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS)
     const entry = {
@@ -1072,7 +1386,10 @@ export const localStore = {
       read: false,
       created_at: new Date().toISOString(),
     }
-    writeJson(STORAGE_KEYS.notifications, [entry, ...all].slice(0, 50))
+    writeJson(STORAGE_KEYS.notifications, [entry, ...all].slice(0, 120))
+    if (!skipRemote) {
+      pushMutation('add_notification', { notification: entry }, getTabScopedUsername())
+    }
     notifyChange()
     return entry
   },
@@ -1084,6 +1401,7 @@ export const localStore = {
     if (idx >= 0) {
       all[idx].read = true
       writeJson(STORAGE_KEYS.notifications, all)
+      pushMutation('mark_notification_read', { notifId: id }, getTabScopedUsername())
       notifyChange()
     }
   },
@@ -1096,6 +1414,7 @@ export const localStore = {
       if (!me || n.recipient_username === me) n.read = true
     })
     writeJson(STORAGE_KEYS.notifications, all)
+    pushMutation('mark_all_notifications_read', {}, me)
     notifyChange()
   },
 

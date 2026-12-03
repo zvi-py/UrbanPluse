@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   X,
   MessageSquare,
   UserPlus,
   UserCheck,
+  Users,
   Edit3,
   Briefcase,
   Award,
@@ -12,7 +13,13 @@ import {
   Ban,
   Check,
   Plus,
-  Database,
+  Grid,
+  Bookmark,
+  Camera,
+  Heart,
+  MessageCircle,
+  Search,
+  MapPin,
   Shield,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
@@ -25,15 +32,16 @@ export default function ProfileModal({
   onClose,
   onOpenProfile,
   onStartDm,
-  onOpenDataVault,
 }) {
   const [tick, setTick] = useState(0)
-  const [activeTab, setActiveTab] = useState('posts') // 'posts' | 'projects'
-  const [listView, setListView] = useState(null) // null | 'followers' | 'following'
+  const [activeTab, setActiveTab] = useState('posts') // 'posts' | 'saved' | 'projects' | 'discover'
+  const [listView, setListView] = useState(null) // null | 'followers' | 'following' | 'friends'
+  const [listSearch, setListSearch] = useState('')
+  const [discoverSearch, setDiscoverSearch] = useState('')
   const [editing, setEditing] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const photoInputRef = useRef(null)
 
-  // Edit form state
   const [editForm, setEditForm] = useState({})
   const [newProjTitle, setNewProjTitle] = useState('')
   const [newProjDesc, setNewProjDesc] = useState('')
@@ -46,8 +54,11 @@ export default function ProfileModal({
 
   useEffect(() => {
     setListView(null)
+    setListSearch('')
+    setDiscoverSearch('')
     setEditing(false)
     setEditError('')
+    setActiveTab('posts')
   }, [username, isOpen])
 
   if (!isOpen || !username) return null
@@ -59,9 +70,36 @@ export default function ProfileModal({
   const isOwn = currentUsername === profile.username
   const followers = dataService.getFollowers(profile.username)
   const following = dataService.getFollowing(profile.username)
+  const followingSet = new Set(following)
+  const mutualFriends = followers.filter((u) => followingSet.has(u))
+
+  const myFollowers = new Set(currentUsername ? dataService.getFollowers(currentUsername) : [])
+  const myFollowing = new Set(currentUsername ? dataService.getFollowing(currentUsername) : [])
+
   const isFollowing = dataService.isFollowing(profile.username)
+  const followsMe = myFollowers.has(profile.username)
+  const isMutualWithMe = isFollowing && followsMe
   const isBlocked = dataService.getBlockedUsers().includes(profile.username)
+
   const userPosts = dataService.listPosts({ author: profile.username })
+  const savedIds = new Set(isOwn && dataService.getSavedPostIds ? dataService.getSavedPostIds() : [])
+  const savedPosts = isOwn ? dataService.listPosts().filter((p) => savedIds.has(p.id)) : []
+
+  const allProfiles = dataService.listProfiles()
+  const suggestedPeople = dataService.getSuggestedProfiles
+    ? dataService.getSuggestedProfiles(currentUsername || profile.username, 12)
+    : allProfiles.filter((p) => p.username !== (currentUsername || profile.username))
+
+  const filteredDiscoverPeople = (discoverSearch.trim()
+    ? allProfiles.filter((p) => {
+        if (p.username === currentUsername) return false
+        const q = discoverSearch.toLowerCase()
+        return `${p.name} ${p.username} ${p.college} ${p.branch} ${(p.skills || []).join(' ')}`
+          .toLowerCase()
+          .includes(q)
+      })
+    : suggestedPeople
+  )
 
   const startEdit = () => {
     setEditForm({
@@ -71,12 +109,32 @@ export default function ProfileModal({
       college: profile.college,
       headline: profile.headline || '',
       bio: profile.bio || '',
+      avatarUrl: profile.avatarUrl || '',
       skills: (profile.skills || []).join(', '),
       interests: (profile.interests || []).join(', '),
       achievements: (profile.achievements || []).join(', '),
       openToCollaborate: Boolean(profile.openToCollaborate),
     })
     setEditing(true)
+  }
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 1024 * 1024 * 2) {
+      setEditError('Please choose an image under 2 MB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '')
+      if (editing) {
+        setEditForm((prev) => ({ ...prev, avatarUrl: dataUrl }))
+      } else if (isOwn) {
+        dataService.updateProfile(profile.username, { avatarUrl: dataUrl })
+      }
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleSaveEdit = (e) => {
@@ -90,6 +148,7 @@ export default function ProfileModal({
         college: editForm.college,
         headline: editForm.headline,
         bio: editForm.bio,
+        avatarUrl: editForm.avatarUrl,
         skills: editForm.skills.split(',').map((s) => s.trim()).filter(Boolean),
         interests: editForm.interests.split(',').map((s) => s.trim()).filter(Boolean),
         achievements: editForm.achievements.split(',').map((s) => s.trim()).filter(Boolean),
@@ -119,6 +178,190 @@ export default function ProfileModal({
     dataService.updateProfile(profile.username, { openToCollaborate: !profile.openToCollaborate })
   }
 
+  const renderUserListRow = (uname) => {
+    const u = dataService.getProfile(uname)
+    if (!u) return null
+    const meFollowing = myFollowing.has(u.username)
+    const meFollowedBy = myFollowers.has(u.username)
+    const isMe = u.username === currentUsername
+    const mutual = meFollowing && meFollowedBy
+
+    return (
+      <div
+        key={u.username}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          padding: '10px 12px',
+          borderRadius: '12px',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-hairline)',
+        }}
+      >
+        <div
+          onClick={() => {
+            setListView(null)
+            onOpenProfile(u.username)
+          }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, cursor: 'pointer' }}
+        >
+          <UserAvatar username={u.username} size={38} showOnlineDot />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{u.name}</span>
+              {mutual && (
+                <span
+                  style={{
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                    color: '#15803D',
+                  }}
+                >
+                  Friends
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              @{u.username} · {u.college}
+            </div>
+          </div>
+        </div>
+
+        {!isMe && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => dataService.toggleFollow(u.username)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-pill)',
+                border: meFollowing ? '1px solid var(--border-hairline)' : 'none',
+                backgroundColor: meFollowing ? 'var(--bg-surface-raised)' : 'var(--accent)',
+                color: meFollowing ? 'var(--text-primary)' : '#FFFFFF',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {meFollowing ? 'Following' : meFollowedBy ? 'Follow Back' : 'Follow'}
+            </button>
+            {onStartDm && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  onStartDm(u.username)
+                }}
+                title={`Message @${u.username}`}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  color: 'var(--text-primary)',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <MessageSquare size={12} />
+                <span>Message</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const listItems = (listView === 'followers' ? followers : listView === 'following' ? following : mutualFriends).filter((uname) => {
+    if (!listSearch.trim()) return true
+    const u = dataService.getProfile(uname)
+    const q = listSearch.toLowerCase()
+    return `${uname} ${u?.name || ''} ${u?.college || ''}`.toLowerCase().includes(q)
+  })
+
+  const renderPostGridCard = (p) => (
+    <div
+      key={p.id}
+      style={{
+        padding: '14px',
+        borderRadius: '14px',
+        border: '1px solid var(--border-hairline)',
+        backgroundColor: 'var(--bg-surface-raised)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '10px',
+      }}
+    >
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+          <span
+            style={{
+              fontSize: '10px',
+              textTransform: 'uppercase',
+              fontWeight: 700,
+              padding: '2px 8px',
+              borderRadius: '999px',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {p.type}
+          </span>
+          <span style={{ fontSize: '11px', color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+            <MapPin size={10} /> {p.area || 'Belagavi'}
+          </span>
+        </div>
+        {p.image && (
+          <img
+            src={p.image}
+            alt={p.title}
+            style={{ width: '100%', height: '140px', objectFit: 'cover', borderRadius: '10px', marginBottom: '8px' }}
+          />
+        )}
+        <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px', lineHeight: 1.35 }}>
+          {p.title}
+        </div>
+        <div
+          style={{
+            fontSize: '12px',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.45,
+            display: '-webkit-box',
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {p.body}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid var(--border-hairline)', fontSize: '11.5px', color: 'var(--text-dim)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Heart size={12} /> {p.likes_count || (p.likes || []).length || 0}
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <MessageCircle size={12} /> {p.comments_count || (p.comments || []).length || 0}
+          </span>
+        </div>
+        <span style={{ fontSize: '10.5px', fontWeight: 600 }}>{p.status}</span>
+      </div>
+    </div>
+  )
+
   return (
     <div
       role="dialog"
@@ -142,7 +385,7 @@ export default function ProfileModal({
       <div
         style={{
           width: '100%',
-          maxWidth: '720px',
+          maxWidth: '760px',
           maxHeight: '92vh',
           overflowY: 'auto',
           backgroundColor: 'var(--bg-surface)',
@@ -151,10 +394,10 @@ export default function ProfileModal({
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
         }}
       >
-        {/* Top bar */}
+        {/* Instagram-style Top Bar */}
         <div
           style={{
-            padding: '16px 22px',
+            padding: '14px 22px',
             borderBottom: '1px solid var(--border-hairline)',
             display: 'flex',
             alignItems: 'center',
@@ -165,10 +408,24 @@ export default function ProfileModal({
             zIndex: 5,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
               @{profile.username}
             </span>
+            {!isOwn && isMutualWithMe && (
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  padding: '2px 9px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                  color: '#15803D',
+                }}
+              >
+                Friends
+              </span>
+            )}
             {profile.role !== 'member' && (
               <span
                 style={{
@@ -188,78 +445,125 @@ export default function ProfileModal({
               </span>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {isOwn && onOpenDataVault && (
-              <button
-                type="button"
-                onClick={onOpenDataVault}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '5px 11px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Database size={12} /> Data Vault
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close profile"
-              style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px' }}
-            >
-              <X size={20} />
-            </button>
-          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close profile"
+            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px' }}
+          >
+            <X size={20} />
+          </button>
         </div>
 
         <div style={{ padding: '22px' }}>
-          {/* Instagram-style Profile Header */}
-          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: '20px' }}>
-            <UserAvatar username={profile.username} size={76} showOnlineDot />
+          {/* Hidden file input for profile photo */}
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            style={{ display: 'none' }}
+          />
 
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+          {/* Instagram Header Row */}
+          <div style={{ display: 'flex', gap: '22px', flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: '18px' }}>
+            <div style={{ position: 'relative', flexShrink: 0 }}>
+              <div
+                style={{
+                  padding: '3px',
+                  borderRadius: '50%',
+                  background: isOwn || isMutualWithMe || profile.openToCollaborate
+                    ? 'linear-gradient(135deg, #930400, #D97706, #0EA5E9)'
+                    : 'var(--border-hairline)',
+                }}
+              >
+                <div style={{ padding: '2px', borderRadius: '50%', backgroundColor: 'var(--bg-surface)' }}>
+                  <UserAvatar username={profile.username} size={82} showOnlineDot />
+                </div>
+              </div>
+              {isOwn && (
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  title="Change profile photo"
+                  style={{
+                    position: 'absolute',
+                    right: '0',
+                    bottom: '0',
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    border: '2px solid var(--bg-surface)',
+                    backgroundColor: 'var(--accent)',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Camera size={13} />
+                </button>
+              )}
+            </div>
+
+            <div style={{ flex: 1, minWidth: '240px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
                 <div>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '21px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                     {profile.name}
                   </h2>
-                  <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
-                    {profile.branch} · {profile.year} · {profile.college}
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                    {profile.college}{profile.branch ? ` · ${profile.branch}` : ''}{profile.year ? ` · ${profile.year}` : ''}
                   </div>
                 </div>
 
                 {/* Action buttons */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   {isOwn ? (
-                    <button
-                      type="button"
-                      onClick={() => (editing ? setEditing(false) : startEdit())}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 14px',
-                        borderRadius: 'var(--radius-pill)',
-                        border: '1px solid var(--border-hairline)',
-                        backgroundColor: 'var(--bg-surface-raised)',
-                        color: 'var(--text-primary)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Edit3 size={13} />
-                      <span>{editing ? 'Cancel Edit' : 'Edit Profile'}</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => (editing ? setEditing(false) : startEdit())}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 14px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface-raised)',
+                          color: 'var(--text-primary)',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Edit3 size={13} />
+                        <span>{editing ? 'Cancel' : 'Edit Profile'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('discover')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 14px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: 'none',
+                          backgroundColor: 'var(--accent)',
+                          color: '#FFFFFF',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <UserPlus size={13} />
+                        <span>Find Friends</span>
+                      </button>
+                    </>
                   ) : (
                     <>
                       <button
@@ -280,7 +584,7 @@ export default function ProfileModal({
                         }}
                       >
                         {isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
-                        <span>{isFollowing ? 'Following' : 'Follow'}</span>
+                        <span>{isFollowing ? 'Following' : followsMe ? 'Follow Back' : 'Follow'}</span>
                       </button>
 
                       <button
@@ -295,9 +599,9 @@ export default function ProfileModal({
                           gap: '6px',
                           padding: '7px 14px',
                           borderRadius: 'var(--radius-pill)',
-                          border: '1px solid var(--agent-student-border)',
-                          backgroundColor: 'var(--agent-student-bg)',
-                          color: 'var(--agent-student)',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface-raised)',
+                          color: 'var(--text-primary)',
                           fontSize: '12px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -349,97 +653,165 @@ export default function ProfileModal({
                 </div>
               </div>
 
-              {/* Instagram stats row */}
-              <div style={{ display: 'flex', gap: '20px', marginBottom: '12px' }}>
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+              {/* Instagram Counts Row: Posts | Followers | Following | Friends */}
+              <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setListView(null)
+                    setActiveTab('posts')
+                  }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                >
                   <strong style={{ color: 'var(--text-primary)' }}>{userPosts.length}</strong> posts
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => setListView(listView === 'followers' ? null : 'followers')}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{followers.length}</strong> followers
                 </button>
                 <button
                   type="button"
                   onClick={() => setListView(listView === 'following' ? null : 'following')}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{following.length}</strong> following
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setListView(listView === 'friends' ? null : 'friends')}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                >
+                  <strong style={{ color: 'var(--text-primary)' }}>{mutualFriends.length}</strong> friends
+                </button>
               </div>
 
+              {/* Bio & Status */}
               {profile.bio && (
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                <p style={{ fontSize: '13px', color: 'var(--text-primary)', margin: '0 0 8px', lineHeight: 1.5 }}>
                   {profile.bio}
                 </p>
               )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                {profile.headline && (
+                  <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '6px' }}>
+                    <Briefcase size={12} color="var(--agent-student)" /> {profile.headline}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleToggleCollab}
+                  disabled={!isOwn}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 9px',
+                    borderRadius: '999px',
+                    border: profile.openToCollaborate ? '1px solid var(--status-ok)' : '1px solid var(--border-hairline)',
+                    backgroundColor: profile.openToCollaborate ? 'var(--status-ok-bg)' : 'var(--bg-surface-raised)',
+                    color: profile.openToCollaborate ? 'var(--status-ok)' : 'var(--text-dim)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: isOwn ? 'pointer' : 'default',
+                  }}
+                >
+                  {profile.openToCollaborate && <Check size={10} />}
+                  <span>{profile.openToCollaborate ? 'Open to collaborate' : 'Not seeking collab'}</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Followers / Following Drawer */}
+          {/* Followers / Following / Friends List Drawer */}
           {listView && (
             <div
               style={{
                 marginBottom: '18px',
                 padding: '14px',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: '14px',
                 backgroundColor: 'var(--bg-surface-raised)',
                 border: '1px solid var(--border-hairline)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-dim)' }}>
-                  {listView} ({listView === 'followers' ? followers.length : following.length})
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {[
+                    { id: 'followers', label: `Followers (${followers.length})` },
+                    { id: 'following', label: `Following (${following.length})` },
+                    { id: 'friends', label: `Friends (${mutualFriends.length})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setListView(tab.id)}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '999px',
+                        border: listView === tab.id ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
+                        backgroundColor: listView === tab.id ? 'var(--accent-light)' : 'var(--bg-surface)',
+                        color: listView === tab.id ? 'var(--accent)' : 'var(--text-secondary)',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => setListView(null)}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: '11px' }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: '11.5px', fontWeight: 600 }}
                 >
                   Close
                 </button>
               </div>
-              {(listView === 'followers' ? followers : following).length === 0 ? (
-                <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>No users here yet.</div>
+
+              <div style={{ position: 'relative', marginBottom: '10px' }}>
+                <Search size={13} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+                <input
+                  type="text"
+                  value={listSearch}
+                  onChange={(e) => setListSearch(e.target.value)}
+                  placeholder={`Filter ${listView}...`}
+                  style={{
+                    width: '100%',
+                    padding: '7px 10px 7px 30px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              {listItems.length === 0 ? (
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)', padding: '12px', textAlign: 'center' }}>
+                  No users found in {listView}.
+                </div>
               ) : (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                  {(listView === 'followers' ? followers : following).map((uname) => (
-                    <div
-                      key={uname}
-                      style={{
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-pill)',
-                        backgroundColor: 'var(--bg-surface)',
-                        border: '1px solid var(--border-hairline)',
-                      }}
-                    >
-                      <UserAvatar
-                        username={uname}
-                        size={24}
-                        showName
-                        showHandle
-                        onClickProfile={(u) => {
-                          setListView(null)
-                          onOpenProfile(u)
-                        }}
-                      />
-                    </div>
-                  ))}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto' }}>
+                  {listItems.map((uname) => renderUserListRow(uname))}
                 </div>
               )}
             </div>
           )}
 
-          {/* Edit Form */}
+          {/* Edit Profile Form */}
           {editing && isOwn && (
             <form
               onSubmit={handleSaveEdit}
               style={{
                 marginBottom: '20px',
                 padding: '16px',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: '14px',
                 backgroundColor: 'var(--bg-surface-raised)',
                 border: '1px solid var(--border-hairline)',
                 display: 'flex',
@@ -447,6 +819,29 @@ export default function ProfileModal({
                 gap: '10px',
               }}
             >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Edit Profile</span>
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Camera size={12} />
+                  <span>{editForm.avatarUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                </button>
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <input
                   type="text"
@@ -463,11 +858,27 @@ export default function ProfileModal({
                   style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
                 />
               </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input
+                  type="text"
+                  value={editForm.branch}
+                  onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })}
+                  placeholder="Branch (e.g. CSE, AI & DS)"
+                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+                />
+                <input
+                  type="text"
+                  value={editForm.year}
+                  onChange={(e) => setEditForm({ ...editForm, year: e.target.value })}
+                  placeholder="Year (e.g. 3rd Year)"
+                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+                />
+              </div>
               <input
                 type="text"
                 value={editForm.headline}
                 onChange={(e) => setEditForm({ ...editForm, headline: e.target.value })}
-                placeholder="LinkedIn-style headline (e.g. ML & Robotics builder)"
+                placeholder="Headline (e.g. ML & Robotics builder)"
                 style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
               />
               <textarea
@@ -512,111 +923,72 @@ export default function ProfileModal({
             </form>
           )}
 
-          {/* LinkedIn-style Block: Headline, Open to Collaborate, Skills, Experience, Achievements */}
-          <div
-            style={{
-              padding: '16px 18px',
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--bg-surface-raised)',
-              border: '1px solid var(--border-hairline)',
-              marginBottom: '18px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Briefcase size={15} color="var(--agent-student)" />
-                <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {profile.headline || `${profile.branch} Student`}
+          {/* Highlights: Skills & Interests pills */}
+          {(profile.skills?.length > 0 || profile.interests?.length > 0 || profile.achievements?.length > 0) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px', alignItems: 'center' }}>
+              {(profile.skills || []).map((s) => (
+                <span
+                  key={s}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '3px 9px',
+                    borderRadius: 'var(--radius-pill)',
+                    backgroundColor: 'var(--agent-student-bg)',
+                    color: 'var(--agent-student)',
+                    border: '1px solid var(--agent-student-border)',
+                  }}
+                >
+                  {s}
                 </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleToggleCollab}
-                disabled={!isOwn}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: profile.openToCollaborate ? '1px solid var(--status-ok)' : '1px solid var(--border-hairline)',
-                  backgroundColor: profile.openToCollaborate ? 'var(--status-ok-bg)' : 'var(--bg-surface)',
-                  color: profile.openToCollaborate ? 'var(--status-ok)' : 'var(--text-dim)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: isOwn ? 'pointer' : 'default',
-                }}
-              >
-                {profile.openToCollaborate && <Check size={11} />}
-                <span>{profile.openToCollaborate ? 'Open to collaborate' : 'Not seeking collab'}</span>
-              </button>
+              ))}
+              {(profile.interests || []).map((it) => (
+                <span
+                  key={it}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '3px 9px',
+                    borderRadius: 'var(--radius-pill)',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  #{it}
+                </span>
+              ))}
+              {(profile.achievements || []).map((ach, i) => (
+                <span
+                  key={i}
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '3px 9px',
+                    borderRadius: 'var(--radius-pill)',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    color: 'var(--accent)',
+                    border: '1px solid var(--border-hairline)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <Award size={10} /> {ach}
+                </span>
+              ))}
             </div>
+          )}
 
-            {profile.skills?.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {profile.skills.map((s) => (
-                  <span
-                    key={s}
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      padding: '3px 9px',
-                      borderRadius: 'var(--radius-pill)',
-                      backgroundColor: 'var(--agent-student-bg)',
-                      color: 'var(--agent-student)',
-                      border: '1px solid var(--agent-student-border)',
-                    }}
-                  >
-                    {s}
-                  </span>
-                ))}
-                {(profile.interests || []).map((it) => (
-                  <span
-                    key={it}
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      padding: '3px 9px',
-                      borderRadius: 'var(--radius-pill)',
-                      backgroundColor: 'var(--bg-surface)',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-hairline)',
-                    }}
-                  >
-                    #{it}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {profile.experience?.length > 0 && (
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Experience:</strong>{' '}
-                {profile.experience.map((ex, i) => `${ex.role} @ ${ex.org} (${ex.period})`).join(' · ')}
-              </div>
-            )}
-
-            {profile.achievements?.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                <Award size={14} color="var(--accent)" />
-                {profile.achievements.map((ach, i) => (
-                  <span key={i} style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                    {ach}{i < profile.achievements.length - 1 ? ' · ' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Tabs: Posts | Projects */}
-          <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-hairline)', paddingBottom: '10px', marginBottom: '14px' }}>
+          {/* Instagram-style Content Tabs */}
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-hairline)', paddingBottom: '10px', marginBottom: '14px' }}>
             <button
               type="button"
               onClick={() => setActiveTab('posts')}
               style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
                 padding: '6px 14px',
                 borderRadius: 'var(--radius-pill)',
                 border: activeTab === 'posts' ? '1px solid var(--accent)' : '1px solid transparent',
@@ -627,12 +999,40 @@ export default function ProfileModal({
                 cursor: 'pointer',
               }}
             >
-              Posts ({userPosts.length})
+              <Grid size={13} />
+              <span>Posts ({userPosts.length})</span>
             </button>
+
+            {isOwn && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('saved')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: activeTab === 'saved' ? '1px solid var(--accent)' : '1px solid transparent',
+                  backgroundColor: activeTab === 'saved' ? 'var(--accent-light)' : 'transparent',
+                  color: activeTab === 'saved' ? 'var(--accent)' : 'var(--text-secondary)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Bookmark size={13} />
+                <span>Saved ({savedPosts.length})</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setActiveTab('projects')}
               style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
                 padding: '6px 14px',
                 borderRadius: 'var(--radius-pill)',
                 border: activeTab === 'projects' ? '1px solid var(--accent)' : '1px solid transparent',
@@ -643,37 +1043,54 @@ export default function ProfileModal({
                 cursor: 'pointer',
               }}
             >
-              Projects ({profile.projects?.length || 0})
+              <Briefcase size={13} />
+              <span>Projects ({profile.projects?.length || 0})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('discover')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 14px',
+                borderRadius: 'var(--radius-pill)',
+                border: activeTab === 'discover' ? '1px solid var(--accent)' : '1px solid transparent',
+                backgroundColor: activeTab === 'discover' ? 'var(--accent-light)' : 'transparent',
+                color: activeTab === 'discover' ? 'var(--accent)' : 'var(--text-secondary)',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Users size={13} />
+              <span>People ({allProfiles.filter((p) => p.username !== currentUsername).length})</span>
             </button>
           </div>
 
           {activeTab === 'posts' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {userPosts.length === 0 ? (
-                <div style={{ padding: '24px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)', border: '1px dashed var(--border-hairline)', borderRadius: 'var(--radius-md)' }}>
-                  No community posts yet.
-                </div>
-              ) : (
-                userPosts.map((p) => (
-                  <div
-                    key={p.id}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-hairline)',
-                      backgroundColor: 'var(--bg-surface-raised)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>
-                      <span style={{ textTransform: 'uppercase', fontWeight: 700 }}>{p.type}</span>
-                      <span>{p.area || 'Belagavi'} · {p.status}</span>
-                    </div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>{p.title}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{p.body}</div>
-                  </div>
-                ))
-              )}
-            </div>
+            userPosts.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)', border: '1px dashed var(--border-hairline)', borderRadius: '12px' }}>
+                No community posts yet.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                {userPosts.map(renderPostGridCard)}
+              </div>
+            )
+          )}
+
+          {activeTab === 'saved' && isOwn && (
+            savedPosts.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)', border: '1px dashed var(--border-hairline)', borderRadius: '12px' }}>
+                No saved posts yet. Tap Save on any feed post to bookmark it here.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                {savedPosts.map(renderPostGridCard)}
+              </div>
+            )
           )}
 
           {activeTab === 'projects' && (
@@ -683,7 +1100,7 @@ export default function ProfileModal({
                   key={idx}
                   style={{
                     padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
+                    borderRadius: '12px',
                     border: '1px solid var(--border-hairline)',
                     backgroundColor: 'var(--bg-surface-raised)',
                     display: 'flex',
@@ -715,7 +1132,7 @@ export default function ProfileModal({
                   onSubmit={handleAddProject}
                   style={{
                     padding: '12px',
-                    borderRadius: 'var(--radius-md)',
+                    borderRadius: '12px',
                     border: '1px dashed var(--border-hairline)',
                     display: 'flex',
                     flexDirection: 'column',
@@ -759,33 +1176,89 @@ export default function ProfileModal({
             </div>
           )}
 
-          {/* Quick Account Switcher on Own Profile (for testing member/mod/admin roles) */}
+          {activeTab === 'discover' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ position: 'relative' }}>
+                <Search size={13} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+                <input
+                  type="text"
+                  value={discoverSearch}
+                  onChange={(e) => setDiscoverSearch(e.target.value)}
+                  placeholder="Search Belagavi people by name, @username, college, or skill..."
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px 8px 30px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12.5px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              {filteredDiscoverPeople.length === 0 ? (
+                <div style={{ padding: '20px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-dim)' }}>
+                  No matching people found.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '300px', overflowY: 'auto' }}>
+                  {filteredDiscoverPeople.map((p) => renderUserListRow(p.username))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Account Switcher on Own Profile for multi-user testing */}
           {isOwn && (
             <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
-              <span>Active role: <strong style={{ color: 'var(--text-primary)' }}>{profile.role}</strong></span>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {['aarav_k', 'diya_deshpande', 'kavya_angadi'].map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    onClick={() => {
-                      dataService.switchCurrentUser(u)
-                      onOpenProfile(u)
-                    }}
-                    style={{
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-pill)',
-                      border: '1px solid var(--border-hairline)',
-                      backgroundColor: 'var(--bg-surface-raised)',
-                      color: 'var(--text-secondary)',
-                      fontSize: '10.5px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Switch to @{u}
-                  </button>
-                ))}
+              <span>Switch account:</span>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {allProfiles
+                  .filter((p) => p.username !== profile.username)
+                  .slice(0, 6)
+                  .map((u) => (
+                    <button
+                      key={u.username}
+                      type="button"
+                      onClick={() => {
+                        dataService.switchCurrentUser(u.username)
+                        onOpenProfile(u.username)
+                      }}
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 'var(--radius-pill)',
+                        border: '1px solid var(--border-hairline)',
+                        backgroundColor: 'var(--bg-surface-raised)',
+                        color: 'var(--text-secondary)',
+                        fontSize: '10.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      @{u.username}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    dataService.signOutCurrentUser()
+                  }}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: '1px solid var(--accent)',
+                    backgroundColor: 'var(--accent-light)',
+                    color: 'var(--accent)',
+                    fontSize: '10.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  + New User
+                </button>
               </div>
             </div>
           )}
