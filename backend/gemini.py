@@ -98,6 +98,7 @@ class GeminiChatRequest(BaseModel):
     messages: Optional[List[Dict[str, Any]]] = Field(None, description="Conversation history alias")
     system: Optional[str] = Field(None, description="Optional custom agent system prompt")
     api_key: Optional[str] = Field(None, description="Optional user-provided Gemini API key")
+    user_name: Optional[str] = Field(None, description="Current logged-in user display name for personalized chat")
 
 
 class GeminiChatResponse(BaseModel):
@@ -166,9 +167,21 @@ def _call_google_gemini_api(
     api_key: str,
     agent: str = "all",
     history: Optional[List[Dict[str, Any]]] = None,
+    user_name: Optional[str] = None,
 ) -> Optional[str]:
     """Directly calls Google Gemini REST API using urllib with persona grounding."""
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={api_key}"
+    clean_first = (user_name or "").strip().split()[0] if (user_name or "").strip() else ""
+    user_guidance = (
+        f" Address the user by first name '{clean_first}' warmly when replying."
+        if clean_first
+        else ""
+    )
+    link_guidance = (
+        " Whenever recommending an UrbanPulse section, include a clickable markdown web link to that page such as "
+        "[Open Belagavi Traffic](/?tab=traffic), [Browse Belagavi Events](/?tab=events), "
+        "[Open Community & Chat](/?tab=student), or [Open Climate & Quiet Spots](/?tab=environment)."
+    )
 
     if agent == "traffic":
         system_instruction = (
@@ -218,6 +231,7 @@ def _call_google_gemini_api(
         )
 
     # Build conversation contents with history capped at last 10 turns
+    system_instruction = f"{system_instruction}{user_guidance}{link_guidance}"
     contents: List[Dict[str, Any]] = []
     if history:
         for turn in history[-10:]:
@@ -266,26 +280,34 @@ def _call_google_gemini_api(
     return None
 
 
-def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str = "all") -> str:
-    """Generates clean, grounded synthesis incorporating live telemetry and learned agent notes."""
+def _grounded_local_synthesis(
+    prompt: str,
+    snapshot: Dict[str, Any],
+    agent: str = "all",
+    user_name: Optional[str] = None,
+) -> str:
+    """Generates clean, grounded synthesis incorporating live telemetry, user name, and web page links."""
     p_lower = prompt.lower().strip()
+    clean_first = (user_name or "").strip().split()[0] if (user_name or "").strip() else ""
+    hi_lead = f"Hi **{clean_first}** — here" if clean_first else "Here"
 
     # Handle inline teaching commands ("remember:", "note:", "update:")
     for prefix in ("remember:", "remember ", "note:", "update:", "learn:"):
         if p_lower.startswith(prefix):
             clean_note = prompt[len(prefix):].strip()
             if clean_note:
-                store = _load_training_store()
-                notes = store.get("notes", [])
-                notes.append({
-                    "agent": agent or "all",
-                    "note": clean_note,
-                    "tokens": _extract_tokens(clean_note),
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                })
-                store["notes"] = notes[-40:]
-                _save_training_store(store)
-                return f"Got it — learned and saved for Belagavi updates: **{clean_note}**"
+                with _TRAINING_LOCK:
+                    store = _load_training_store()
+                    notes = store.get("notes", [])
+                    notes.append({
+                        "agent": agent or "all",
+                        "note": clean_note,
+                        "tokens": _extract_tokens(clean_note),
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    })
+                    store["notes"] = notes[-40:]
+                    _save_training_store(store)
+                return f"Got it{(' ' + clean_first) if clean_first else ''} — learned and saved for Belagavi updates: **{clean_note}**"
 
     learned = _match_learned_notes(agent, prompt)
     learned_suffix = ""
@@ -299,10 +321,11 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str 
         busy_str = ", ".join(f"{l['location']} ({int(l.get('congestion_score', 0) * 100)}% delay)" for l in busy[:2])
         clear_str = ", ".join(f"{l['location']} ({int(l.get('congestion_score', 0) * 100)}% delay)" for l in clear[:2])
         return (
-            "Here is the latest Belagavi traffic picture:\n\n"
+            f"{hi_lead} is the latest Belagavi traffic picture:\n\n"
             f"* **Peak Corridors:** {busy_str or 'Khade Bazar and Khanapur Rd move slowest during rush hours (~75% delay).'}\n"
             f"* **Clearer Corridors (Detour):** {clear_str or 'NH48 Bypass Corridor and Club Road (Camp) are flowing steadily (~28% delay).'}\n"
-            "* **Railway Gates:** Check ROB alerts for Tilakwadi 1st/2nd Gate crossings before heading south."
+            "* **Railway Gates:** Check ROB alerts for Tilakwadi 1st/2nd Gate crossings before heading south.\n"
+            "* **Open Page:** [View Live Corridors & Route Planner](/?tab=traffic)"
             + learned_suffix
         )
 
@@ -313,22 +336,22 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str 
             for e in ev_raw[:3]
         )
         return (
-            "Upcoming Belagavi Events & Gatherings:\n\n"
+            f"{hi_lead} are upcoming Belagavi Events & Gatherings:\n\n"
             + (ev_bullets or "* Open **Belagavi Events** to browse live campus hackathons, fests, and concerts.")
-            + "\n* Click **View Post** on any event card to open the original announcement."
+            + "\n* **Explore All Gatherings:** [Browse Belagavi Events](/?tab=events)"
             + learned_suffix
         )
 
     if agent == "student" or any(k in p_lower for k in ["student", "college", "kle", "git", "vtu", "peer", "project", "friend"]):
         st_raw = snapshot.get("students_raw") or []
         st_bullets = "\n".join(
-            f"* **{s.get('name')}** ({s.get('college')}) — {', '.join((s.get('skills') or [])[:3])}"
+            f"* **{s.get('name')}** ({s.get('college')}) — {', '.join((s.get('skills') or [s.get('branch') or 'Campus Peer'])[:3])}"
             for s in st_raw[:3]
         )
         return (
-            "Belagavi Collegiate Peer & Community Network:\n\n"
+            f"{hi_lead} is your Belagavi Collegiate Peer & Community Network:\n\n"
             + (st_bullets or "* Connect with students across KLE Tech, KLS GIT, SGBIT, and VTU for projects and study groups.")
-            + "\n* Use **Community Posts** and **Chat & Friends** to message peers directly."
+            + "\n* **Connect Now:** [Open Community Posts](/?tab=student) | [Open Chat & Friends](/?tab=student&sub=chat)"
             + learned_suffix
         )
 
@@ -340,19 +363,20 @@ def _grounded_local_synthesis(prompt: str, snapshot: Dict[str, Any], agent: str 
         hum_v = env_raw.get("humidity_percent", "—")
         wind_v = env_raw.get("wind_speed_kmh", "—")
         return (
-            "Belagavi Climate & Quiet Study Conditions:\n\n"
+            f"{hi_lead} are Belagavi's Climate & Quiet Study Conditions:\n\n"
             f"* **Live Air & Weather:** Current AQI is **{aqi_v} ({aqi_c})**, temperature **{temp_v}°C**, humidity **{hum_v}%**, wind **{wind_v} km/h**.\n"
-            "* **Quiet Study Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB) stay under **45 dB**."
+            "* **Quiet Study Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB) stay under **45 dB**.\n"
+            "* **Inspect Wards & Spots:** [Open Climate & Quiet Spots](/?tab=environment) | [View 58-Ward Map](/?tab=environment&sub=map)"
             + learned_suffix
         )
 
     env_raw = snapshot.get("env_raw") or {}
     return (
-        "Belagavi City Snapshot across all 4 guides:\n\n"
-        f"* **Traffic:** {snapshot.get('traffic_text', 'Check Belagavi Traffic for corridor congestion.').splitlines()[0] if snapshot.get('traffic_text') else 'Use Belagavi Traffic for corridor status.'}\n"
-        f"* **Events:** {len(snapshot.get('events_raw') or [])} live events indexed across Belagavi campuses.\n"
-        "* **Community:** Collegiate builders active in **Community Posts** & **Chat & Friends**.\n"
-        f"* **Climate:** Live AQI **{env_raw.get('aqi', '—')}**, temperature **{env_raw.get('temperature_celsius', '—')}°C**, wind **{env_raw.get('wind_speed_kmh', '—')} km/h**."
+        f"{hi_lead} is your Belagavi City Snapshot across all 4 guides:\n\n"
+        f"* **Traffic:** {snapshot.get('traffic_text', 'Check Belagavi Traffic for corridor congestion.').splitlines()[0] if snapshot.get('traffic_text') else 'Use Belagavi Traffic for corridor status.'} — [Open Traffic](/?tab=traffic)\n"
+        f"* **Events:** {len(snapshot.get('events_raw') or [])} live events indexed — [Browse Events](/?tab=events)\n"
+        "* **Community:** Active peers & posts — [Open Community & Chat](/?tab=student)\n"
+        f"* **Climate:** Live AQI **{env_raw.get('aqi', '—')}**, **{env_raw.get('temperature_celsius', '—')}°C** — [Open Climate & AQI](/?tab=environment)"
         + learned_suffix
     )
 
@@ -412,13 +436,19 @@ def gemini_chat(req: GeminiChatRequest, x_gemini_key: Optional[str] = Header(Non
             active_key,
             agent=canonical_agent,
             history=combined_history,
+            user_name=req.user_name,
         )
         if ai_response:
             source = "google_gemini_api"
             model = GEMINI_MODEL
 
     if not ai_response:
-        ai_response = _grounded_local_synthesis(effective_message, snapshot, agent=canonical_agent)
+        ai_response = _grounded_local_synthesis(
+            effective_message,
+            snapshot,
+            agent=canonical_agent,
+            user_name=req.user_name,
+        )
 
     # Record passive query training weight alongside explicit chat turns
     try:

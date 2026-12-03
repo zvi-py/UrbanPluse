@@ -6,6 +6,7 @@ import {
   Leaf,
   MessageSquare,
   Navigation,
+  LogOut,
 } from 'lucide-react'
 
 export default function AppSidebar({
@@ -13,6 +14,7 @@ export default function AppSidebar({
   onSelectTab,
   onOpenHostModal,
   onOpenProfile,
+  onLogout,
   currentProfile,
   unreadDms = 0,
 }) {
@@ -231,6 +233,31 @@ export default function AppSidebar({
                 {currentProfile ? `@${currentProfile.username} · ${currentProfile.college}` : 'Tap to set up identity'}
               </div>
             </div>
+            {onLogout && currentProfile && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onLogout()
+                }}
+                title="Log out"
+                aria-label="Log out from sidebar"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-dim)',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '6px',
+                  flexShrink: 0,
+                }}
+              >
+                <LogOut size={13} />
+              </button>
+            )}
           </div>
         </div>
       )}

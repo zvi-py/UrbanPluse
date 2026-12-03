@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { X, Send, User, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
+import { X, Send, User, ThumbsUp, ThumbsDown, Check, ArrowUpRight } from 'lucide-react'
 import AgentMascot from './AgentMascot.jsx'
 import {
   callBrowserGeminiOrFallback,
@@ -56,7 +56,53 @@ const AGENT_CONFIGS = {
   },
 }
 
-function formatMessageContent(text) {
+function parseInlineLinks(text, keyPrefix, onNavigateLink, accentColor) {
+  const linkRe = /(\[[^\]]+\]\([^)]+\))/g
+  const parts = String(text).split(linkRe)
+  return parts.map((part, i) => {
+    const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
+    if (match) {
+      const label = match[1]
+      const href = match[2]
+      const isInternal = href.startsWith('/') || href.startsWith('?')
+      return (
+        <a
+          key={`${keyPrefix}-lnk-${i}`}
+          href={href}
+          target={isInternal ? undefined : '_blank'}
+          rel={isInternal ? undefined : 'noopener noreferrer'}
+          onClick={(e) => {
+            if (isInternal && onNavigateLink) {
+              e.preventDefault()
+              onNavigateLink(href)
+            }
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '3px',
+            margin: '1px 2px',
+            padding: '2px 8px',
+            borderRadius: '999px',
+            backgroundColor: '#FFFFFF',
+            border: `1px solid ${accentColor || '#930400'}44`,
+            color: accentColor || '#930400',
+            fontWeight: 700,
+            fontSize: '11.5px',
+            textDecoration: 'none',
+            cursor: 'pointer',
+          }}
+        >
+          <span>{label}</span>
+          <ArrowUpRight size={11} />
+        </a>
+      )
+    }
+    return part
+  })
+}
+
+function formatMessageContent(text, onNavigateLink, accentColor) {
   if (!text) return ''
   return text.split('\n').map((line, lIdx) => {
     const trimmed = line.trim()
@@ -65,9 +111,13 @@ function formatMessageContent(text) {
     const segments = contentToParse.split(/(\*\*.*?\*\*)/g)
     const formatted = segments.map((seg, sIdx) =>
       seg.startsWith('**') && seg.endsWith('**') ? (
-        <strong key={sIdx} style={{ fontWeight: 700 }}>{seg.slice(2, -2)}</strong>
+        <strong key={sIdx} style={{ fontWeight: 700 }}>
+          {parseInlineLinks(seg.slice(2, -2), `${lIdx}-b-${sIdx}`, onNavigateLink, accentColor)}
+        </strong>
       ) : (
-        seg
+        <React.Fragment key={sIdx}>
+          {parseInlineLinks(seg, `${lIdx}-t-${sIdx}`, onNavigateLink, accentColor)}
+        </React.Fragment>
       )
     )
     if (isBullet) {
@@ -82,21 +132,43 @@ function formatMessageContent(text) {
   })
 }
 
+function buildWelcomeMessages(firstName) {
+  const hi = firstName ? `Hi ${firstName}! ` : ''
+  return {
+    traffic: [{ id: 'w-t', role: 'assistant', content: `${hi}Ask me about busy Belagavi roads, railway gates, or faster detours — I will share live corridor links too.`, isWelcome: true }],
+    events: [{ id: 'w-e', role: 'assistant', content: `${hi}Ask me about upcoming Belagavi hackathons, concerts, or workshops and jump straight to any event.`, isWelcome: true }],
+    student: [{ id: 'w-s', role: 'assistant', content: `${hi}Ask me to find Belagavi peers for ML, web dev, robotics, or study groups across campus.`, isWelcome: true }],
+    environment: [{ id: 'w-env', role: 'assistant', content: `${hi}Ask me for Belagavi air quality, weather, 58-ward statuses, or quiet reading spots.`, isWelcome: true }],
+  }
+}
+
 export default function AgentChatbotModal({
   agent = 'traffic',
   isOpen = false,
   onClose,
   onSelectAgent,
+  userName = '',
+  onNavigateLink = null,
 }) {
   const currentKey = agent || 'traffic'
   const currentConfig = AGENT_CONFIGS[currentKey] || AGENT_CONFIGS.traffic
+  const firstName = String(userName || '').trim().split(/\s+/)[0]
 
-  const [messagesByAgent, setMessagesByAgent] = useState({
-    traffic: [{ id: 'w-t', role: 'assistant', content: AGENT_CONFIGS.traffic.welcome, isWelcome: true }],
-    events: [{ id: 'w-e', role: 'assistant', content: AGENT_CONFIGS.events.welcome, isWelcome: true }],
-    student: [{ id: 'w-s', role: 'assistant', content: AGENT_CONFIGS.student.welcome, isWelcome: true }],
-    environment: [{ id: 'w-env', role: 'assistant', content: AGENT_CONFIGS.environment.welcome, isWelcome: true }],
-  })
+  const [messagesByAgent, setMessagesByAgent] = useState(() => buildWelcomeMessages(firstName))
+
+  useEffect(() => {
+    setMessagesByAgent((prev) => {
+      const next = { ...prev }
+      const fresh = buildWelcomeMessages(firstName)
+      for (const k of Object.keys(fresh)) {
+        const arr = next[k] || []
+        if (arr.length <= 1 && arr[0]?.isWelcome) {
+          next[k] = fresh[k]
+        }
+      }
+      return next
+    })
+  }, [firstName])
 
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -153,6 +225,7 @@ export default function AgentChatbotModal({
         prompt: promptToSend,
         agent: currentKey,
         history: messagesByAgent[currentKey] || [],
+        userName: firstName,
       })
 
       const isTeaching = /^(remember|note|update|learn)[:\s]/i.test(promptToSend)
@@ -166,7 +239,7 @@ export default function AgentChatbotModal({
           const res = await fetch(`${API_BASE}/gemini/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: promptToSend, agent: currentKey }),
+            body: JSON.stringify({ message: promptToSend, agent: currentKey, user_name: firstName }),
           })
           if (res.ok) {
             const data = await res.json()
@@ -381,7 +454,10 @@ export default function AgentChatbotModal({
                     lineHeight: 1.55,
                   }}
                 >
-                  {formatMessageContent(msg.content)}
+                  {formatMessageContent(msg.content, (href) => {
+                    if (onNavigateLink) onNavigateLink(href)
+                    onClose()
+                  }, currentConfig.accentColor)}
                 </div>
 
                 {/* Lightweight Feedback Training Controls */}

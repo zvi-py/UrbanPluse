@@ -179,10 +179,11 @@ function matchLearnedNotes(agent, prompt, limit = 2) {
     .map((n) => n.note)
 }
 
-export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKey = '', history = [] }) {
+export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKey = '', history = [], userName = '' }) {
+  const firstName = String(userName || '').trim().split(/\s+/)[0]
   if (apiKey && apiKey.trim()) {
     try {
-      const systemPrompt = getAgentSystemPrompt(agent)
+      const systemPrompt = `${getAgentSystemPrompt(agent)}${firstName ? ` Address the user as ${firstName}.` : ''} Include clickable markdown links like [Open Belagavi Events](/?tab=events), [Open Belagavi Traffic](/?tab=traffic), [Open Community & Chat](/?tab=student), or [Open Climate & Quiet Spots](/?tab=environment) when suggesting pages.`
       const contents = (history || [])
         .slice(-8)
         .filter((m) => m && m.content)
@@ -225,7 +226,7 @@ export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKe
     }
   }
 
-  const text = synthesizeBelagaviReply(prompt, agent)
+  const text = synthesizeBelagaviReply(prompt, agent, userName)
   return {
     response: text,
     source: 'belagavi_learned_synthesis',
@@ -249,9 +250,11 @@ function getAgentSystemPrompt(agent) {
   }
 }
 
-export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
+export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '') {
   const raw = String(prompt || '').trim()
   const p = raw.toLowerCase()
+  const firstName = String(userName || '').trim().split(/\s+/)[0]
+  const hiPrefix = firstName ? `Hey **${firstName}** — ` : ''
   const domain =
     agent === 'rover'
       ? 'traffic'
@@ -269,7 +272,7 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
       const taught = raw.slice(prefix.length).trim()
       if (taught) {
         teachAgent(domain, taught)
-        return `Got it — saved and learned for future replies:\n\n* **Learned:** ${taught}`
+        return `Got it${firstName ? ` ${firstName}` : ''} — saved and learned for future replies:\n\n* **Learned:** ${taught}`
       }
     }
   }
@@ -289,9 +292,10 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
     } catch {}
 
     return (
-      'Belagavi Traffic Update:\n\n' +
+      `${hiPrefix}Belagavi Traffic Update:\n\n` +
       '* **Busy Now:** Khade Bazar (~78% load) and Khanapur Rd Udyambag move slowly.\n' +
-      '* **Faster Route:** Take **NH48 Bypass** or **Club Road (Camp)** to skip market signals.' +
+      '* **Faster Route:** Take **NH48 Bypass** or **Club Road (Camp)** to skip market signals.\n' +
+      '* **Live Map & Detours:** [Open Belagavi Traffic](/?tab=traffic)' +
       liveReportLine +
       learnedLine
     )
@@ -307,9 +311,9 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
       ? topEvents.join('\n')
       : '* **KLE Tech Fest** & **SGBIT HackFest** are featured in Belagavi Events.'
     return (
-      `Showing ${liveEvents.length || 'upcoming'} Belagavi events:\n\n` +
+      `${hiPrefix}showing ${liveEvents.length || 'upcoming'} Belagavi events:\n\n` +
       listText +
-      '\n* Open any event card and tap **View Post** to see the original announcement.' +
+      '\n* **Explore & RSVP:** [Browse Belagavi Events](/?tab=events)' +
       learnedLine
     )
   }
@@ -333,26 +337,27 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all') {
       (pr) => `* **${pr.name}** (@${pr.username}, ${pr.college}) — ${(pr.skills || []).slice(0, 3).join(', ')}`
     )
     return (
-      `Connected to ${profiles.length} Belagavi peers and ${posts.length} community posts:\n\n` +
-      (peerBullets.length ? peerBullets.join('\n') : '* Browse **Community Posts** & **Chat & Friends** to connect.') +
+      `${hiPrefix}connected to ${profiles.length} Belagavi peers and ${posts.length} community posts:\n\n` +
+      (peerBullets.length ? peerBullets.join('\n') + '\n' : '') +
+      '* **Jump In:** [Open Community Posts](/?tab=student) | [Open Chat & Friends](/?tab=student&sub=chat)' +
       learnedLine
     )
   }
 
   if (domain === 'environment' || (domain === 'all' && /air|aqi|noise|quiet|weather|climate|library|study/.test(p))) {
     return (
-      'Belagavi Air & Quiet Spots:\n\n' +
-      '* **Air & Weather:** **18–48 AQI (Good)**, mild **25.7°C** with light breeze.\n' +
-      '* **Quiet Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB).' +
+      `${hiPrefix}Belagavi Air & Quiet Spots:\n\n` +
+      '* **Quiet Study Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB).\n' +
+      '* **Check Live Air & Map:** [Open Climate & Quiet Spots](/?tab=environment) | [View 58-Ward Map](/?tab=environment&sub=map)' +
       learnedLine
     )
   }
 
   return (
-    'Quick Belagavi Summary:\n\n' +
-    '* **Traffic:** Market Area is slow; NH48 Bypass and Club Road are clear.\n' +
-    '* **Events & Community:** Open **Belagavi Events** or **Community & Chat** to connect.\n' +
-    '* **Climate:** Clean air (Good AQI) and calm libraries under 42 dB.' +
+    `${hiPrefix}quick Belagavi Summary:\n\n` +
+    '* **Traffic:** [Open Belagavi Traffic](/?tab=traffic) for live corridors and detours.\n' +
+    '* **Events & Community:** [Browse Belagavi Events](/?tab=events) | [Open Community & Chat](/?tab=student)\n' +
+    '* **Climate:** [Open Climate & Quiet Spots](/?tab=environment) for live AQI & quiet rooms.' +
     learnedLine
   )
 }

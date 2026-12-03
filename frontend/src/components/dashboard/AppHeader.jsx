@@ -5,6 +5,7 @@ import {
   Moon,
   Clock,
   Lock,
+  LogOut,
   Bell,
   Search,
   X,
@@ -22,6 +23,7 @@ export default function AppHeader({
   onToggleTheme,
   onOpenProfile,
   onLock,
+  onLogout,
   currentProfile,
   unreadNotifications = 0,
   onOpenNotifications,
@@ -600,11 +602,38 @@ export default function AppHeader({
           </button>
         )}
 
-        {/* Lock / Sign Out Button */}
+        {/* Log Out Account Button */}
+        {onLogout && currentProfile && (
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Log out and switch profile"
+            aria-label="Log out"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '5px 10px',
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--bg-surface-raised)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-secondary)',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <LogOut size={13} />
+            <span className="desktop-only">Log out</span>
+          </button>
+        )}
+
+        {/* Lock / Passcode Gate Button */}
         {onLock && (
           <button
             onClick={onLock}
-            title="Lock Dashboard (Return to Login Gate)"
+            title="Lock Dashboard (Return to Passcode Gate)"
             style={{
               background: 'var(--bg-surface-raised)',
               border: '1px solid var(--border-hairline)',

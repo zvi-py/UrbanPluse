@@ -156,6 +156,35 @@ export default function App() {
     setIsAuthenticated(false)
   }, [])
 
+  const handleLogout = useCallback(() => {
+    dataService.signOutCurrentUser()
+    setProfileModalUsername(null)
+    setActiveChatAgent(null)
+    setShowAgentBrief(false)
+    setActiveTab('home')
+    setCommunityTick((t) => t + 1)
+  }, [])
+
+  const handleNavigateFromChat = useCallback((href) => {
+    try {
+      const url = new URL(href, window.location.origin)
+      const tab = url.searchParams.get('tab')
+      const sub = url.searchParams.get('sub')
+      if (tab) {
+        const normalized = normalizeTab(tab)
+        if (normalized === 'student' && sub === 'chat') {
+          setStudentSubView('chat')
+        } else if (normalized === 'student') {
+          setStudentSubView('feed')
+        }
+        if (normalized === 'environment' && sub === 'map') {
+          setGlobalWardId(1)
+        }
+        setActiveTab(normalized)
+      }
+    } catch {}
+  }, [])
+
   // Apply theme to document
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -327,6 +356,7 @@ export default function App() {
             onSelectTab={handleSelectTab}
             onOpenHostModal={() => setIsHostModalOpen(true)}
             onOpenProfile={handleOpenProfile}
+            onLogout={handleLogout}
             currentProfile={currentProfile}
             unreadDms={unreadDms}
           />
@@ -343,6 +373,7 @@ export default function App() {
           unreadNotifications={unreadNotifications}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onLock={handleLock}
+          onLogout={handleLogout}
           trafficLocations={resolvedTrafficData?.locations || []}
           backendEvents={resolvedEvents?.events || (Array.isArray(resolvedEvents) ? resolvedEvents : [])}
           onSelectSearchEvent={(ev) => {
@@ -526,6 +557,8 @@ export default function App() {
         onClose={() => setActiveChatAgent(null)}
         agent={activeChatAgent || 'traffic'}
         onSelectAgent={(ag) => setActiveChatAgent(ag)}
+        userName={currentProfile?.name || currentProfile?.username || ''}
+        onNavigateLink={handleNavigateFromChat}
       />
 
       {/* 6. Host Event Slide-over Modal Form */}

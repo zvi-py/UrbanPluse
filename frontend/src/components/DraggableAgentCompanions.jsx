@@ -349,9 +349,20 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
 
   const [snapIndicator, setSnapIndicator] = useState(null)
 
-  const lastGuardianTouchRef = useRef(Date.now())
+  const lastTouchRef = useRef({
+    traffic: Date.now(),
+    events: Date.now(),
+    student: Date.now(),
+    environment: Date.now(),
+  })
+  const nextSleepWindowRef = useRef({
+    traffic: Date.now() + 9000 + Math.random() * 14000,
+    events: Date.now() + 11000 + Math.random() * 14000,
+    student: Date.now() + 10000 + Math.random() * 14000,
+    environment: Date.now() + 9000,
+  })
 
-  // Pet Sleep & Idle States (Red/Pink/Blue stay awake; Green Eco Guardian sleeps peacefully after idle)
+  // Random sleep states across all 4 mascots (hover/click wakes any mascot calmly)
   const [sleepStates, setSleepStates] = useState(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -401,8 +412,12 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
 
   // Calmly wake up a specific agent (no jump, no popup text or emojis)
   const wakeUpAgent = useCallback((agentId) => {
-    if (agentId === 'environment') {
-      lastGuardianTouchRef.current = Date.now()
+    const now = Date.now()
+    if (lastTouchRef.current) {
+      lastTouchRef.current[agentId] = now
+    }
+    if (nextSleepWindowRef.current) {
+      nextSleepWindowRef.current[agentId] = now + (agentId === 'environment' ? 9000 : 12000 + Math.random() * 16000)
     }
     setSleepStates((prev) => ({ ...prev, [agentId]: false }))
   }, [])
@@ -461,19 +476,38 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
     }
   }, [])
 
-  // Green Eco Guardian automatically sleeps after 9 seconds when left undisturbed
+  // All 4 mascots can drift off randomly when left untouched, and gently wake back up
   useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search)
+      if (p.get('sleep') === 'false' || p.get('sleep') === 'true') return undefined
+    } catch {}
+
     const sleepCheckInterval = setInterval(() => {
-      const idleForGuardian = Date.now() - lastGuardianTouchRef.current
-      if (idleForGuardian >= 9000 && !sleepStatesRef.current.environment) {
-        setSleepStates((prev) => (prev.environment ? prev : { ...prev, environment: true }))
-        const el = mascotDomRefs.current.environment
-        if (el) {
-          el.style.setProperty('--eye-x', '0px')
-          el.style.setProperty('--eye-y', '0px')
+      const now = Date.now()
+      MASCOT_CONFIGS.forEach((ag) => {
+        const isAsleep = Boolean(sleepStatesRef.current[ag.id])
+        const targetAt = nextSleepWindowRef.current[ag.id] || now + 10000
+        if (now < targetAt) return
+
+        if (!isAsleep) {
+          // Drift to sleep
+          setSleepStates((prev) => (prev[ag.id] ? prev : { ...prev, [ag.id]: true }))
+          const el = mascotDomRefs.current[ag.id]
+          if (el) {
+            el.style.setProperty('--eye-x', '0px')
+            el.style.setProperty('--eye-y', '0px')
+          }
+          // Non-guardian mascots wake randomly after a short nap; Eco Guardian sleeps until disturbed or long nap
+          const napDuration = ag.id === 'environment' ? 28000 + Math.random() * 18000 : 8000 + Math.random() * 11000
+          nextSleepWindowRef.current[ag.id] = now + napDuration
+        } else if (ag.id !== 'environment' || Math.random() < 0.45) {
+          // Wake back up randomly
+          setSleepStates((prev) => (!prev[ag.id] ? prev : { ...prev, [ag.id]: false }))
+          nextSleepWindowRef.current[ag.id] = now + 11000 + Math.random() * 16000
         }
-      }
-    }, 1000)
+      })
+    }, 1500)
 
     return () => clearInterval(sleepCheckInterval)
   }, [])
@@ -739,9 +773,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
         return next
       })
     } else {
-      if (agentId === 'environment') {
-        lastGuardianTouchRef.current = Date.now()
-      }
+      lastTouchRef.current[agentId] = Date.now()
       if (sleepStates[agentId]) {
         wakeUpAgent(agentId)
       }
@@ -754,9 +786,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
   // Hover enter: calmly wake if asleep (no jump, no text or emoji popups)
   const handlePointerEnter = (agentId) => {
     setHoveredAgent(agentId)
-    if (agentId === 'environment') {
-      lastGuardianTouchRef.current = Date.now()
-    }
+    lastTouchRef.current[agentId] = Date.now()
     if (sleepStates[agentId]) {
       wakeUpAgent(agentId)
     }
