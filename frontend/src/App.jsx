@@ -317,15 +317,17 @@ export default function App() {
   return (
     <>
       <div className="video-dashboard-layout">
-        {/* 1. Left Fixed Sidebar */}
-        <AppSidebar
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          onOpenHostModal={() => setIsHostModalOpen(true)}
-          onOpenProfile={() => handleOpenProfile()}
-          currentProfile={currentProfile}
-          unreadDms={unreadDms}
-        />
+        {/* 1. Left Fixed Sidebar (hidden on clean full-width Home welcome menu) */}
+        {activeTab !== 'home' && (
+          <AppSidebar
+            activeTab={activeTab}
+            onSelectTab={handleSelectTab}
+            onOpenHostModal={() => setIsHostModalOpen(true)}
+            onOpenProfile={() => handleOpenProfile()}
+            currentProfile={currentProfile}
+            unreadDms={unreadDms}
+          />
+        )}
 
       {/* Main Column (Header + Dynamic Stage) */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
