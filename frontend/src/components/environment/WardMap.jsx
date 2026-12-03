@@ -42,14 +42,14 @@ export function getWardLayerData(w, activeLayer) {
     return {
       status: 'unverified',
       color: 'transparent',
-      borderColor: '#94A3B8', // High-contrast visible neutral slate
+      borderColor: '#94A3B8',
       borderDash: '6, 6',
-      badgeBg: 'rgba(100, 116, 139, 0.15)',
-      badgeColor: '#94A3B8',
-      label: 'Unverified (Awaiting Measurements)',
-      shortStatus: 'Unverified (ntg)',
+      badgeBg: 'rgba(100, 116, 139, 0.12)',
+      badgeColor: '#64748B',
+      label: 'Unverified (Awaiting Sensor)',
+      shortStatus: 'Unverified',
       valDisplay: 'Awaiting Physical Sensor Deployment',
-      details: 'Peripheral municipal boundary mesh. No verified physical sensor node deployed. Strictly unclassified (no false alert).'
+      details: 'Peripheral municipal boundary. No continuous sensor station active yet.'
     }
   }
 
@@ -59,38 +59,38 @@ export function getWardLayerData(w, activeLayer) {
     if (w.status === 'critical' || aqi > 200) {
       return {
         status: 'critical',
-        color: '#EF4444', // Red
-        borderColor: '#DC2626',
-        badgeBg: 'rgba(239, 68, 68, 0.18)',
-        badgeColor: '#FCA5A5',
-        label: 'Air Quality: High-Priority Anomaly',
-        shortStatus: `High Anomaly (AQI ${aqi})`,
-        valDisplay: `${aqi} AQI • Very Poor • Industrial Surge`,
-        details: 'Severe PM2.5/PM10 particulate surge exceeding CPCB National Ambient Air Quality Standards.'
+        color: '#EF4444',
+        borderColor: '#B91C1C',
+        badgeBg: 'rgba(239, 68, 68, 0.12)',
+        badgeColor: '#B91C1C',
+        label: 'Air Quality: Poor / High Particulate',
+        shortStatus: `Poor (AQI ${aqi})`,
+        valDisplay: `${aqi} AQI • High Dust & Particulates`,
+        details: 'Elevated PM2.5/PM10 concentration exceeding CPCB safe limits.'
       }
     } else if (w.status === 'moderate' || aqi > 100) {
       return {
         status: 'moderate',
-        color: '#EAB308', // Yellow
-        borderColor: '#CA8A04',
-        badgeBg: 'rgba(234, 179, 8, 0.18)',
-        badgeColor: '#FDE047',
-        label: 'Air Quality: Moderate Anomaly',
-        shortStatus: `Moderate Anomaly (AQI ${aqi})`,
-        valDisplay: `${aqi} AQI • Moderate Exceedance`,
-        details: 'Elevated particulate concentrations from traffic congestion and commercial activities.'
+        color: '#EAB308',
+        borderColor: '#B45309',
+        badgeBg: 'rgba(234, 179, 8, 0.14)',
+        badgeColor: '#B45309',
+        label: 'Air Quality: Moderate',
+        shortStatus: `Moderate (AQI ${aqi})`,
+        valDisplay: `${aqi} AQI • Moderate Traffic Dust`,
+        details: 'Moderate particulate buildup near busy junctions and commercial roads.'
       }
     } else {
       return {
         status: 'normal',
-        color: '#22C55E', // Green
-        borderColor: '#16A34A',
-        badgeBg: 'rgba(34, 197, 94, 0.18)',
-        badgeColor: '#4ADE80',
-        label: 'Air Quality: Normal / Safe',
-        shortStatus: `Normal (AQI ${aqi})`,
-        valDisplay: `${aqi} AQI • Satisfactory NAAQS`,
-        details: 'Ambient air quality complies with CPCB NAAQS safe ambient standards.'
+        color: '#16A34A',
+        borderColor: '#15803D',
+        badgeBg: 'rgba(22, 163, 74, 0.12)',
+        badgeColor: '#15803D',
+        label: 'Air Quality: Clean / Satisfactory',
+        shortStatus: `Clean (AQI ${aqi})`,
+        valDisplay: `${aqi} AQI • Clean Ambient Air`,
+        details: 'Air quality stays comfortably within CPCB safe limits.'
       }
     }
   }
@@ -102,38 +102,38 @@ export function getWardLayerData(w, activeLayer) {
     if (w.status === 'critical' || temp >= 31.0) {
       return {
         status: 'critical',
-        color: '#EF4444', // Red
-        borderColor: '#DC2626',
-        badgeBg: 'rgba(239, 68, 68, 0.18)',
-        badgeColor: '#FCA5A5',
-        label: 'Weather: High Thermal Inversion',
-        shortStatus: `High Anomaly (${temp}°C)`,
-        valDisplay: `${temp}°C • ${rh}% RH • Thermal Trap`,
-        details: 'Industrial thermal emission trap with suppressed convective dispersion.'
+        color: '#EF4444',
+        borderColor: '#B91C1C',
+        badgeBg: 'rgba(239, 68, 68, 0.12)',
+        badgeColor: '#B91C1C',
+        label: 'Weather: Heat Hotspot',
+        shortStatus: `Warm (${temp}°C)`,
+        valDisplay: `${temp}°C • ${rh}% Humidity • Heat Pocket`,
+        details: 'Higher afternoon surface warmth with limited street tree cover.'
       }
     } else if (w.status === 'moderate' || temp >= 28.0) {
       return {
         status: 'moderate',
-        color: '#EAB308', // Yellow
-        borderColor: '#CA8A04',
-        badgeBg: 'rgba(234, 179, 8, 0.18)',
-        badgeColor: '#FDE047',
-        label: 'Weather: Moderate Heat Island',
-        shortStatus: `Moderate Variance (${temp}°C)`,
-        valDisplay: `${temp}°C • ${rh}% RH • Urban Heat Island`,
-        details: 'Asphalt & traffic thermal retention creating local microclimate variance.'
+        color: '#EAB308',
+        borderColor: '#B45309',
+        badgeBg: 'rgba(234, 179, 8, 0.14)',
+        badgeColor: '#B45309',
+        label: 'Weather: Mild Urban Warmth',
+        shortStatus: `Mild (${temp}°C)`,
+        valDisplay: `${temp}°C • ${rh}% Humidity • Busy Street`,
+        details: 'Moderate daytime warmth around dense asphalt corridors.'
       }
     } else {
       return {
         status: 'normal',
-        color: '#22C55E', // Green
-        borderColor: '#16A34A',
-        badgeBg: 'rgba(34, 197, 94, 0.18)',
-        badgeColor: '#4ADE80',
-        label: 'Weather: Normal Microclimate',
-        shortStatus: `Normal (${temp}°C)`,
-        valDisplay: `${temp}°C • ${rh}% RH • Normal Winds`,
-        details: 'Temperate climate, open canopy cover, and stable convective ventilation.'
+        color: '#16A34A',
+        borderColor: '#15803D',
+        badgeBg: 'rgba(22, 163, 74, 0.12)',
+        badgeColor: '#15803D',
+        label: 'Weather: Comfortable Microclimate',
+        shortStatus: `Pleasant (${temp}°C)`,
+        valDisplay: `${temp}°C • ${rh}% Humidity • Cool Breeze`,
+        details: 'Comfortable temperature with good tree canopy and airflow.'
       }
     }
   }
@@ -144,78 +144,78 @@ export function getWardLayerData(w, activeLayer) {
     if (w.status === 'critical' || db >= 75.0) {
       return {
         status: 'critical',
-        color: '#EF4444', // Red
-        borderColor: '#DC2626',
-        badgeBg: 'rgba(239, 68, 68, 0.18)',
-        badgeColor: '#FCA5A5',
-        label: 'Noise: High Acoustic Anomaly',
-        shortStatus: `High Anomaly (${db} dB)`,
-        valDisplay: `${db} dB • Industrial Machinery`,
-        details: 'Heavy industrial forge, metal stamping, and transport exceeding municipal limits.'
+        color: '#EF4444',
+        borderColor: '#B91C1C',
+        badgeBg: 'rgba(239, 68, 68, 0.12)',
+        badgeColor: '#B91C1C',
+        label: 'Noise: High Noise Corridor',
+        shortStatus: `Loud (${db} dB)`,
+        valDisplay: `${db} dB • Heavy Traffic / Industry`,
+        details: 'Elevated decibel levels from heavy vehicles or industrial workshops.'
       }
     } else if (w.status === 'moderate' || db >= 68.0) {
       return {
         status: 'moderate',
-        color: '#EAB308', // Yellow
-        borderColor: '#CA8A04',
-        badgeBg: 'rgba(234, 179, 8, 0.18)',
-        badgeColor: '#FDE047',
-        label: 'Noise: Moderate Acoustic Disturbance',
-        shortStatus: `Moderate Anomaly (${db} dB)`,
-        valDisplay: `${db} dB • Traffic & Event Sound`,
-        details: 'Central bus terminus, junction horns, and fest loudspeaker nuisance.'
+        color: '#EAB308',
+        borderColor: '#B45309',
+        badgeBg: 'rgba(234, 179, 8, 0.14)',
+        badgeColor: '#B45309',
+        label: 'Noise: Moderate Street Noise',
+        shortStatus: `Busy (${db} dB)`,
+        valDisplay: `${db} dB • Active Market / Traffic`,
+        details: 'Peak-hour road traffic and commercial activity noise.'
       }
     } else {
       return {
         status: 'normal',
-        color: '#22C55E', // Green
-        borderColor: '#16A34A',
-        badgeBg: 'rgba(34, 197, 94, 0.18)',
-        badgeColor: '#4ADE80',
-        label: 'Noise: Normal Acoustic Levels',
-        shortStatus: `Normal (${db} dB)`,
-        valDisplay: `${db} dB • Permissible Ambient Range`,
-        details: 'Ambient acoustic levels well within municipal daytime decibel limits (<60 dB).'
+        color: '#16A34A',
+        borderColor: '#15803D',
+        badgeBg: 'rgba(22, 163, 74, 0.12)',
+        badgeColor: '#15803D',
+        label: 'Noise: Calm / Residential',
+        shortStatus: `Calm (${db} dB)`,
+        valDisplay: `${db} dB • Within Calm Range`,
+        details: 'Quiet residential or campus stretch within safe daytime limits.'
       }
     }
   }
 
-  // 4. ANOMALY STATUS LAYER (Multivariate AI Isolation Forest)
+  // 4. OVERALL WARD STATUS LAYER
   if (w.status === 'critical' || w.anomaly_details?.priority === 'critical') {
     return {
       status: 'critical',
-      color: '#EF4444', // Red
-      borderColor: '#DC2626',
-      badgeBg: 'rgba(239, 68, 68, 0.18)',
-      badgeColor: '#FCA5A5',
-      label: 'High-Priority Anomaly / Exceedance',
-      shortStatus: 'High Anomaly (AI Outlier)',
-      valDisplay: 'Multi-Feature Outlier Spike',
-      details: w.anomaly_details?.reason || 'Multi-feature threshold exceedance flagged by Isolation Forest model.'
+      color: '#EF4444',
+      borderColor: '#B91C1C',
+      badgeBg: 'rgba(239, 68, 68, 0.12)',
+      badgeColor: '#B91C1C',
+      label: 'High-Priority Environmental Alert',
+      shortStatus: 'Alert (Elevated)',
+      valDisplay: 'Elevated Pollution / Noise Level',
+      details: w.anomaly_details?.reason || 'Particulate or noise spike flagged above city baseline.'
     }
   } else if (w.status === 'moderate' || w.anomaly_details?.priority === 'warning' || w.anomaly_details?.is_anomaly) {
     return {
       status: 'moderate',
-      color: '#EAB308', // Yellow
-      borderColor: '#CA8A04',
-      badgeBg: 'rgba(234, 179, 8, 0.18)',
-      badgeColor: '#FDE047',
-      label: 'Moderate Anomaly Detected',
-      shortStatus: 'Moderate Anomaly (AI Outlier)',
-      valDisplay: 'Statistical Deviation Flagged',
-      details: w.anomaly_details?.reason || 'Significant departure from historical diurnal baseline.'
+      color: '#EAB308',
+      borderColor: '#B45309',
+      badgeBg: 'rgba(234, 179, 8, 0.14)',
+      badgeColor: '#B45309',
+      label: 'Moderate Watch Zone',
+      shortStatus: 'Moderate Watch',
+      valDisplay: 'Slightly Above Normal Baseline',
+      details: w.anomaly_details?.reason || 'Moderate traffic dust or peak-hour activity noticed.'
     }
   } else {
     return {
       status: 'normal',
-      color: '#22C55E', // Green
-      borderColor: '#16A34A',
-      badgeBg: 'rgba(34, 197, 94, 0.18)',
-      badgeColor: '#4ADE80',
-      label: 'Normal / Safe (Available Data)',
-      shortStatus: 'Normal Baseline (Safe)',
-      valDisplay: 'Baseline Alignment',
-      details: 'All environmental sensors operating within historical nominal baselines.'
+      color: '#16A34A',
+      borderColor: '#15803D',
+      badgeBg: 'rgba(22, 163, 74, 0.12)',
+      badgeColor: '#15803D',
+      label: 'Normal / Clean Conditions',
+      shortStatus: 'Normal (Safe)',
+      valDisplay: 'Clean Baseline Conditions',
+      details: 'Air quality, temperature, and ambient noise are within normal range.'
     }
   }
 }
@@ -223,6 +223,14 @@ export function getWardLayerData(w, activeLayer) {
 export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeWard, setActiveWard] = useState(null)
+
+  React.useEffect(() => {
+    if (!selectedWardId) return
+    const matched = wards.find(
+      (w) => w.ward_id === selectedWardId || w.ward_number === selectedWardId
+    )
+    if (matched) setActiveWard(matched)
+  }, [selectedWardId, wards])
   const [filterType, setFilterType] = useState('all') // all, live, grey
   const [activeLayer, setActiveLayer] = useState('anomaly') // anomaly, air, weather, noise
   const [mapProvider, setMapProvider] = useState('osm')
@@ -284,72 +292,75 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
   }, [activeWard])
 
   const layerLabels = {
-    anomaly: 'AI Anomaly Status (Isolation Forest)',
-    air: 'Air Quality & CPCB NAAQS Standard',
-    weather: 'Weather & Meteorological Intelligence',
-    noise: 'Noise Intelligence & Acoustic Detection'
+    anomaly: 'Overall Ward Conditions (Air, Heat & Noise)',
+    air: 'Air Quality Index (CPCB Standards)',
+    weather: 'Temperature & Local Microclimate',
+    noise: 'Street & Industrial Noise Levels'
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      width: '100%',
-      height: 'calc(100vh - 120px)',
-      minHeight: '620px',
-      background: '#0B1120',
-      borderRadius: '12px',
-      overflow: 'hidden',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
-      position: 'relative'
-    }}>
-      {/* 1. LEFT SIDEBAR PANEL (Matching Screenshot 4) */}
+    <div
+      className="ward-map-shell"
+      style={{
+        display: 'flex',
+        width: '100%',
+        height: '100%',
+        minHeight: '580px',
+        background: 'var(--bg-surface-raised, #FAF9F7)',
+        borderRadius: '10px',
+        overflow: 'hidden',
+        border: '1px solid var(--border-hairline)',
+        position: 'relative'
+      }}
+    >
+      {/* 1. LEFT SIDEBAR PANEL */}
       <div style={{
-        width: '320px',
-        minWidth: '320px',
-        background: '#111827',
-        borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+        width: '300px',
+        minWidth: '300px',
+        background: 'var(--bg-surface, #FFFFFF)',
+        borderRight: '1px solid var(--border-hairline)',
         display: 'flex',
         flexDirection: 'column',
         zIndex: 20
       }}>
         {/* Panel Header */}
-        <div style={{ padding: '20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle2 size={18} color="#22C55E" />
-              <span style={{ fontSize: '15px', fontWeight: 700, color: '#F8FAFC' }}>
-                58 Wards Verified
+        <div style={{ padding: '16px', borderBottom: '1px solid var(--border-hairline)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <CheckCircle2 size={17} color="#16A34A" />
+              <span style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                58 Wards Covered
               </span>
             </div>
             <span style={{
-              background: 'rgba(59, 130, 246, 0.15)',
-              color: '#60A5FA',
+              background: 'var(--agent-env-bg, #F4F6EE)',
+              color: 'var(--agent-env, #5D673B)',
               fontSize: '11px',
-              fontWeight: 600,
+              fontWeight: 700,
               padding: '2px 8px',
-              borderRadius: '4px',
-              border: '1px solid rgba(59, 130, 246, 0.3)'
+              borderRadius: '999px',
+              border: '1px solid var(--agent-env-border, #CBD2B2)'
             }}>
-              {liveCount || 49}/58 BCC Active
+              {liveCount || 49}/58 Active
             </span>
           </div>
 
-          <p style={{ margin: '0 0 14px', fontSize: '11.5px', color: '#94A3B8', lineHeight: 1.4 }}>
-            58 Municipal Ward boundaries lined & verified. Click any ward to inspect details on map.
+          <p style={{ margin: '0 0 12px', fontSize: '11.5px', color: 'var(--text-dim)', lineHeight: 1.4 }}>
+            All 58 Belagavi municipal wards mapped. Select a ward to view AQI, weather &amp; noise details.
           </p>
 
           {/* Search Input */}
           <div style={{
-            background: '#172033',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '6px',
+            background: 'var(--bg-surface-raised, #FAF9F7)',
+            border: '1px solid var(--border-hairline)',
+            borderRadius: '8px',
             padding: '6px 10px',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            marginBottom: '12px'
+            marginBottom: '10px'
           }}>
-            <Search size={14} color="#64748B" />
+            <Search size={14} color="var(--text-dim)" />
             <input
               type="text"
               value={searchQuery}
@@ -359,7 +370,7 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                 background: 'transparent',
                 border: 'none',
                 outline: 'none',
-                color: '#F8FAFC',
+                color: 'var(--text-primary)',
                 fontSize: '12px',
                 width: '100%'
               }}
@@ -367,7 +378,7 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0 }}
               >
                 <X size={13} />
               </button>
@@ -387,14 +398,14 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                 style={{
                   flex: 1,
                   padding: '5px 0',
-                  borderRadius: '6px',
-                  border: 'none',
+                  borderRadius: '999px',
+                  border: filterType === tab.id ? 'none' : '1px solid var(--border-hairline)',
                   background: filterType === tab.id
-                    ? (tab.id === 'live' ? '#22C55E' : '#3B82F6')
-                    : 'rgba(255, 255, 255, 0.04)',
-                  color: filterType === tab.id ? '#FFFFFF' : '#94A3B8',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
+                    ? (tab.id === 'live' ? '#16A34A' : 'var(--accent, #930400)')
+                    : 'var(--bg-surface-raised, #FAF9F7)',
+                  color: filterType === tab.id ? '#FFFFFF' : 'var(--text-secondary)',
+                  fontSize: '11px',
+                  fontWeight: 700,
                   cursor: 'pointer'
                 }}
               >
@@ -416,10 +427,10 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                 key={w.ward_id}
                 onClick={() => handleWardClick(w)}
                 style={{
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  background: isSelected ? 'rgba(59, 130, 246, 0.18)' : 'transparent',
-                  border: isSelected ? '1px solid #38BDF8' : '1px solid transparent',
+                  padding: '9px 11px',
+                  borderRadius: '8px',
+                  background: isSelected ? 'var(--agent-env-bg, #F4F6EE)' : 'transparent',
+                  border: isSelected ? '1px solid var(--agent-env, #5D673B)' : '1px solid transparent',
                   cursor: 'pointer',
                   marginBottom: '4px',
                   display: 'flex',
@@ -437,10 +448,10 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                   border: layerData.status === 'unverified' ? '1.5px dashed #94A3B8' : 'none'
                 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#F8FAFC', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    Ward {w.ward_number}: {w.name}
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {w.name?.startsWith('Ward ') ? w.name : `Ward ${w.ward_number}: ${w.name}`}
                   </div>
-                  <div style={{ fontSize: '11px', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {w.locality} &bull; {layerData.shortStatus}
                   </div>
                 </div>
@@ -450,54 +461,24 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
         </div>
       </div>
 
-      {/* 2. MAP DISPLAY AREA (SHOWING ALL 58 WARDS BORDERS CLEARLY) */}
-      <div style={{ flex: 1, position: 'relative' }}>
-        {/* Floating Top Controls (Matching Screenshot 4) */}
+      {/* 2. MAP DISPLAY AREA */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative' }}>
+        {/* Docked Top Controls Bar (Never overlaps zoom controls or drawer) */}
         <div style={{
-          position: 'absolute',
-          top: '16px',
-          left: '16px',
-          right: '16px',
-          zIndex: 1000,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '10px',
-          pointerEvents: 'none'
+          gap: '8px',
+          background: 'var(--bg-surface, #FFFFFF)',
+          padding: '8px 12px',
+          borderBottom: '1px solid var(--border-hairline)',
+          zIndex: 30
         }}>
           {/* Left Layer Selectors */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: '#111827',
-            padding: '6px 10px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            pointerEvents: 'auto',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)'
-          }}>
-            <span
-              style={{
-                background: 'rgba(59, 130, 246, 0.15)',
-                border: '1px solid rgba(59, 130, 246, 0.3)',
-                borderRadius: '6px',
-                color: '#60A5FA',
-                padding: '4px 10px',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Layers size={13} />
-              58 Wards Borders
-            </span>
-
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
             {[
-              { id: 'anomaly', label: 'Anomaly Status' },
+              { id: 'anomaly', label: 'Overall' },
               { id: 'air', label: 'Air Quality' },
               { id: 'weather', label: 'Weather' },
               { id: 'noise', label: 'Noise' }
@@ -506,13 +487,13 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                 key={l.id}
                 onClick={() => setActiveLayer(l.id)}
                 style={{
-                  background: activeLayer === l.id ? '#3B82F6' : 'transparent',
-                  border: 'none',
-                  borderRadius: '6px',
-                  color: activeLayer === l.id ? '#FFFFFF' : '#94A3B8',
-                  padding: '5px 12px',
+                  background: activeLayer === l.id ? 'var(--accent, #930400)' : 'var(--bg-surface-raised)',
+                  border: activeLayer === l.id ? '1px solid var(--accent, #930400)' : '1px solid var(--border-hairline)',
+                  borderRadius: '999px',
+                  color: activeLayer === l.id ? '#FFFFFF' : 'var(--text-secondary)',
+                  padding: '4px 11px',
                   fontSize: '11.5px',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'background 0.15s ease'
                 }}
@@ -523,203 +504,161 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
           </div>
 
           {/* Right Provider, Border & Action Controls */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: '#111827',
-            padding: '6px 10px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            pointerEvents: 'auto',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)'
-          }}>
-            {/* Bold Borders Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <button
               onClick={() => setBoldBorders(b => !b)}
               title="Toggle border line weight for enhanced contrast"
               style={{
-                background: boldBorders ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${boldBorders ? '#3B82F6' : 'rgba(255, 255, 255, 0.1)'}`,
-                borderRadius: '6px',
-                color: boldBorders ? '#60A5FA' : '#94A3B8',
-                padding: '5px 10px',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px'
-              }}
-            >
-              <Sliders size={12} />
-              <span>Borders: {boldBorders ? 'Bold' : 'Normal'}</span>
-            </button>
-
-            {/* Ward # Labels Toggle */}
-            <button
-              onClick={() => setShowLabels(l => !l)}
-              title="Toggle Ward # pill markers on map"
-              style={{
-                background: showLabels ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                border: `1px solid ${showLabels ? '#22C55E' : 'rgba(255, 255, 255, 0.1)'}`,
-                borderRadius: '6px',
-                color: showLabels ? '#4ADE80' : '#94A3B8',
-                padding: '5px 10px',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px'
-              }}
-            >
-              <Tag size={12} />
-              <span>Labels: {showLabels ? 'On' : 'Off'}</span>
-            </button>
-
-            {/* Map Provider Select */}
-            <select
-              value={mapProvider}
-              onChange={(e) => setMapProvider(e.target.value)}
-              style={{
-                background: '#172033',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '6px',
-                color: '#F8FAFC',
-                fontSize: '11.5px',
-                padding: '5px 8px',
-                outline: 'none'
-              }}
-            >
-              <option value="osm">OpenStreetMap Standard (Free)</option>
-              <option value="carto">CartoDB Dark Matter</option>
-            </select>
-
-            {/* Fit 58 Button */}
-            <button
-              onClick={() => {
-                setActiveWard(null)
-                setResetKey(k => k + 1)
-              }}
-              style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '6px',
-                color: '#F8FAFC',
-                padding: '5px 10px',
-                fontSize: '11.5px',
-                fontWeight: 600,
+                background: boldBorders ? 'var(--accent-light, #FAECEB)' : 'var(--bg-surface-raised)',
+                border: `1px solid ${boldBorders ? 'var(--accent, #930400)' : 'var(--border-hairline)'}`,
+                borderRadius: '7px',
+                color: boldBorders ? 'var(--accent, #930400)' : 'var(--text-secondary)',
+                padding: '4px 8px',
+                fontSize: '11px',
+                fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px'
               }}
             >
-              <RotateCw size={12} />
+              <Sliders size={11} />
+              <span>{boldBorders ? 'Bold Borders' : 'Thin Borders'}</span>
+            </button>
+
+            <button
+              onClick={() => setShowLabels(l => !l)}
+              title="Toggle Ward # pill markers on map"
+              style={{
+                background: showLabels ? 'var(--agent-env-bg, #F4F6EE)' : 'var(--bg-surface-raised)',
+                border: `1px solid ${showLabels ? 'var(--agent-env, #5D673B)' : 'var(--border-hairline)'}`,
+                borderRadius: '7px',
+                color: showLabels ? 'var(--agent-env, #5D673B)' : 'var(--text-secondary)',
+                padding: '4px 8px',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              <Tag size={11} />
+              <span>Labels: {showLabels ? 'On' : 'Off'}</span>
+            </button>
+
+            <select
+              value={mapProvider}
+              onChange={(e) => setMapProvider(e.target.value)}
+              style={{
+                background: 'var(--bg-surface-raised)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: '7px',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                fontWeight: 600,
+                padding: '4px 7px',
+                outline: 'none'
+              }}
+            >
+              <option value="osm">OSM Light</option>
+              <option value="carto-light">Clean Light</option>
+              <option value="carto-dark">Dark Map</option>
+            </select>
+
+            <button
+              onClick={() => {
+                setActiveWard(null)
+                setResetKey(k => k + 1)
+              }}
+              style={{
+                background: 'var(--bg-surface-raised)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: '7px',
+                color: 'var(--text-primary)',
+                padding: '4px 8px',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              <RotateCw size={11} />
               <span>Fit 58</span>
             </button>
           </div>
         </div>
 
-        {/* Floating Bottom Left Legend (With exact 4 relative colors & real-time counts) */}
+        <div style={{ flex: 1, position: 'relative' }}>
+
+        {/* Floating Bottom Left Legend */}
         <div style={{
           position: 'absolute',
-          bottom: '20px',
-          left: '20px',
+          bottom: '16px',
+          left: '16px',
           zIndex: 1000,
-          background: '#111827',
-          padding: '14px 18px',
+          background: 'var(--bg-surface, #FFFFFF)',
+          padding: '12px 15px',
           borderRadius: '10px',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.65)',
-          maxWidth: '320px'
+          border: '1px solid var(--border-hairline)',
+          boxShadow: '0 8px 24px rgba(26, 25, 24, 0.14)',
+          maxWidth: '295px'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#F8FAFC', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              MAP LEGEND ({activeLayer.toUpperCase()})
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px', gap: '8px' }}>
+            <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              WARD LEGEND
             </span>
-            <span style={{ fontSize: '10.5px', color: '#60A5FA', fontWeight: 700 }}>
-              ALL 58 WARDS
+            <span style={{ fontSize: '10px', color: 'var(--agent-env, #5D673B)', fontWeight: 700 }}>
+              58 WARDS
             </span>
           </div>
 
-          <div style={{ fontSize: '10.5px', color: '#94A3B8', marginBottom: '10px' }}>
+          <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', marginBottom: '8px' }}>
             {layerLabels[activeLayer]}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '11.5px' }}>
-            {/* Green: Normal */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: '#22C55E',
-                  boxShadow: '0 0 8px rgba(34, 197, 94, 0.4)'
-                }} />
-                <span style={{ color: '#F8FAFC', fontWeight: 500 }}>Normal / Safe (Green)</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#16A34A' }} />
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Normal / Clean</span>
               </div>
-              <span style={{ fontSize: '10px', color: '#4ADE80', fontWeight: 700, background: 'rgba(34, 197, 94, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '10px', color: '#15803D', fontWeight: 700, background: 'rgba(22, 163, 74, 0.12)', padding: '1px 6px', borderRadius: '4px' }}>
                 {layerBreakdown.normal} Wards
               </span>
             </div>
 
-            {/* Yellow: Moderate */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: '#EAB308',
-                  boxShadow: '0 0 8px rgba(234, 179, 8, 0.4)'
-                }} />
-                <span style={{ color: '#F8FAFC', fontWeight: 500 }}>Moderate Anomaly (Yellow)</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#EAB308' }} />
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Moderate Watch</span>
               </div>
-              <span style={{ fontSize: '10px', color: '#FDE047', fontWeight: 700, background: 'rgba(234, 179, 8, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '10px', color: '#B45309', fontWeight: 700, background: 'rgba(234, 179, 8, 0.16)', padding: '1px 6px', borderRadius: '4px' }}>
                 {layerBreakdown.moderate} Wards
               </span>
             </div>
 
-            {/* Red: High Priority */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: '#EF4444',
-                  boxShadow: '0 0 8px rgba(239, 68, 68, 0.4)'
-                }} />
-                <span style={{ color: '#F8FAFC', fontWeight: 500 }}>High-Priority Anomaly (Red)</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#EF4444' }} />
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>High Priority Alert</span>
               </div>
-              <span style={{ fontSize: '10px', color: '#FCA5A5', fontWeight: 700, background: 'rgba(239, 68, 68, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '10px', color: '#B91C1C', fontWeight: 700, background: 'rgba(239, 68, 68, 0.12)', padding: '1px 6px', borderRadius: '4px' }}>
                 {layerBreakdown.critical} Wards
               </span>
             </div>
 
-            {/* Grey: Unverified gives ntg */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  background: 'transparent',
-                  border: '2px dashed #94A3B8'
-                }} />
-                <span style={{ color: '#94A3B8', fontWeight: 500 }}>Unverified / No Data (ntg)</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'transparent', border: '1.8px dashed #94A3B8' }} />
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Awaiting Sensor</span>
               </div>
-              <span style={{ fontSize: '10px', color: '#94A3B8', fontWeight: 700, background: 'rgba(100, 116, 139, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '10px', color: '#64748B', fontWeight: 700, background: 'rgba(100, 116, 139, 0.12)', padding: '1px 6px', borderRadius: '4px' }}>
                 {layerBreakdown.unverified} Wards
               </span>
             </div>
-          </div>
-
-          <div style={{ fontSize: '9.5px', color: '#64748B', fontStyle: 'italic', marginTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '6px', lineHeight: 1.3 }}>
-            *All 58 borders lined and visible. Unverified fringe wards give ntg (no fill) and remain unclassified.
           </div>
         </div>
 
@@ -727,92 +666,92 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
         {activeWard && (
           <div style={{
             position: 'absolute',
-            top: '80px',
-            right: '20px',
-            bottom: '20px',
-            width: '330px',
-            background: '#111827',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            top: '14px',
+            right: '14px',
+            bottom: '14px',
+            width: '300px',
+            background: 'var(--bg-surface, #FFFFFF)',
+            border: '1px solid var(--border-hairline)',
             borderRadius: '10px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.7)',
+            boxShadow: '0 14px 36px rgba(26, 25, 24, 0.16)',
             zIndex: 1000,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden'
           }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <span style={{ fontSize: '10px', fontWeight: 700, color: '#60A5FA', textTransform: 'uppercase' }}>
-                  WARD PROFILE &bull; WARD {activeWard.ward_number}
+                <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--accent, #930400)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  WARD {activeWard.ward_number} PROFILE
                 </span>
-                <h3 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 600, color: '#F8FAFC' }}>
+                <h3 style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {activeWard.name}
                 </h3>
               </div>
               <button
                 onClick={() => setActiveWard(null)}
-                style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '4px' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px' }}
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ padding: '14px 18px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {(() => {
                 const layerData = getWardLayerData(activeWard, activeLayer)
                 return (
                   <div style={{
-                    padding: '12px 14px',
+                    padding: '11px 13px',
                     borderRadius: '8px',
-                    background: layerData.status === 'unverified' ? 'rgba(100, 116, 139, 0.08)' : `${layerData.color}15`,
-                    border: `1px solid ${layerData.status === 'unverified' ? '#475569' : layerData.borderColor}`
+                    background: layerData.badgeBg,
+                    border: `1px solid ${layerData.borderColor}55`
                   }}>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '3px' }}>
                       {layerLabels[activeLayer]}
                     </div>
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: layerData.status === 'unverified' ? '#94A3B8' : layerData.color, marginBottom: '4px' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: layerData.badgeColor, marginBottom: '4px' }}>
                       {layerData.shortStatus}
                     </div>
-                    <div style={{ fontSize: '12px', color: '#CBD5E1', lineHeight: 1.4 }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                       {layerData.details}
                     </div>
                   </div>
                 )
               })()}
 
-              <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
-                Locality: <strong>{activeWard.locality}</strong> ({activeWard.zone} Zone)
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Locality: <strong style={{ color: 'var(--text-primary)' }}>{activeWard.locality}</strong> ({activeWard.zone} Zone)
               </div>
-              <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
-                Coverage: {activeWard.is_monitored ? 'Verified Continuous CAAQMS Node' : 'Provisional Boundary Mesh'}
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Coverage: <strong style={{ color: 'var(--text-primary)' }}>{activeWard.is_monitored ? 'Active Monitoring Node' : 'Boundary Only'}</strong>
               </div>
 
               {activeWard.current_aqi ? (
-                <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
-                  Air Quality: <strong style={{ color: activeWard.current_aqi > 200 ? '#EF4444' : (activeWard.current_aqi > 100 ? '#EAB308' : '#22C55E') }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Air Quality: <strong style={{ color: activeWard.current_aqi > 200 ? '#B91C1C' : (activeWard.current_aqi > 100 ? '#B45309' : '#15803D') }}>
                     {activeWard.current_aqi} AQI
                   </strong> ({activeWard.aqi_category})
                 </div>
               ) : (
-                <div style={{ fontSize: '12px', color: '#64748B' }}>
-                  Air Quality: <em>Awaiting physical sensor deployment</em>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
+                  Air Quality: <em>Awaiting sensor setup</em>
                 </div>
               )}
 
-              <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
-                Weather: <strong>{activeWard.temperature_celsius || 26.4}°C</strong> &bull; {activeWard.humidity_percent || 68}% RH
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Weather: <strong style={{ color: 'var(--text-primary)' }}>{activeWard.temperature_celsius || 26.4}°C</strong> &bull; {activeWard.humidity_percent || 68}% Humidity
               </div>
 
-              <div style={{ fontSize: '12px', color: '#CBD5E1' }}>
-                Noise Complaints: <strong>{activeWard.community_noise_reports_count || 0} registered</strong>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Noise Reports: <strong style={{ color: 'var(--text-primary)' }}>{activeWard.community_noise_reports_count || 0} logged</strong>
               </div>
 
               {activeWard.key_landmarks && activeWard.key_landmarks.length > 0 && (
                 <div>
-                  <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 600, marginBottom: '6px' }}>KEY LANDMARKS</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', fontWeight: 700, marginBottom: '6px' }}>KEY LANDMARKS</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                     {activeWard.key_landmarks.map((lm, i) => (
-                      <span key={i} style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', color: '#CBD5E1' }}>
+                      <span key={i} style={{ background: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', borderRadius: '6px', padding: '3px 8px', fontSize: '11px', color: 'var(--text-secondary)' }}>
                         {lm}
                       </span>
                     ))}
@@ -823,7 +762,7 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
           </div>
         )}
 
-        {/* Leaflet MapContainer - ALWAYS RENDERS ALL 58 WARDS BORDERS */}
+        {/* Leaflet MapContainer */}
         <MapContainer
           key={resetKey}
           center={BELAGAVI_CENTER}
@@ -833,34 +772,31 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url={mapProvider === 'osm'
-              ? 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-              : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+            url={
+              mapProvider === 'carto-light'
+                ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+                : mapProvider === 'carto-dark'
+                ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+                : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
             }
           />
 
           <MapPanController center={panTarget} />
 
-          {/* ALL 58 WARDS BORDERS ARE LINED AND RENDERED ON THE MAP */}
           {wards.map(w => {
             const isSelected = activeWard?.ward_id === w.ward_id
             const layerData = getWardLayerData(w, activeLayer)
             const isDimmed = filteredWards.length < wards.length && !filteredWards.some(fw => fw.ward_id === w.ward_id)
 
-            // When unverified: gives ntg (transparent fill, neutral dashed grey border)
-            // When normal: green (#22C55E)
-            // When moderate: yellow (#EAB308)
-            // When critical: red (#EF4444)
-            const strokeColor = isSelected ? '#38BDF8' : (layerData.status === 'unverified' ? '#94A3B8' : layerData.borderColor)
+            const strokeColor = isSelected ? '#930400' : (layerData.status === 'unverified' ? '#94A3B8' : layerData.borderColor)
             const fillColor = layerData.status === 'unverified' ? 'transparent' : layerData.color
-            const fillOpacity = layerData.status === 'unverified' ? 0 : (isSelected ? 0.65 : 0.46)
+            const fillOpacity = layerData.status === 'unverified' ? 0 : (isSelected ? 0.55 : 0.38)
             const strokeDash = layerData.status === 'unverified' ? '6, 6' : undefined
 
-            // High contrast border weight calculation
-            const borderWidth = isSelected ? 4.2 : (
+            const borderWidth = isSelected ? 4.0 : (
               boldBorders
-                ? (layerData.status === 'unverified' ? 2.8 : (layerData.status === 'critical' ? 3.8 : 3.2))
-                : (layerData.status === 'unverified' ? 2.0 : 2.5)
+                ? (layerData.status === 'unverified' ? 2.4 : (layerData.status === 'critical' ? 3.5 : 2.8))
+                : (layerData.status === 'unverified' ? 1.8 : 2.2)
             )
 
             return (
@@ -880,10 +816,10 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                 }}
               >
                 <Tooltip sticky>
-                  <div style={{ fontWeight: 700, fontSize: '13px', color: '#F8FAFC' }}>
+                  <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--text-primary, #1A1918)' }}>
                     Ward {w.ward_number} &mdash; {w.name}
                   </div>
-                  <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim, #57534E)', marginTop: '2px' }}>
                     {w.locality} ({w.zone} Zone)
                   </div>
                   <div style={{
@@ -891,15 +827,15 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
                     marginTop: '6px',
                     padding: '2px 8px',
                     borderRadius: '4px',
-                    background: layerData.status === 'unverified' ? 'rgba(100, 116, 139, 0.2)' : `${layerData.color}25`,
-                    color: layerData.status === 'unverified' ? '#94A3B8' : layerData.color,
+                    background: layerData.badgeBg,
+                    color: layerData.badgeColor,
                     fontSize: '11px',
                     fontWeight: 700,
-                    border: `1px solid ${layerData.status === 'unverified' ? '#94A3B8' : layerData.color}`
+                    border: `1px solid ${layerData.borderColor}44`
                   }}>
                     {layerData.shortStatus}
                   </div>
-                  <div style={{ fontSize: '11px', color: '#CBD5E1', marginTop: '4px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-secondary, #44403C)', marginTop: '4px' }}>
                     {layerData.valDisplay}
                   </div>
                 </Tooltip>
@@ -937,6 +873,7 @@ export default function WardMap({ wards = [], onSelectWard, selectedWardId }) {
             )
           })}
         </MapContainer>
+        </div>
       </div>
     </div>
   )

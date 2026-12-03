@@ -7,9 +7,72 @@ import {
   Search,
   CheckCircle2,
   AlertTriangle,
+  Clock,
+  Plus,
+  ThumbsUp,
+  ArrowUpRight,
 } from 'lucide-react'
 import WardMap from './environment/WardMap.jsx'
 import { BELAGAVI_58_WARDS } from '../data/belagavi58Wards.js'
+
+const ENV_REPORTS_STORAGE_KEY = 'up_belagavi_env_reports_v1'
+
+const SEED_ENV_REPORTS = [
+  {
+    id: 'env-rep-1',
+    area: 'Udyambag Industrial',
+    issue: 'Construction / Road Dust',
+    note: 'Fine metallic & road dust near 2nd Gate cross during morning lorry movement.',
+    time: 'Today, 09:40 AM',
+    votes: 6,
+  },
+  {
+    id: 'env-rep-2',
+    area: 'Khade Bazar / CBT',
+    issue: 'Traffic / Loudspeaker Noise',
+    note: 'Continuous bus horn & evening market congestion above 74 dB.',
+    time: 'Today, 06:15 PM',
+    votes: 4,
+  },
+  {
+    id: 'env-rep-3',
+    area: 'Shivabasav Nagar',
+    issue: 'Clean Air Note',
+    note: 'Good breeze and clean morning air along SGBIT campus stretch.',
+    time: 'Today, 07:30 AM',
+    votes: 8,
+  },
+]
+
+const REPORT_AREAS = [
+  'Tilakwadi',
+  'Shivabasav Nagar',
+  'Udyambag Industrial',
+  'Camp / Cantonment',
+  'Khade Bazar / CBT',
+  'Nehru Nagar',
+  'Vadgaon',
+  'Shahapur',
+]
+
+const ISSUE_TYPES = [
+  'Construction / Road Dust',
+  'Open Waste Burning',
+  'Traffic / Loudspeaker Noise',
+  'Factory / Engine Smoke',
+  'Clean Air Note',
+]
+
+function loadStoredEnvReports() {
+  try {
+    const raw = localStorage.getItem(ENV_REPORTS_STORAGE_KEY)
+    if (!raw) return SEED_ENV_REPORTS
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_ENV_REPORTS
+  } catch {
+    return SEED_ENV_REPORTS
+  }
+}
 
 const QUIET_STUDY_SPOTS = [
   {
@@ -78,6 +141,63 @@ export default function EnvironmentPanel({
   const [activeSubTab, setActiveSubTab] = useState('overview') // 'overview' | 'spots' | 'map'
   const [spotFilter, setSpotFilter] = useState('all') // 'all' | 'silent'
   const [spotSearch, setSpotSearch] = useState('')
+  const [selectedMapWardId, setSelectedMapWardId] = useState(null)
+  const [wardCompareMode, setWardCompareMode] = useState('elevated') // 'elevated' | 'cleanest'
+  const [envReports, setEnvReports] = useState(loadStoredEnvReports)
+  const [reportArea, setReportArea] = useState('Tilakwadi')
+  const [reportIssue, setReportIssue] = useState('Construction / Road Dust')
+  const [reportNote, setReportNote] = useState('')
+  const [votedReportIds, setVotedReportIds] = useState([])
+
+  const wardStats = useMemo(() => {
+    const monitored = BELAGAVI_58_WARDS.filter((w) => w.is_monitored && typeof w.current_aqi === 'number')
+    const cleanest = [...monitored].sort((a, b) => a.current_aqi - b.current_aqi).slice(0, 6)
+    const elevated = [...monitored].sort((a, b) => b.current_aqi - a.current_aqi).slice(0, 6)
+    const avgAqi = monitored.length
+      ? Math.round(monitored.reduce((sum, w) => sum + w.current_aqi, 0) / monitored.length)
+      : 72
+    const calmCount = monitored.filter((w) => (w.noise_db || 55) <= 60).length
+    return { monitored, cleanest, elevated, avgAqi, calmCount }
+  }, [])
+
+  const handleSubmitEnvReport = (e) => {
+    e.preventDefault()
+    const trimmed = reportNote.trim()
+    if (!trimmed) return
+    const nextReport = {
+      id: `env-rep-${Date.now()}`,
+      area: reportArea,
+      issue: reportIssue,
+      note: trimmed,
+      time: 'Just now',
+      votes: 1,
+    }
+    const updated = [nextReport, ...envReports].slice(0, 12)
+    setEnvReports(updated)
+    setReportNote('')
+    try {
+      localStorage.setItem(ENV_REPORTS_STORAGE_KEY, JSON.stringify(updated))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const handleVoteEnvReport = (id) => {
+    if (votedReportIds.includes(id)) return
+    const updated = envReports.map((rep) => (rep.id === id ? { ...rep, votes: (rep.votes || 0) + 1 } : rep))
+    setEnvReports(updated)
+    setVotedReportIds((prev) => [...prev, id])
+    try {
+      localStorage.setItem(ENV_REPORTS_STORAGE_KEY, JSON.stringify(updated))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const jumpToWardOnMap = (wardId) => {
+    setSelectedMapWardId(wardId)
+    setActiveSubTab('map')
+  }
 
   const filteredSpots = useMemo(() => {
     const q = spotSearch.trim().toLowerCase()
@@ -203,108 +323,484 @@ export default function EnvironmentPanel({
         )}
       </div>
 
-      {/* TAB 1: COMBINED SIMPLE AIR & WEATHER */}
+      {/* TAB 1: AIR, POLLUTANTS & COMMUNITY WEATHER */}
       {activeSubTab === 'overview' && (
-        <div className="glass-card" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', margin: 0, color: 'var(--text-primary)' }}>
-                Belagavi Air Quality &amp; Weather
-              </h3>
-              <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: '3px' }}>
-                Current conditions across Belagavi city and neighborhoods
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', margin: 0, color: 'var(--text-primary)' }}>
+                  Belagavi Air Quality &amp; Weather
+                </h3>
+                <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: '3px' }}>
+                  Live ambient air readings, pollutant breakdown &amp; neighborhood comparison across {wardStats.monitored.length} active wards
+                </div>
               </div>
-            </div>
 
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '5px 12px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: anomalyDetected ? 'rgba(239, 68, 68, 0.1)' : 'rgba(22, 163, 74, 0.1)',
-                border: `1px solid ${anomalyDetected ? 'rgba(239, 68, 68, 0.35)' : 'rgba(22, 163, 74, 0.35)'}`,
-                color: anomalyDetected ? '#B91C1C' : '#15803D',
-                fontSize: '11.5px',
-                fontWeight: 700,
-              }}
-            >
-              {anomalyDetected ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
-              <span>{anomalyDetected ? 'Alert Active' : 'Conditions Normal'}</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '32px', flexWrap: 'wrap', paddingBottom: '22px', borderBottom: '1px solid var(--border-hairline)' }}>
-            <div style={{ position: 'relative', width: '136px', height: '136px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="136" height="136" viewBox="0 0 136 136" style={{ transform: 'rotate(-90deg)' }}>
-                <circle cx="68" cy="68" r={radius} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth="4.5" />
-                <circle
-                  cx="68"
-                  cy="68"
-                  r={radius}
-                  fill="none"
-                  stroke={aqiColor}
-                  strokeWidth="4.5"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-                />
-              </svg>
-              <div style={{ position: 'absolute', textAlign: 'center' }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', color: 'var(--text-primary)', fontWeight: 700, display: 'block', lineHeight: 1 }}>
-                  {aqi}
-                </span>
-                <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.06em' }}>
-                  AQI
-                </span>
-              </div>
-            </div>
-
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: aqiColor }} />
-                <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', margin: 0, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
-                  {aqiCategory} Air
-                </h4>
-              </div>
-              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 10px 0' }}>
-                {advisoryText} Main pollutant: <strong>{dominantPollutant}</strong>.
-              </p>
-              <div style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'capitalize' }}>
-                Weather: <strong style={{ color: 'var(--text-primary)' }}>{weatherCondition}</strong> · Wind {wind} km/h
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
-            {[
-              { label: 'Temperature', val: `${temp}°C`, sub: 'Feels pleasant' },
-              { label: 'Humidity', val: `${humidity}%`, sub: 'Comfort range' },
-              { label: 'Noise Level', val: `${noise} dB`, sub: noise <= 50 ? 'Calm zone' : 'Active street' },
-              { label: 'Wind Speed', val: `${wind} km/h`, sub: 'Light breeze' },
-            ].map((item) => (
               <div
-                key={item.label}
                 style={{
-                  padding: '14px 16px',
-                  borderRadius: '10px',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  border: '1px solid var(--border-hairline)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-pill)',
+                  backgroundColor: anomalyDetected ? 'rgba(239, 68, 68, 0.1)' : 'rgba(22, 163, 74, 0.1)',
+                  border: `1px solid ${anomalyDetected ? 'rgba(239, 68, 68, 0.35)' : 'rgba(22, 163, 74, 0.35)'}`,
+                  color: anomalyDetected ? '#B91C1C' : '#15803D',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
                 }}
               >
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  {item.label}
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
-                  {item.val}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                  {item.sub}
+                {anomalyDetected ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
+                <span>{anomalyDetected ? 'Pollution Watch Active' : 'Air Quality Normal'}</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '30px', flexWrap: 'wrap', paddingBottom: '20px', borderBottom: '1px solid var(--border-hairline)' }}>
+              <div style={{ position: 'relative', width: '136px', height: '136px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="136" height="136" viewBox="0 0 136 136" style={{ transform: 'rotate(-90deg)' }}>
+                  <circle cx="68" cy="68" r={radius} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth="4.5" />
+                  <circle
+                    cx="68"
+                    cy="68"
+                    r={radius}
+                    fill="none"
+                    stroke={aqiColor}
+                    strokeWidth="4.5"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={strokeDashoffset}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+                  />
+                </svg>
+                <div style={{ position: 'absolute', textAlign: 'center' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', color: 'var(--text-primary)', fontWeight: 700, display: 'block', lineHeight: 1 }}>
+                    {aqi}
+                  </span>
+                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.06em' }}>
+                    AQI
+                  </span>
                 </div>
               </div>
-            ))}
+
+              <div style={{ flex: 1, minWidth: '220px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: aqiColor }} />
+                  <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', margin: 0, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
+                    {aqiCategory} Air
+                  </h4>
+                </div>
+                <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 10px 0' }}>
+                  {advisoryText} Main pollutant: <strong>{dominantPollutant}</strong>.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '12px', color: 'var(--text-dim)', textTransform: 'capitalize' }}>
+                  <span>Weather: <strong style={{ color: 'var(--text-primary)' }}>{weatherCondition}</strong></span>
+                  <span>City Avg AQI: <strong style={{ color: 'var(--text-primary)' }}>{wardStats.avgAqi}</strong></span>
+                  <span>Calm Wards (&le;60 dB): <strong style={{ color: 'var(--text-primary)' }}>{wardStats.calmCount}/{wardStats.monitored.length}</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+              {[
+                { label: 'Temperature', val: `${temp}°C`, sub: 'Feels pleasant' },
+                { label: 'Humidity', val: `${humidity}%`, sub: 'Comfort range' },
+                { label: 'Noise Level', val: `${noise} dB`, sub: noise <= 55 ? 'Calm residential' : 'Active corridor' },
+                { label: 'Wind Speed', val: `${wind} km/h`, sub: wind >= 10 ? 'Good dispersion' : 'Light breeze' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: '10px',
+                    backgroundColor: 'var(--bg-surface-raised)',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
+                    {item.label}
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
+                    {item.val}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                    {item.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Pollutant Breakdown vs CPCB Safe Limits */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Pollutant Breakdown vs CPCB Safe Limits
+                </span>
+                <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
+                  Measured in ug/m3 (24-hr threshold)
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '10px' }}>
+                {[
+                  {
+                    name: 'PM2.5',
+                    desc: 'Fine Respirable Dust',
+                    val: Math.round(data?.pollutants?.pm25 ?? aqi * 0.48),
+                    limit: 60,
+                  },
+                  {
+                    name: 'PM10',
+                    desc: 'Road & Site Dust',
+                    val: Math.round(data?.pollutants?.pm10 ?? aqi * 0.85),
+                    limit: 100,
+                  },
+                  {
+                    name: 'NO2',
+                    desc: 'Traffic Exhaust',
+                    val: Math.round(data?.pollutants?.no2 ?? (14 + aqi * 0.24)),
+                    limit: 80,
+                  },
+                  {
+                    name: 'SO2',
+                    desc: 'Industrial Smoke',
+                    val: Math.round(data?.pollutants?.so2 ?? (6 + aqi * 0.11)),
+                    limit: 80,
+                  },
+                ].map((pol) => {
+                  const pct = Math.min(100, Math.round((pol.val / pol.limit) * 100))
+                  const barColor = pct >= 90 ? '#B91C1C' : pct >= 65 ? '#D97706' : '#16A34A'
+                  const badgeText = pct >= 90 ? 'Near Limit' : pct >= 65 ? 'Moderate' : 'Safe'
+                  return (
+                    <div
+                      key={pol.name}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--bg-surface-raised)',
+                        border: '1px solid var(--border-hairline)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '7px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{pol.name}</div>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>{pol.desc}</div>
+                        </div>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: barColor, backgroundColor: `${barColor}15`, padding: '2px 7px', borderRadius: '999px' }}>
+                          {badgeText}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {pol.val} <span style={{ fontWeight: 500, fontSize: '11px', color: 'var(--text-dim)' }}>/ {pol.limit} ug/m3</span>
+                      </div>
+                      <div style={{ width: '100%', height: '6px', borderRadius: '999px', backgroundColor: 'rgba(26, 25, 24, 0.08)', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', borderRadius: '999px', backgroundColor: barColor }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 2-COLUMN SECTION: CLEAN AIR WINDOW + NEIGHBORHOOD COMPARISON */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px' }}>
+            {/* Today's Clean-Air Window */}
+            <div className="glass-card" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                  <Clock size={15} color="var(--agent-env, #5D673B)" />
+                  <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', margin: 0, color: 'var(--text-primary)' }}>
+                    Best Outdoor Hours Today
+                  </h4>
+                </div>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#15803D', backgroundColor: 'rgba(22, 163, 74, 0.1)', padding: '3px 8px', borderRadius: '999px' }}>
+                  Best: 6 AM - 9 AM
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '8px', alignItems: 'end', height: '114px', paddingTop: '10px' }}>
+                {(() => {
+                  const slots = [
+                    { slot: '6 AM', factor: 0.72 },
+                    { slot: '9 AM', factor: 0.86 },
+                    { slot: '12 PM', factor: 1.0 },
+                    { slot: '3 PM', factor: 1.12 },
+                    { slot: '6 PM', factor: 1.38 },
+                    { slot: '9 PM', factor: 0.92 },
+                  ]
+                  const baseAqi = Math.max(32, aqi)
+                  const computed = slots.map((pt) => ({
+                    ...pt,
+                    val: Math.round(baseAqi * pt.factor),
+                  }))
+                  const maxSlotVal = Math.max(...computed.map((c) => c.val), 60)
+                  return computed.map((pt) => {
+                    const hPct = Math.min(100, Math.max(24, Math.round((pt.val / maxSlotVal) * 86)))
+                    const color = pt.val <= 55 ? '#16A34A' : pt.val <= 100 ? '#D97706' : '#B91C1C'
+                    return (
+                      <div key={pt.slot} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', height: '100%', justifyContent: 'flex-end' }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color }}>{pt.val}</span>
+                        <div style={{ width: '100%', maxWidth: '28px', height: `${hPct}%`, minHeight: '14px', borderRadius: '6px 6px 2px 2px', backgroundColor: `${color}CC` }} />
+                        <span style={{ fontSize: '10.5px', color: 'var(--text-dim)', fontWeight: 600 }}>{pt.slot}</span>
+                      </div>
+                    )
+                  })
+                })()}
+              </div>
+
+              <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <div><strong>Outdoor Runs / Walks:</strong> Cleanest between 6:00 AM and 9:00 AM along Vaccine Depot &amp; Camp trees.</div>
+                <div><strong>Rush-Hour Dust Peak:</strong> 6:00 PM - 8:00 PM near CBT, RPD Circle, and Udyambag junctions.</div>
+              </div>
+            </div>
+
+            {/* Neighborhood Comparison Table */}
+            <div className="glass-card" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', margin: 0, color: 'var(--text-primary)' }}>
+                  Belagavi Area Readings
+                </h4>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {[
+                    { id: 'elevated', label: 'Highest AQI' },
+                    { id: 'cleanest', label: 'Cleanest' },
+                  ].map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setWardCompareMode(mode.id)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        border: wardCompareMode === mode.id ? '1px solid var(--agent-env, #5D673B)' : '1px solid var(--border-hairline)',
+                        backgroundColor: wardCompareMode === mode.id ? 'var(--agent-env-bg, #F4F6EE)' : 'transparent',
+                        color: wardCompareMode === mode.id ? 'var(--agent-env, #5D673B)' : 'var(--text-secondary)',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                {(wardCompareMode === 'cleanest' ? wardStats.cleanest : wardStats.elevated).map((w) => {
+                  const tone = w.current_aqi > 180 ? '#B91C1C' : w.current_aqi > 100 ? '#B45309' : '#15803D'
+                  return (
+                    <div
+                      key={w.ward_id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '8px 11px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--bg-surface-raised)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          Ward {w.ward_number}: {w.locality}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
+                          {w.temperature_celsius || 26.5}°C · {w.noise_db || 55} dB
+                        </div>
+                      </div>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: tone, backgroundColor: `${tone}15`, padding: '2px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                        {w.current_aqi} AQI
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => jumpToWardOnMap(w.ward_id)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          padding: '4px 9px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface)',
+                          color: 'var(--text-primary)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>Map</span>
+                        <ArrowUpRight size={11} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* COMMUNITY POLLUTION & NOISE REPORTER */}
+          <div className="glass-card" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div>
+              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', margin: 0, color: 'var(--text-primary)' }}>
+                Community Dust, Smoke &amp; Noise Reports
+              </h4>
+              <p style={{ fontSize: '12px', color: 'var(--text-dim)', margin: '2px 0 0 0' }}>
+                Spot burning waste, road dust, or heavy loudspeaker noise in Belagavi? Log a quick local alert.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleSubmitEnvReport}
+              style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+            >
+              <select
+                aria-label="Select Belagavi locality"
+                value={reportArea}
+                onChange={(e) => setReportArea(e.target.value)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  color: 'var(--text-primary)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                {REPORT_AREAS.map((area) => (
+                  <option key={area} value={area}>{area}</option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Select environmental issue type"
+                value={reportIssue}
+                onChange={(e) => setReportIssue(e.target.value)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  color: 'var(--text-primary)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                {ISSUE_TYPES.map((issue) => (
+                  <option key={issue} value={issue}>{issue}</option>
+                ))}
+              </select>
+
+              <input
+                type="text"
+                value={reportNote}
+                onChange={(e) => setReportNote(e.target.value)}
+                placeholder="Describe street dust, smoke, or noise issue..."
+                style={{
+                  flex: 1,
+                  minWidth: '210px',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  color: 'var(--text-primary)',
+                  fontSize: '12.5px',
+                }}
+              />
+
+              <button
+                type="submit"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent, #930400)',
+                  color: '#FFFFFF',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Plus size={14} />
+                <span>Log Report</span>
+              </button>
+            </form>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '10px' }}>
+              {envReports.slice(0, 6).map((rep) => {
+                const isVoted = votedReportIds.includes(rep.id)
+                const isPositive = rep.issue === 'Clean Air Note'
+                return (
+                  <div
+                    key={rep.id}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--bg-surface-raised)',
+                      border: '1px solid var(--border-hairline)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{rep.area}</span>
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: '999px',
+                            backgroundColor: isPositive ? 'rgba(22, 163, 74, 0.12)' : 'rgba(180, 83, 9, 0.12)',
+                            color: isPositive ? '#15803D' : '#B45309',
+                          }}
+                        >
+                          {rep.issue}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                        {rep.note}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-dim)' }}>
+                      <span>{rep.time}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleVoteEnvReport(rep.id)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          border: isVoted ? '1px solid var(--agent-env, #5D673B)' : '1px solid var(--border-hairline)',
+                          backgroundColor: isVoted ? 'var(--agent-env-bg, #F4F6EE)' : 'var(--bg-surface)',
+                          color: isVoted ? 'var(--agent-env, #5D673B)' : 'var(--text-secondary)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ThumbsUp size={11} />
+                        <span>{isVoted ? 'Confirmed' : 'Confirm'} ({rep.votes})</span>
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -417,7 +913,11 @@ export default function EnvironmentPanel({
             </p>
           </div>
           <div style={{ height: '580px', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--border-hairline)' }}>
-            <WardMap wards={BELAGAVI_58_WARDS} />
+            <WardMap
+              wards={BELAGAVI_58_WARDS}
+              selectedWardId={selectedMapWardId}
+              onSelectWard={(w) => setSelectedMapWardId(w?.ward_id || null)}
+            />
           </div>
         </div>
       )}

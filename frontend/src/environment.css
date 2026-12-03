@@ -105,38 +105,47 @@
   color: #93C5FD;
 }
 
-/* Map Leaflet Dark Theme Overrides (scoped to Environment platform) */
+/* Map Leaflet Light/Theme Overrides */
 .env-platform .leaflet-container {
-  background: #090e1a !important;
+  background: var(--bg-surface-raised, #FAF9F7) !important;
   font-family: var(--font-sans);
 }
 .env-platform .leaflet-popup-content-wrapper {
-  background: #172033 !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: var(--bg-surface, #FFFFFF) !important;
+  color: var(--text-primary, #1A1918) !important;
+  border: 1px solid var(--border-hairline, rgba(26, 25, 24, 0.14)) !important;
   border-radius: 8px !important;
-  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6) !important;
+  box-shadow: 0 10px 25px -5px rgba(26, 25, 24, 0.16) !important;
 }
 .env-platform .leaflet-popup-tip {
-  background: #172033 !important;
+  background: var(--bg-surface, #FFFFFF) !important;
 }
 
 /* Ward Number Badge Pill on Map */
 .ward-number-badge {
-  background: rgba(15, 23, 42, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  color: #F8FAFC !important;
+  background: var(--bg-surface, #FFFFFF) !important;
+  border: 1px solid rgba(26, 25, 24, 0.22) !important;
+  color: var(--text-primary, #1A1918) !important;
   font-weight: 700 !important;
   font-size: 10px !important;
   padding: 1px 5px !important;
   border-radius: 4px !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: 0 2px 6px rgba(26, 25, 24, 0.16) !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
   pointer-events: none !important;
 }
 .ward-number-badge::before {
   display: none !important;
+}
+
+.ward-map-shell .leaflet-tooltip:not(.ward-number-badge) {
+  background: var(--bg-surface, #FFFFFF) !important;
+  color: var(--text-primary, #1A1918) !important;
+  border: 1px solid var(--border-hairline, rgba(26, 25, 24, 0.14)) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 22px rgba(26, 25, 24, 0.14) !important;
+  padding: 8px 10px !important;
 }
 
 /* Pulsing dot */
