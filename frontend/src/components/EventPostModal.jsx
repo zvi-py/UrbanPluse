@@ -19,11 +19,15 @@ import UserAvatar from './community/UserAvatar.jsx'
 import ReportDialog from './community/ReportDialog.jsx'
 
 export function getEventPostUrl(ev) {
-  if (!ev) return 'https://sgbit.edu.in'
+  if (!ev) return 'https://sgbit.edu.in/'
   const candidates = [ev.link, ev.post_url, ev.source_url, ev.url]
   for (const raw of candidates) {
     if (typeof raw !== 'string') continue
-    const trimmed = raw.trim()
+    let trimmed = raw.trim()
+    if (!trimmed) continue
+    if (/^(www\.)?(instagram\.com|linkedin\.com|devfolio\.co|unstop\.com)/i.test(trimmed)) {
+      trimmed = `https://${trimmed}`
+    }
     if (!/^https?:\/\//i.test(trimmed)) continue
     if (/example\.(org|com)/i.test(trimmed)) continue
     try {
@@ -44,7 +48,7 @@ export function getEventPostUrl(ev) {
   const textBlob = `${ev.title || ''} ${ev.organiser || ev.organizer || ''} ${ev.venue || ''}`.toLowerCase()
 
   if (src === 'devfolio' || /devfolio/.test(ev.link || '')) {
-    return `https://devfolio.co/hackathons`
+    return `https://devfolio.co/hackathons?search=${encodeURIComponent(ev.title || 'Belagavi')}`
   }
   if (src === 'unstop' || /unstop/.test(ev.link || '')) {
     return `https://unstop.com/competitions?search=${encodeURIComponent(ev.title || 'Belagavi')}`
@@ -55,16 +59,21 @@ export function getEventPostUrl(ev) {
     ev.event_id?.includes('fest') ||
     /fest|cultural|theatre|music|concert|arts/i.test(ev.title || '')
   if (isInsta) {
+    if (/kle|kletech|prahar/.test(textBlob)) return 'https://www.instagram.com/kletechnologicaluniversity/'
+    if (/gogte|\bgit\b/.test(textBlob)) return 'https://www.instagram.com/klsgit_belagavi/'
     const slug = (ev.title || 'belagavi').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-    return `https://www.instagram.com/explore/tags/${slug || 'belagavifest'}/`
+    return `https://www.instagram.com/explore/tags/${slug || 'belagavi'}/`
   }
 
   const isLinkedIn =
     src === 'linkedin' ||
     /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code|founder|pitch|open source/i.test(ev.title || '')
   if (isLinkedIn) {
+    if (/sgbit/.test(textBlob)) return 'https://www.linkedin.com/school/sgbit-belagavi/'
+    if (/kle|kletech/.test(textBlob)) return 'https://www.linkedin.com/school/kletech/'
+    if (/gogte|\bgit\b/.test(textBlob)) return 'https://www.linkedin.com/school/klsgit/'
     return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(
-      (ev.title || 'Campus Event') + ' Belagavi'
+      (ev.title || 'Belagavi Event') + ' Belagavi'
     )}`
   }
 
@@ -73,7 +82,7 @@ export function getEventPostUrl(ev) {
   if (/\bvtu\b|jnana sangama/.test(textBlob)) return 'https://vtu.ac.in/'
   if (/sgbit/.test(textBlob)) return 'https://sgbit.edu.in/'
 
-  return `https://www.google.com/search?q=${encodeURIComponent((ev.title || 'Belagavi event') + ' Belagavi')}`
+  return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent((ev.title || 'Belagavi event') + ' Belagavi')}`
 }
 
 export function getEventSocialMeta(ev) {
@@ -577,7 +586,7 @@ export default function EventPostModal({
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {/* WhatsApp Share */}
+            {/* Share Link Button */}
             <button
               onClick={handleWhatsAppShare}
               style={{
@@ -586,16 +595,16 @@ export default function EventPostModal({
                 gap: '6px',
                 padding: '9px 14px',
                 borderRadius: 'var(--radius-pill)',
-                border: '1px solid #25D366',
-                backgroundColor: 'rgba(37, 211, 102, 0.08)',
-                color: '#128C7E',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface-raised)',
+                color: 'var(--text-primary)',
                 fontSize: '12px',
                 fontWeight: 700,
                 cursor: 'pointer',
               }}
             >
               <Share2 size={13} />
-              <span>WhatsApp</span>
+              <span>Share</span>
             </button>
 
             {/* Interested Button */}

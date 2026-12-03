@@ -535,13 +535,12 @@ export default function EventsPanel({
                         <span>.ics</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          window.open(getEventPostUrl(ev), '_blank', 'noopener,noreferrer')
-                        }}
-                        title="Open original post link"
+                      <a
+                        href={getEventPostUrl(ev)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        title={`Open ${getEventPostUrl(ev)}`}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -553,12 +552,13 @@ export default function EventsPanel({
                           color: 'var(--accent)',
                           fontSize: '11px',
                           fontWeight: 700,
+                          textDecoration: 'none',
                           cursor: 'pointer',
                         }}
                       >
                         <span>View Post</span>
                         <ExternalLink size={11} />
-                      </button>
+                      </a>
                     </div>
 
                     {ev.submitted_by && (

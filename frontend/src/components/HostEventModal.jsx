@@ -24,6 +24,7 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
   const [expectedAttendance, setExpectedAttendance] = useState('200')
   const [description, setDescription] = useState('')
   const [organizer, setOrganizer] = useState('Collegiate Society / Student Lead')
+  const [link, setLink] = useState('')
   const [isFree, setIsFree] = useState(true)
 
   const [submitting, setSubmitting] = useState(false)
@@ -46,6 +47,18 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
     endDate.setHours(endDate.getHours() + 4)
     const endIso = endDate.toISOString()
 
+    const rawLink = link.trim()
+    const normalizedLink = rawLink && !/^https?:\/\//i.test(rawLink) ? `https://${rawLink}` : rawLink
+    const inferredSource = normalizedLink.toLowerCase().includes('instagram.com')
+      ? 'Instagram'
+      : normalizedLink.toLowerCase().includes('linkedin.com')
+      ? 'LinkedIn'
+      : normalizedLink.toLowerCase().includes('devfolio.co')
+      ? 'Devfolio'
+      : normalizedLink.toLowerCase().includes('unstop.com')
+      ? 'Unstop'
+      : 'Campus'
+
     const payload = {
       title: title.trim(),
       category: category.toLowerCase(),
@@ -59,6 +72,8 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
       description: description.trim() || `${title} organized in Belagavi for students and civic community.`,
       is_free: isFree,
       organizer: organizer.trim() || 'Student Committee',
+      link: normalizedLink,
+      source: inferredSource,
     }
 
     try {
@@ -343,6 +358,28 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
                 backgroundColor: 'var(--bg-surface)',
                 color: 'var(--text-primary)',
                 fontSize: '13px',
+              }}
+            />
+          </div>
+
+          {/* Event / Instagram / LinkedIn Link */}
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+              Instagram / LinkedIn / Event Link (optional)
+            </label>
+            <input
+              type="text"
+              placeholder="https://www.instagram.com/... or https://www.linkedin.com/posts/..."
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+                fontSize: '12.5px',
               }}
             />
           </div>
