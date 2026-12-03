@@ -1,22 +1,44 @@
-import React, { useState, useEffect } from 'react'
-import { MapPin, RefreshCw, Sun, Moon, Bot, Clock, Lock, Bell } from 'lucide-react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
+import {
+  MapPin,
+  Sun,
+  Moon,
+  Clock,
+  Lock,
+  Bell,
+  Search,
+  X,
+  User,
+  Calendar,
+  MessageSquare,
+  Navigation,
+} from 'lucide-react'
+import { dataService } from '../../services/dataService.js'
+import { BELAGAVI_58_WARDS } from '../../data/belagavi58Wards.js'
+import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
 
 export default function AppHeader({
-  onRefresh,
-  loading,
   theme,
   onToggleTheme,
-  onOpenAssistant,
   onOpenProfile,
   onLock,
   currentProfile,
   unreadNotifications = 0,
   onOpenNotifications,
+  trafficLocations = [],
+  backendEvents = [],
+  onSelectSearchEvent,
+  onSelectSearchPost,
+  onSelectSearchTraffic,
+  onSelectSearchWard,
 }) {
   const isLight = theme === 'light'
 
   // Live ticking clock & date (Asia/Kolkata IST)
   const [currentTime, setCurrentTime] = useState(() => new Date())
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchWrapRef = useRef(null)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -24,6 +46,126 @@ export default function AppHeader({
     }, 1000)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
+        setSearchOpen(false)
+      }
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSearchOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return { accounts: [], events: [], posts: [], places: [], total: 0 }
+
+    const profiles = dataService.listProfiles({ q }).slice(0, 4)
+
+    const hubEvents = dataService.listEvents({ q })
+    const seenEventTitles = new Set(hubEvents.map((e) => (e.title || '').toLowerCase()))
+    const extraEvents = (Array.isArray(backendEvents) ? backendEvents : [])
+      .filter((e) => !seenEventTitles.has((e.title || '').toLowerCase()))
+      .filter((e) => `${e.title || ''} ${e.venue || ''} ${e.area || ''} ${e.category || ''}`.toLowerCase().includes(q))
+    const events = [...hubEvents, ...extraEvents].slice(0, 4)
+
+    const posts = dataService.listPosts({ q }).slice(0, 4)
+
+    const roadMatches = (Array.isArray(trafficLocations) ? trafficLocations : [])
+      .filter((loc) => `${loc.location || ''} ${loc.incident || ''}`.toLowerCase().includes(q))
+      .slice(0, 2)
+      .map((loc) => ({
+        kind: 'road',
+        id: `road-${loc.location}`,
+        title: loc.location,
+        sub: `Traffic ${Math.round((loc.congestion_score || 0) * 100)}% load (${loc.congestion_level || 'live'})`,
+        raw: loc,
+      }))
+
+    const wardMatches = BELAGAVI_58_WARDS
+      .filter((w) => `${w.name} ${w.locality} ward ${w.ward_number}`.toLowerCase().includes(q))
+      .slice(0, 2)
+      .map((w) => ({
+        kind: 'ward',
+        id: `ward-${w.ward_id}`,
+        title: w.name,
+        sub: `${w.locality}${w.current_aqi ? ` · ${w.current_aqi} AQI` : ''}`,
+        raw: w,
+      }))
+
+    const places = [...roadMatches, ...wardMatches].slice(0, 4)
+    const total = profiles.length + events.length + posts.length + places.length
+    return { accounts: profiles, events, posts, places, total }
+  }, [searchQuery, backendEvents, trafficLocations])
+
+  const handleSelectItem = (kind, item) => {
+    const qText = searchQuery.trim()
+    setSearchOpen(false)
+    setSearchQuery('')
+
+    if (kind === 'account') {
+      trainAllAgentsFromActivity({
+        category: 'search_account',
+        targetAgents: ['student'],
+        query: `${qText} ${item.name} ${item.college}`,
+      })
+      if (onOpenProfile) onOpenProfile(item.username)
+      return
+    }
+    if (kind === 'event') {
+      trainAllAgentsFromActivity({
+        category: 'search_event',
+        targetAgents: ['events', 'traffic'],
+        query: `${qText} ${item.title} ${item.area || item.venue || ''}`,
+      })
+      if (onSelectSearchEvent) onSelectSearchEvent(item)
+      return
+    }
+    if (kind === 'post') {
+      trainAllAgentsFromActivity({
+        category: 'search_post',
+        targetAgents: ['student', 'events'],
+        query: `${qText} ${item.title} ${item.area || ''}`,
+      })
+      if (onSelectSearchPost) onSelectSearchPost(item)
+      return
+    }
+    if (kind === 'road') {
+      trainAllAgentsFromActivity({
+        category: 'search_traffic',
+        targetAgents: ['traffic'],
+        query: `${qText} ${item.title}`,
+      })
+      if (onSelectSearchTraffic) onSelectSearchTraffic(item.raw)
+      return
+    }
+    if (kind === 'ward') {
+      trainAllAgentsFromActivity({
+        category: 'search_ward',
+        targetAgents: ['environment'],
+        query: `${qText} ${item.title}`,
+      })
+      if (onSelectSearchWard) onSelectSearchWard(item.raw)
+    }
+  }
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'Enter' && searchResults.total > 0) {
+      e.preventDefault()
+      if (searchResults.events.length > 0) handleSelectItem('event', searchResults.events[0])
+      else if (searchResults.accounts.length > 0) handleSelectItem('account', searchResults.accounts[0])
+      else if (searchResults.posts.length > 0) handleSelectItem('post', searchResults.posts[0])
+      else if (searchResults.places.length > 0) handleSelectItem(searchResults.places[0].kind, searchResults.places[0])
+    }
+  }
 
   const formattedDate = currentTime.toLocaleDateString('en-IN', {
     weekday: 'short',
@@ -49,6 +191,7 @@ export default function AppHeader({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: '12px',
         padding: '0 24px',
         position: 'sticky',
         top: 0,
@@ -64,14 +207,15 @@ export default function AppHeader({
         </span>
       </div>
 
-      {/* Belagavi Location Pill (Desktop) */}
-      <div className="app-header-search-desktop desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      {/* Left: Belagavi Location Pill + Global Search Bar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
         <div
+          className="desktop-only"
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            padding: '6px 13px',
+            padding: '6px 12px',
             borderRadius: 'var(--radius-pill)',
             backgroundColor: 'var(--bg-surface-raised)',
             border: '1px solid var(--border-hairline)',
@@ -79,40 +223,245 @@ export default function AppHeader({
             fontSize: '12px',
             fontWeight: 600,
             whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
         >
           <MapPin size={13} color="var(--accent)" />
           <span>Belagavi, Karnataka</span>
         </div>
-      </div>
 
-      {/* Right Controls: Sync Status, Theme Toggle, Refresh */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        {/* All-Agents Multi-Agent City Briefing Assistant */}
-        {onOpenAssistant && (
-          <button
-            onClick={onOpenAssistant}
-            title="Open Belagavi Multi-Agent Executive Briefing"
+        {/* Global Search Bar for Events, Accounts, Posts, Roads & Wards */}
+        <div ref={searchWrapRef} style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
+          <div
             style={{
-              background: 'var(--bg-surface-raised)',
-              border: '1px solid var(--border-hairline)',
-              color: 'var(--text-primary)',
-              padding: '5px 12px',
-              borderRadius: 'var(--radius-pill)',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer',
-              fontSize: '11px',
-              fontWeight: 700,
-              transition: 'all 0.15s ease',
+              gap: '7px',
+              padding: '6px 11px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--bg-surface-raised)',
+              border: searchOpen ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
+              transition: 'border-color 0.15s ease',
             }}
           >
-            <Bot size={13} color="var(--accent)" />
-            <span>Briefing</span>
-          </button>
-        )}
+            <Search size={13} color="var(--text-dim)" />
+            <input
+              type="text"
+              aria-label="Global search for events, accounts, posts, and Belagavi areas"
+              value={searchQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setSearchOpen(true)
+              }}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search events, @accounts, posts, roads..."
+              style={{
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                color: 'var(--text-primary)',
+                fontSize: '12.5px',
+                width: '100%',
+              }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear global search"
+                onClick={() => setSearchQuery('')}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0, display: 'flex' }}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
 
+          {searchOpen && searchQuery.trim().length > 0 && (
+            <div
+              role="listbox"
+              aria-label="Global search results"
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                left: 0,
+                width: 'min(410px, 88vw)',
+                maxHeight: '420px',
+                overflowY: 'auto',
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: '12px',
+                boxShadow: '0 16px 38px rgba(26, 25, 24, 0.16)',
+                padding: '8px',
+                zIndex: 1100,
+              }}
+            >
+              {searchResults.total === 0 ? (
+                <div style={{ padding: '14px 12px', fontSize: '12px', color: 'var(--text-dim)', textAlign: 'center' }}>
+                  No accounts, events, posts, or areas matched &ldquo;{searchQuery.trim()}&rdquo;.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {searchResults.accounts.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
+                        Accounts
+                      </div>
+                      {searchResults.accounts.map((acc) => (
+                        <button
+                          key={acc.username}
+                          type="button"
+                          onClick={() => handleSelectItem('account', acc)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7px 8px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <User size={14} color="var(--agent-student, #265B9A)" />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {acc.name} <span style={{ fontWeight: 500, color: 'var(--text-dim)' }}>@{acc.username}</span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {acc.college} · {(acc.skills || []).slice(0, 3).join(', ')}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.events.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
+                        Belagavi Events
+                      </div>
+                      {searchResults.events.map((ev) => (
+                        <button
+                          key={ev.id || ev.event_id || ev.title}
+                          type="button"
+                          onClick={() => handleSelectItem('event', ev)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7px 8px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Calendar size={14} color="var(--accent, #930400)" />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {ev.title}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {ev.venue || ev.area} · {ev.category || 'Event'}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.posts.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
+                        Community Posts
+                      </div>
+                      {searchResults.posts.map((post) => (
+                        <button
+                          key={post.id}
+                          type="button"
+                          onClick={() => handleSelectItem('post', post)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7px 8px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <MessageSquare size={14} color="var(--agent-events, #9A243F)" />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {post.title}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              by @{post.author || post.authorUsername || post.authorName || 'member'} · {post.area || 'Belagavi'}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.places.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
+                        Roads &amp; Wards
+                      </div>
+                      {searchResults.places.map((pl) => (
+                        <button
+                          key={pl.id}
+                          type="button"
+                          onClick={() => handleSelectItem(pl.kind, pl)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7px 8px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {pl.kind === 'road' ? (
+                            <Navigation size={14} color="var(--accent)" />
+                          ) : (
+                            <MapPin size={14} color="var(--agent-env, #5D673B)" />
+                          )}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {pl.title}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {pl.sub}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right Controls: Clock, Theme Toggle, Bell, Profile, Lock */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
         {/* Live Date & Time Clock (Real-time IST) */}
         <div
           className="desktop-only"
@@ -135,27 +484,6 @@ export default function AppHeader({
           <Clock size={12} color="var(--accent)" />
           <span>{formattedDate} · {formattedTime}</span>
         </div>
-
-        {/* Telemetry Refresh */}
-        <button
-          onClick={onRefresh}
-          title="Refresh Telemetry"
-          style={{
-            background: 'var(--bg-surface-raised)',
-            border: '1px solid var(--border-hairline)',
-            color: 'var(--text-secondary)',
-            width: '32px',
-            height: '32px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <RefreshCw size={13} className={loading ? 'spin' : ''} />
-        </button>
 
         {/* Theme Toggle (Light / Dark) */}
         <button
@@ -227,7 +555,7 @@ export default function AppHeader({
         {/* Student Profile Trigger */}
         {onOpenProfile && (
           <button
-            onClick={onOpenProfile}
+            onClick={() => onOpenProfile()}
             title={currentProfile ? `@${currentProfile.username} · ${currentProfile.college}` : 'Open Profile'}
             style={{
               display: 'flex',

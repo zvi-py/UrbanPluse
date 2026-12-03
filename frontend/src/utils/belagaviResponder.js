@@ -4,9 +4,11 @@
  * for Belagavi UrbanPulse (works both offline/Cloudflare static and alongside FastAPI).
  */
 import { dataService } from '../services/dataService.js'
+import { API_BASE } from '../utils/apiConfig.js'
 
 const TRAINING_KEY = 'up_agent_training_v1'
 const TRAFFIC_REPORTS_KEY = 'up_belagavi_traffic_reports_v1'
+export const ALL_BELAGAVI_AGENTS = ['traffic', 'events', 'student', 'environment']
 
 function loadTrainingState() {
   try {
@@ -18,12 +20,14 @@ function loadTrainingState() {
           notes: Array.isArray(parsed.notes) ? parsed.notes : [],
           helpfulCount: Number(parsed.helpfulCount || 0),
           improveCount: Number(parsed.improveCount || 0),
+          agentInteractions:
+            parsed.agentInteractions && typeof parsed.agentInteractions === 'object' ? parsed.agentInteractions : {},
           topicScores: parsed.topicScores && typeof parsed.topicScores === 'object' ? parsed.topicScores : {},
         }
       }
     }
   } catch {}
-  return { notes: [], helpfulCount: 0, improveCount: 0, topicScores: {} }
+  return { notes: [], helpfulCount: 0, improveCount: 0, agentInteractions: {}, topicScores: {} }
 }
 
 function saveTrainingState(state) {
@@ -52,9 +56,76 @@ export function teachAgent(agent = 'all', noteText = '') {
     tokens: extractTokens(clean),
     createdAt: new Date().toISOString(),
   }
-  state.notes = [entry, ...state.notes].slice(0, 30)
+  state.notes = [entry, ...state.notes].slice(0, 40)
   saveTrainingState(state)
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('up-agent-trained', { detail: { agents: [agent], category: 'teach' } }))
+    }
+  } catch {}
   return entry
+}
+
+export function trainAllAgentsFromActivity({
+  category = 'activity',
+  query = '',
+  note = '',
+  targetAgents = ALL_BELAGAVI_AGENTS,
+  helpful = true,
+} = {}) {
+  const agents = Array.isArray(targetAgents) && targetAgents.length > 0 ? targetAgents : ALL_BELAGAVI_AGENTS
+  const state = loadTrainingState()
+  if (!state.agentInteractions || typeof state.agentInteractions !== 'object') {
+    state.agentInteractions = {}
+  }
+  const tokens = extractTokens(query || note || category)
+  const cleanNote = String(note || '').trim()
+
+  for (const ag of agents) {
+    state.agentInteractions[ag] = Number(state.agentInteractions[ag] || 0) + 1
+    const scores = state.topicScores[ag] || {}
+    const delta = helpful ? 0.5 : -0.25
+    for (const tok of tokens) {
+      scores[tok] = Number(((scores[tok] || 0) + delta).toFixed(2))
+    }
+    state.topicScores[ag] = scores
+  }
+
+  if (cleanNote) {
+    const scopeAgent = agents.length >= ALL_BELAGAVI_AGENTS.length ? 'all' : agents[0]
+    const entry = {
+      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      agent: scopeAgent,
+      note: cleanNote,
+      tokens: extractTokens(cleanNote),
+      createdAt: new Date().toISOString(),
+    }
+    state.notes = [entry, ...state.notes].slice(0, 40)
+  }
+
+  saveTrainingState(state)
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('up-agent-trained', { detail: { agents, category } }))
+    }
+  } catch {}
+
+  if (typeof fetch !== 'undefined' && API_BASE) {
+    for (const ag of agents) {
+      fetch(`${API_BASE}/gemini/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agent: ag,
+          query: String(query || cleanNote || category).slice(0, 200),
+          helpful,
+          note: ag === agents[0] && cleanNote ? cleanNote : undefined,
+        }),
+      }).catch(() => {})
+    }
+  }
+
+  return state
 }
 
 export function recordAgentFeedback(agent = 'all', query = '', helpful = true) {
@@ -69,16 +140,27 @@ export function recordAgentFeedback(agent = 'all', query = '', helpful = true) {
   }
   state.topicScores[agent] = scores
   saveTrainingState(state)
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('up-agent-trained', { detail: { agents: [agent], category: 'feedback' } }))
+    }
+  } catch {}
   return state
 }
 
 export function getAgentTrainingStats(agent = 'all') {
   const state = loadTrainingState()
   const agentNotes = state.notes.filter((n) => agent === 'all' || n.agent === agent || n.agent === 'all')
+  const interactions = state.agentInteractions || {}
+  const interactionCount =
+    agent === 'all'
+      ? Object.values(interactions).reduce((sum, n) => sum + Number(n || 0), 0)
+      : Number(interactions[agent] || 0)
   return {
     notesCount: agentNotes.length,
     helpfulCount: state.helpfulCount,
     improveCount: state.improveCount,
+    interactionCount,
   }
 }
 

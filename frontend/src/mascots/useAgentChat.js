@@ -15,7 +15,7 @@ export function useAgentChat(agentId, signalMessage = null) {
 
   const [messages, setMessages] = useState(() => {
     const initialText = signalMessage
-      ? `⚡ **Live Telemetry Alert:** ${signalMessage}\n\n${cfg.greet}`
+      ? `**Live Alert:** ${signalMessage}\n\n${cfg.greet}`
       : cfg.greet
     return [{ role: 'assistant', content: initialText }]
   })
@@ -28,7 +28,7 @@ export function useAgentChat(agentId, signalMessage = null) {
       setMessages([
         {
           role: 'assistant',
-          content: `⚡ **Live Telemetry Alert:** ${signalMessage}\n\n${cfg.greet}`,
+          content: `**Live Alert:** ${signalMessage}\n\n${cfg.greet}`,
         },
       ])
     }

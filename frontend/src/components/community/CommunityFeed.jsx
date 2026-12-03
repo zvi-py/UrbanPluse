@@ -32,6 +32,8 @@ export default function CommunityFeed({
   onStartDm,
   renderPostCityCheck = null,
   renderComposerCityCheck = null,
+  initialSearchQuery = '',
+  onClearInitialSearch = null,
 }) {
   const [tick, setTick] = useState(0)
   const [typeFilter, setTypeFilter] = useState('all')
@@ -41,6 +43,13 @@ export default function CommunityFeed({
   const [followingOnly, setFollowingOnly] = useState(false)
   const [savedOnly, setSavedOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  useEffect(() => {
+    if (initialSearchQuery) {
+      setSearchQuery(initialSearchQuery)
+      if (onClearInitialSearch) onClearInitialSearch()
+    }
+  }, [initialSearchQuery, onClearInitialSearch])
 
   const [composerOpen, setComposerOpen] = useState(false)
   const [openCommentsFor, setOpenCommentsFor] = useState({})

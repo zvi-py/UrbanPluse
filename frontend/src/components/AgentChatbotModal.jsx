@@ -5,6 +5,7 @@ import {
   callBrowserGeminiOrFallback,
   recordAgentFeedback,
   getAgentTrainingStats,
+  trainAllAgentsFromActivity,
 } from '../utils/belagaviResponder.js'
 import { API_BASE } from '../utils/apiConfig.js'
 
@@ -106,6 +107,9 @@ export default function AgentChatbotModal({
 
   useEffect(() => {
     setTrainingStats(getAgentTrainingStats(currentKey))
+    const onTrained = () => setTrainingStats(getAgentTrainingStats(currentKey))
+    window.addEventListener('up-agent-trained', onTrained)
+    return () => window.removeEventListener('up-agent-trained', onTrained)
   }, [currentKey, isOpen])
 
   useEffect(() => {
@@ -153,6 +157,11 @@ export default function AgentChatbotModal({
 
       const isTeaching = /^(remember|note|update|learn)[:\s]/i.test(promptToSend)
       if (!isTeaching) {
+        trainAllAgentsFromActivity({
+          category: 'agent_chat',
+          targetAgents: [currentKey],
+          query: promptToSend,
+        })
         try {
           const res = await fetch(`${API_BASE}/gemini/chat`, {
             method: 'POST',
@@ -294,8 +303,8 @@ export default function AgentChatbotModal({
               </h3>
               <div style={{ fontSize: '12px', color: '#475569' }}>
                 {currentConfig.domain}
-                {trainingStats.notesCount + trainingStats.helpfulCount > 0
-                  ? ` · ${trainingStats.notesCount + trainingStats.helpfulCount} trained`
+                {trainingStats.notesCount + trainingStats.helpfulCount + (trainingStats.interactionCount || 0) > 0
+                  ? ` · ${trainingStats.notesCount + trainingStats.helpfulCount + (trainingStats.interactionCount || 0)} trained`
                   : ''}
               </div>
             </div>

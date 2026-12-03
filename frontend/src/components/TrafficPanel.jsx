@@ -13,6 +13,7 @@ import {
   Search,
   TrainFront,
 } from 'lucide-react'
+import { trainAllAgentsFromActivity } from '../utils/belagaviResponder.js'
 
 const BELAGAVI_CORRIDORS = [
   {
@@ -379,6 +380,12 @@ export default function TrafficPanel({
     try {
       localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(next))
     } catch {}
+    trainAllAgentsFromActivity({
+      category: 'traffic_report',
+      targetAgents: ['traffic', 'events'],
+      query: `${entry.corridorName} ${entry.type} ${entry.note}`,
+      note: `Road alert at ${entry.corridorName}: ${entry.note}`,
+    })
     setRepNote('')
     setShowReportForm(false)
     setSelectedId(repCorridorId)

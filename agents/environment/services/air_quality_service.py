@@ -155,7 +155,8 @@ class AirQualityService:
             url = (
                 f"https://air-quality-api.open-meteo.com/v1/air-quality?"
                 f"latitude={lat}&longitude={lng}&"
-                f"current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone"
+                f"current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone&"
+                f"hourly=pm10,pm2_5&forecast_days=1&timezone=Asia%2FKolkata"
             )
             resp = requests.get(url, timeout=4.5)
             if resp.status_code == 200:
@@ -167,6 +168,25 @@ class AirQualityService:
                 no2 = round(float(current.get("nitrogen_dioxide", 17.4)), 1)
                 so2 = round(float(current.get("sulphur_dioxide", 11.0)), 1)
                 o3 = round(float(current.get("ozone", 34.8)), 1)
+
+                hourly = data.get("hourly", {})
+                h_times = hourly.get("time", [])
+                h_pm25 = hourly.get("pm2_5", [])
+                h_pm10 = hourly.get("pm10", [])
+                hourly_aqi: List[Dict[str, Any]] = []
+                for idx in range(0, min(24, len(h_times)), 3):
+                    p25_val = h_pm25[idx] if idx < len(h_pm25) and h_pm25[idx] is not None else None
+                    p10_val = h_pm10[idx] if idx < len(h_pm10) and h_pm10[idx] is not None else None
+                    if p25_val is None or p10_val is None:
+                        continue
+                    t_str = str(h_times[idx])
+                    time_label = t_str.split("T")[-1][:5] if "T" in t_str else f"{idx:02d}:00"
+                    hourly_aqi.append({
+                        "time": time_label,
+                        "aqi": self._calc_cpcb_aqi(float(p25_val), float(p10_val)),
+                        "pm25": round(float(p25_val), 1),
+                        "pm10": round(float(p10_val), 1),
+                    })
 
                 aqi = self._calc_cpcb_aqi(pm25, pm10)
                 cat, lvl, adv = get_cpcb_aqi_category(aqi)
@@ -190,6 +210,7 @@ class AirQualityService:
                         "co": {"label": "CO", "value": co, "unit": "µg/m³", "standard": 2000.0},
                         "o3": {"label": "OZONE (O3)", "value": o3, "unit": "µg/m³", "standard": 100.0},
                     },
+                    "hourly_aqi": hourly_aqi,
                     "stations": stations,
                     "timestamp": current.get("time", datetime.now(timezone.utc).isoformat()),
                     "is_verified_sensor": True,

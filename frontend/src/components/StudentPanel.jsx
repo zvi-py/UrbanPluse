@@ -14,6 +14,8 @@ export default function StudentPanel({
   onStartDm,
   renderPostCityCheck = null,
   renderComposerCityCheck = null,
+  initialFeedSearch = '',
+  onClearInitialFeedSearch = null,
 }) {
   // Two clean modes: 'feed' (Instagram-like posts + City Check) or 'chat' (Discord-style Friends + DMs + Rooms)
   const [internalView, setInternalView] = useState('feed')
@@ -222,6 +224,8 @@ export default function StudentPanel({
           }}
           renderPostCityCheck={renderPostCityCheck}
           renderComposerCityCheck={renderComposerCityCheck}
+          initialSearchQuery={initialFeedSearch}
+          onClearInitialSearch={onClearInitialFeedSearch}
         />
       )}
 

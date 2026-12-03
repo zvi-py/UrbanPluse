@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { X, CalendarPlus, MapPin, Users, Tag, AlertCircle, CheckCircle } from 'lucide-react'
 import { API_BASE } from '../utils/apiConfig.js'
+import { trainAllAgentsFromActivity } from '../utils/belagaviResponder.js'
 
 const VENUE_SUGGESTIONS = [
   { name: 'KLE Tech Campus, Belagavi', lat: 15.8655, lng: 74.5122 },
@@ -93,6 +94,12 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
 
       setIsSuccess(true)
       setStatusMsg('Gathering successfully registered! Event indexed into Belagavi dataset.')
+      trainAllAgentsFromActivity({
+        category: 'host_event',
+        targetAgents: ['events', 'traffic', 'student'],
+        query: `${payload.title} ${payload.venue}`,
+        note: `Hosted event: ${payload.title} at ${payload.venue}`,
+      })
       setTimeout(() => {
         if (onEventCreated) onEventCreated()
         onClose()
@@ -113,6 +120,12 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
 
         setIsSuccess(true)
         setStatusMsg('Gathering published locally & synced to your Data Vault!')
+        trainAllAgentsFromActivity({
+          category: 'host_event_local',
+          targetAgents: ['events', 'traffic', 'student'],
+          query: `${payload.title} ${payload.venue}`,
+          note: `Hosted event: ${payload.title} at ${payload.venue}`,
+        })
         setTimeout(() => {
           if (onEventCreated) onEventCreated()
           onClose()

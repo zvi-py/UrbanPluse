@@ -53,6 +53,9 @@ export default function App() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [studentSubView, setStudentSubView] = useState('feed')
   const [dmTargetUser, setDmTargetUser] = useState(null)
+  const [globalSelectedEvent, setGlobalSelectedEvent] = useState(null)
+  const [globalFeedSearch, setGlobalFeedSearch] = useState('')
+  const [globalWardId, setGlobalWardId] = useState(null)
   const [communityTick, setCommunityTick] = useState(0)
 
   useEffect(() => {
@@ -323,7 +326,7 @@ export default function App() {
             activeTab={activeTab}
             onSelectTab={handleSelectTab}
             onOpenHostModal={() => setIsHostModalOpen(true)}
-            onOpenProfile={() => handleOpenProfile()}
+            onOpenProfile={handleOpenProfile}
             currentProfile={currentProfile}
             unreadDms={unreadDms}
           />
@@ -333,16 +336,29 @@ export default function App() {
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
         {/* 2. Top Header */}
         <AppHeader
-          onRefresh={fetchData}
-          loading={loading}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenAssistant={() => setIsAssistantModalOpen(true)}
-          onOpenProfile={() => handleOpenProfile()}
+          onOpenProfile={handleOpenProfile}
           currentProfile={currentProfile}
           unreadNotifications={unreadNotifications}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
           onLock={handleLock}
+          trafficLocations={resolvedTrafficData?.locations || []}
+          backendEvents={resolvedEvents?.events || (Array.isArray(resolvedEvents) ? resolvedEvents : [])}
+          onSelectSearchEvent={(ev) => {
+            setGlobalSelectedEvent(ev)
+            setActiveTab('events')
+          }}
+          onSelectSearchPost={(post) => {
+            setGlobalFeedSearch(post?.title || '')
+            setStudentSubView('feed')
+            setActiveTab('student')
+          }}
+          onSelectSearchTraffic={() => setActiveTab('traffic')}
+          onSelectSearchWard={(ward) => {
+            setGlobalWardId(ward?.ward_id || null)
+            setActiveTab('environment')
+          }}
         />
 
         {/* 3. Center Area (Dashboard Stage) */}
@@ -355,7 +371,7 @@ export default function App() {
               onSelectTab={handleSelectTab}
               onOpenChatSubView={setStudentSubView}
               onOpenAgentChat={(ag) => setActiveChatAgent(ag || 'traffic')}
-              onOpenProfile={() => handleOpenProfile()}
+              onOpenProfile={handleOpenProfile}
             />
           )}
 
@@ -391,6 +407,8 @@ export default function App() {
                     onSelectAlternative={onUseAlt}
                   />
                 )}
+                initialFeedSearch={globalFeedSearch}
+                onClearInitialFeedSearch={() => setGlobalFeedSearch('')}
                 renderComposerCityCheck={({ lat, lng, start, purpose, skills, onSelectAlternative }) => (
                   <CityCheckPanel
                     lat={lat}
@@ -426,6 +444,8 @@ export default function App() {
                 onOpenHostModal={() => setIsHostModalOpen(true)}
                 onOpenProfile={handleOpenProfile}
                 onOpenChat={(agent) => setActiveChatAgent(agent || 'events')}
+                initialSelectedEvent={globalSelectedEvent}
+                onClearInitialSelectedEvent={() => setGlobalSelectedEvent(null)}
                 renderCityCheck={(ev) => (
                   <CityCheckPanel
                     lat={ev.lat}
@@ -477,6 +497,8 @@ export default function App() {
                 error={!envData && !loading ? 'No environmental telemetry available.' : null}
                 theme={theme}
                 onOpenChat={(agent) => setActiveChatAgent(agent || 'environment')}
+                initialWardId={globalWardId}
+                onClearInitialWard={() => setGlobalWardId(null)}
               />
             </div>
           )}

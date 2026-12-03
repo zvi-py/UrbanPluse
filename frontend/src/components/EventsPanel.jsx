@@ -31,6 +31,8 @@ export default function EventsPanel({
   onOpenProfile,
   onOpenChat,
   renderCityCheck = null,
+  initialSelectedEvent = null,
+  onClearInitialSelectedEvent = null,
 }) {
   const [tick, setTick] = useState(0)
   const [viewMode, setViewMode] = useState('list') // 'list' | 'calendar' | 'map'
@@ -47,6 +49,13 @@ export default function EventsPanel({
   const [submitModalOpen, setSubmitModalOpen] = useState(false)
   const [queueModalOpen, setQueueModalOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState(null)
+
+  useEffect(() => {
+    if (initialSelectedEvent) {
+      setSelectedEvent(initialSelectedEvent)
+      if (onClearInitialSelectedEvent) onClearInitialSelectedEvent()
+    }
+  }, [initialSelectedEvent, onClearInitialSelectedEvent])
 
   useEffect(() => {
     return dataService.subscribe(() => setTick((t) => t + 1))

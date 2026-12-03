@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { X, Ticket, Code2, Users, HelpCircle, AlertTriangle, MapPin, ShieldCheck } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
+import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
 import { BELAGAVI_AREA_VENUES } from '../events/SubmitEventModal.jsx'
 
 const POST_TYPES = [
@@ -130,6 +131,13 @@ export default function PostComposerModal({
         event_time: postTime,
         tags,
         meta,
+      })
+
+      trainAllAgentsFromActivity({
+        category: 'community_post',
+        targetAgents: ['student', 'events', 'traffic', 'environment'],
+        query: `${title} ${postArea} ${tags}`,
+        note: `Community post in ${postArea}: ${title}`,
       })
 
       setTitle('')
