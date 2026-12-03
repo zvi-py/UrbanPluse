@@ -356,10 +356,10 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
     environment: Date.now(),
   })
   const nextSleepWindowRef = useRef({
-    traffic: Date.now() + 9000 + Math.random() * 14000,
-    events: Date.now() + 11000 + Math.random() * 14000,
-    student: Date.now() + 10000 + Math.random() * 14000,
-    environment: Date.now() + 9000,
+    traffic: Date.now() + 45000 + Math.random() * 45000,
+    events: Date.now() + 55000 + Math.random() * 45000,
+    student: Date.now() + 50000 + Math.random() * 45000,
+    environment: Date.now() + 35000 + Math.random() * 35000,
   })
 
   // Random sleep states across all 4 mascots (hover/click wakes any mascot calmly)
@@ -417,7 +417,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
       lastTouchRef.current[agentId] = now
     }
     if (nextSleepWindowRef.current) {
-      nextSleepWindowRef.current[agentId] = now + (agentId === 'environment' ? 9000 : 12000 + Math.random() * 16000)
+      nextSleepWindowRef.current[agentId] = now + 50000 + Math.random() * 55000
     }
     setSleepStates((prev) => ({ ...prev, [agentId]: false }))
   }, [])
@@ -476,7 +476,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
     }
   }, [])
 
-  // All 4 mascots can drift off randomly when left untouched, and gently wake back up
+  // Mascots stay awake most of the time and occasionally take a brief nap (at most 1 sleeping at once)
   useEffect(() => {
     try {
       const p = new URLSearchParams(window.location.search)
@@ -485,29 +485,36 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
 
     const sleepCheckInterval = setInterval(() => {
       const now = Date.now()
+      let currentlySleeping = MASCOT_CONFIGS.filter((m) => sleepStatesRef.current[m.id]).length
+
       MASCOT_CONFIGS.forEach((ag) => {
         const isAsleep = Boolean(sleepStatesRef.current[ag.id])
-        const targetAt = nextSleepWindowRef.current[ag.id] || now + 10000
+        const targetAt = nextSleepWindowRef.current[ag.id] || now + 45000
         if (now < targetAt) return
 
         if (!isAsleep) {
-          // Drift to sleep
+          // Only let one mascot nap occasionally at a time so the crew stays lively
+          if (currentlySleeping >= 1 || Math.random() > 0.35) {
+            nextSleepWindowRef.current[ag.id] = now + 25000 + Math.random() * 30000
+            return
+          }
+          currentlySleeping += 1
           setSleepStates((prev) => (prev[ag.id] ? prev : { ...prev, [ag.id]: true }))
           const el = mascotDomRefs.current[ag.id]
           if (el) {
             el.style.setProperty('--eye-x', '0px')
             el.style.setProperty('--eye-y', '0px')
           }
-          // Non-guardian mascots wake randomly after a short nap; Eco Guardian sleeps until disturbed or long nap
-          const napDuration = ag.id === 'environment' ? 28000 + Math.random() * 18000 : 8000 + Math.random() * 11000
+          const napDuration = 6000 + Math.random() * 5000
           nextSleepWindowRef.current[ag.id] = now + napDuration
-        } else if (ag.id !== 'environment' || Math.random() < 0.45) {
-          // Wake back up randomly
+        } else {
+          // Wake up cleanly and stay awake for ~1–2 minutes
+          currentlySleeping = Math.max(0, currentlySleeping - 1)
           setSleepStates((prev) => (!prev[ag.id] ? prev : { ...prev, [ag.id]: false }))
-          nextSleepWindowRef.current[ag.id] = now + 11000 + Math.random() * 16000
+          nextSleepWindowRef.current[ag.id] = now + 55000 + Math.random() * 65000
         }
       })
-    }, 1500)
+    }, 2000)
 
     return () => clearInterval(sleepCheckInterval)
   }, [])
