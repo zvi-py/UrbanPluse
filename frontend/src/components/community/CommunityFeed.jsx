@@ -21,6 +21,7 @@ import PostComposerModal from './PostComposerModal.jsx'
 import ReportDialog from './ReportDialog.jsx'
 
 const TYPE_META = {
+  article: { label: 'Article / Update', color: 'var(--agent-student)', bg: 'var(--agent-student-bg)' },
   ticket: { label: 'Extra Ticket / Plus-One', color: 'var(--agent-events)', bg: 'var(--agent-events-bg)' },
   project: { label: 'Project Partner', color: 'var(--agent-student)', bg: 'var(--agent-student-bg)' },
   meetup: { label: 'Meetup / Study Group', color: 'var(--agent-env)', bg: 'var(--agent-env-bg)' },
@@ -237,6 +238,7 @@ export default function CommunityFeed({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
           {[
             { id: 'all', label: 'All Posts' },
+            { id: 'article', label: 'Articles & Updates' },
             { id: 'ticket', label: 'Extra Ticket / Plus-One' },
             { id: 'project', label: 'Project Partner' },
             { id: 'meetup', label: 'Meetup / Study Group' },
@@ -413,6 +415,22 @@ export default function CommunityFeed({
                     <span><strong>Purpose:</strong> {post.meta?.purpose || 'study'}</span>
                     <span><strong>Group size:</strong> {post.meta?.groupSize || 4}</span>
                     <span><strong>Spots left:</strong> {post.meta?.spotsLeft ?? 1}</span>
+                  </div>
+                )}
+
+                {post.type === 'article' && (post.meta?.topic || post.meta?.sourceLink) && (
+                  <div style={{ padding: '10px 12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <span><strong>Category:</strong> {post.meta?.topic || 'City & Campus Update'}</span>
+                    {post.meta?.sourceLink && /^https?:\/\//i.test(post.meta.sourceLink) && (
+                      <a
+                        href={post.meta.sourceLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}
+                      >
+                        Read source link →
+                      </a>
+                    )}
                   </div>
                 )}
 

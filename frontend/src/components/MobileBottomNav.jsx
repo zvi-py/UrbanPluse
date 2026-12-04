@@ -1,30 +1,22 @@
 import React from 'react'
 import {
-  Home,
   Compass,
-  CalendarPlus,
   Navigation,
   MessageSquare,
-  Leaf,
+  FileText,
+  Settings,
 } from 'lucide-react'
 
 export default function MobileBottomNav({
   activeTab,
   onSelectTab,
-  onOpenHostModal,
+  onOpenPostModal,
+  onOpenSettings,
 }) {
   const tabs = [
     {
-      id: 'home',
-      label: 'Home',
-      icon: Home,
-      color: 'var(--accent)',
-      activeColor: 'var(--accent)',
-      activeBg: 'var(--accent-light)',
-    },
-    {
       id: 'student',
-      label: 'Chat',
+      label: 'Feed',
       icon: MessageSquare,
       color: 'var(--agent-student)',
       activeColor: 'var(--agent-student)',
@@ -41,7 +33,7 @@ export default function MobileBottomNav({
     {
       id: 'post',
       label: 'Post',
-      icon: CalendarPlus,
+      icon: FileText,
       isAction: true,
       color: '#FFFFFF',
       bgColor: 'var(--agent-traffic)',
@@ -55,12 +47,13 @@ export default function MobileBottomNav({
       activeBg: 'var(--agent-traffic-bg)',
     },
     {
-      id: 'environment',
-      label: 'Climate',
-      icon: Leaf,
-      color: 'var(--agent-env, #5D673B)',
-      activeColor: 'var(--agent-env, #5D673B)',
-      activeBg: 'rgba(93, 103, 59, 0.12)',
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
+      isSettings: true,
+      color: 'var(--text-secondary)',
+      activeColor: 'var(--accent)',
+      activeBg: 'var(--accent-light)',
     },
   ]
 
@@ -92,7 +85,7 @@ export default function MobileBottomNav({
           return (
             <button
               key={t.id}
-              onClick={onOpenHostModal}
+              onClick={onOpenPostModal}
               style={{
                 width: '40px',
                 height: '40px',
@@ -109,7 +102,7 @@ export default function MobileBottomNav({
                 transition: 'all 0.15s ease',
                 flexShrink: 0,
               }}
-              title="Post Campus Event"
+              title="Post Article or Update"
             >
               <IconComponent size={18} />
             </button>
@@ -119,7 +112,7 @@ export default function MobileBottomNav({
         return (
           <button
             key={t.id}
-            onClick={() => onSelectTab(t.id)}
+            onClick={() => (t.isSettings ? onOpenSettings?.() : onSelectTab(t.id))}
             style={{
               flex: 1,
               minWidth: 0,

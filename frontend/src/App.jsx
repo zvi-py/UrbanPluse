@@ -15,9 +15,11 @@ import HomeQuickTour from './components/HomeQuickTour.jsx'
 import WelcomeMenu from './components/WelcomeMenu.jsx'
 import MobileBottomNav from './components/MobileBottomNav.jsx'
 import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
+import SettingsModal from './components/dashboard/SettingsModal.jsx'
 import LoginGate from './components/LoginGate.jsx'
 import CreateProfileModal from './components/community/CreateProfileModal.jsx'
 import ProfileModal from './components/community/ProfileModal.jsx'
+import PostComposerModal from './components/community/PostComposerModal.jsx'
 import NotificationsModal from './components/community/NotificationsModal.jsx'
 import CityCheckPanel from './components/community/CityCheckPanel.jsx'
 import { dataService } from './services/dataService.js'
@@ -60,6 +62,8 @@ export default function App() {
     }
   }, [])
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
   const [isDataVaultOpen, setIsDataVaultOpen] = useState(false)
   const [profileModalUsername, setProfileModalUsername] = useState(null)
@@ -403,7 +407,9 @@ export default function App() {
             activeTab={activeTab}
             onSelectTab={handleSelectTab}
             onOpenHostModal={() => setIsHostModalOpen(true)}
+            onOpenPostModal={() => setIsPostModalOpen(true)}
             onOpenProfile={handleOpenProfile}
+            onOpenSettings={() => setIsSettingsOpen(true)}
             onLogout={handleLogout}
             currentProfile={currentProfile}
             unreadDms={unreadDms}
@@ -683,11 +689,50 @@ export default function App() {
         onClose={() => setIsDataVaultOpen(false)}
       />
 
-      {/* 9. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
+      {/* 12. Global Post Article / City Update Composer */}
+      <PostComposerModal
+        isOpen={isPostModalOpen}
+        defaultType="article"
+        onClose={() => setIsPostModalOpen(false)}
+        onCreated={() => {
+          setStudentSubView('feed')
+          setActiveTab('student')
+        }}
+        renderComposerCityCheck={({ lat, lng, start, purpose, skills, onSelectAlternative }) => (
+          <CityCheckPanel
+            lat={lat}
+            lng={lng}
+            start={start}
+            purpose={purpose}
+            skills={skills}
+            onSelectAlternative={onSelectAlternative}
+            autoRun
+            title="Live City Check Preview"
+          />
+        )}
+      />
+
+      {/* 13. Settings & Preferences Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        currentProfile={currentProfile}
+        onOpenProfile={handleOpenProfile}
+        onOpenDataVault={() => setIsDataVaultOpen(true)}
+        onSelectTab={handleSelectTab}
+        onReplayAgentIntro={() => setShowAgentBrief(true)}
+        onStartHomeTour={() => setShowHomeTour(true)}
+        onLogout={handleLogout}
+      />
+
+      {/* 14. Mobile Bottom Navigation Bar (Phones only, ≤768px) */}
       <MobileBottomNav
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
-        onOpenHostModal={() => setIsHostModalOpen(true)}
+        onOpenPostModal={() => setIsPostModalOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
       />
     </>
   )

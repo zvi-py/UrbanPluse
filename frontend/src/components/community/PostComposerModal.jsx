@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
-import { X, Ticket, Code2, Users, HelpCircle, AlertTriangle, MapPin, ShieldCheck } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { X, Ticket, Code2, Users, HelpCircle, FileText, AlertTriangle, MapPin, ShieldCheck } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
 import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
 import { BELAGAVI_AREA_VENUES } from '../events/SubmitEventModal.jsx'
 
 const POST_TYPES = [
+  { id: 'article', label: 'Article / Update', icon: FileText, color: 'var(--agent-student)' },
   { id: 'ticket', label: 'Extra Ticket / Plus-One', icon: Ticket, color: 'var(--agent-events)' },
   { id: 'project', label: 'Project Partner', icon: Code2, color: 'var(--agent-student)' },
   { id: 'meetup', label: 'Meetup / Study Group', icon: Users, color: 'var(--agent-env)' },
@@ -15,12 +16,20 @@ export default function PostComposerModal({
   isOpen,
   onClose,
   onCreated,
+  defaultType = 'meetup',
   renderComposerCityCheck = null,
 }) {
-  const [type, setType] = useState('meetup')
+  const [type, setType] = useState(defaultType)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [tags, setTags] = useState('')
+
+  useEffect(() => {
+    if (isOpen) {
+      setType(defaultType || 'meetup')
+      setError('')
+    }
+  }, [isOpen, defaultType])
 
   // Location & Time (used by ticket, meetup, optional for project/ask)
   const [venueIdx, setVenueIdx] = useState(0)
@@ -51,6 +60,10 @@ export default function PostComposerModal({
   const [groupSize, setGroupSize] = useState('4')
   const [spotsLeft, setSpotsLeft] = useState('2')
 
+  // Article / Update fields
+  const [articleTopic, setArticleTopic] = useState('City & Campus Update')
+  const [sourceLink, setSourceLink] = useState('')
+
   const [error, setError] = useState('')
 
   if (!isOpen) return null
@@ -80,11 +93,11 @@ export default function PostComposerModal({
 
     try {
       const chosenEvent = hubEvents.find((ev) => ev.id === selectedEventId)
-      const useCoords = type === 'meetup' || type === 'ticket' || includeLocationTime
+      const useCoords = type === 'meetup' || type === 'ticket' || (includeLocationTime && type !== 'article')
 
       let meta = {}
       let postArea = activeVenue.area
-      let postVenue = customPublicPlace.trim() || activeVenue.venue
+      let postVenue = type === 'article' ? customPublicPlace.trim() : (customPublicPlace.trim() || activeVenue.venue)
       let postLat = useCoords ? activeVenue.lat : null
       let postLng = useCoords ? activeVenue.lng : null
       let postTime = useCoords && dateTime ? new Date(dateTime).toISOString() : null
@@ -118,6 +131,11 @@ export default function PostComposerModal({
           groupSize: Number(groupSize) || 4,
           spotsLeft: Number(spotsLeft) || 1,
         }
+      } else if (type === 'article') {
+        meta = {
+          topic: articleTopic,
+          sourceLink: sourceLink.trim(),
+        }
       }
 
       const created = dataService.createPost({
@@ -143,6 +161,7 @@ export default function PostComposerModal({
       setTitle('')
       setBody('')
       setTags('')
+      setSourceLink('')
       if (onCreated) onCreated(created)
       onClose()
     } catch (err) {
@@ -364,6 +383,40 @@ export default function PostComposerModal({
             </div>
           )}
 
+          {/* Article / Update Fields */}
+          {type === 'article' && (
+            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  Update Category
+                </label>
+                <select
+                  value={articleTopic}
+                  onChange={(e) => setArticleTopic(e.target.value)}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                >
+                  <option value="City & Campus Update">City &amp; Campus Update</option>
+                  <option value="Tech & Hackathon Brief">Tech &amp; Hackathon Brief</option>
+                  <option value="Local Guide / Article">Local Guide / Article</option>
+                  <option value="Traffic & Transit Notice">Traffic &amp; Transit Notice</option>
+                  <option value="Student Announcement">Student Announcement</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  Reference Link (optional)
+                </label>
+                <input
+                  type="url"
+                  value={sourceLink}
+                  onChange={(e) => setSourceLink(e.target.value)}
+                  placeholder="https://..."
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Meetup / Study Group Fields */}
           {type === 'meetup' && (
             <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
@@ -437,10 +490,10 @@ export default function PostComposerModal({
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <MapPin size={13} color="var(--accent)" /> Public Area / Place &amp; Time
               </span>
-              {(type === 'project' || type === 'ask') && (
+              {(type === 'project' || type === 'ask' || type === 'article') && (
                 <label style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={includeLocationTime} onChange={(e) => setIncludeLocationTime(e.target.checked)} />
-                  Include meetup time for City Check
+                  Include time &amp; place for City Check
                 </label>
               )}
             </div>
@@ -482,7 +535,7 @@ export default function PostComposerModal({
             />
 
             {/* Phase 5 City Check Hook inside Composer */}
-            {renderComposerCityCheck && (type === 'meetup' || type === 'ticket' || includeLocationTime) && (
+            {renderComposerCityCheck && (type === 'meetup' || type === 'ticket' || (includeLocationTime && type !== 'article')) && (
               <div style={{ marginTop: '4px' }}>
                 {renderComposerCityCheck({
                   lat: previewLat,
