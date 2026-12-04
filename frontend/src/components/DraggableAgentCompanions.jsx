@@ -39,10 +39,27 @@ import '../mascots.css'
  * - Autonomous perimeter roaming & acts
  */
 
-const STORAGE_KEY = 'urbanpulse_companion_positions_v9'
+const STORAGE_KEY = 'urbanpulse_companion_positions_v10'
+const LEGACY_STORAGE_KEYS = ['urbanpulse_companion_positions_v9']
 const MASCOT_SIZE = 66
 const MARGIN = 14
 const TOP_OFFSET = 68 // Keep clear of top navigation bar
+
+function getSingleLineDockPositions() {
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1200
+  const height = typeof window !== 'undefined' ? window.innerHeight : 800
+  const rightEdge = Math.max(MARGIN, width - MASCOT_SIZE - 20)
+  const gap = Math.min(104, Math.max(82, Math.floor((height - 160) / 4)))
+  const totalHeight = gap * 3 + MASCOT_SIZE
+  const startY = Math.max(92, Math.round((height - totalHeight) / 2))
+
+  return {
+    traffic: { x: rightEdge, y: startY, r: 0, walk: false, anchored: true, snappedLedge: 'right-dock' },
+    events: { x: rightEdge, y: startY + gap, r: 0, walk: false, anchored: true, snappedLedge: 'right-dock' },
+    student: { x: rightEdge, y: startY + gap * 2, r: 0, walk: false, anchored: true, snappedLedge: 'right-dock' },
+    environment: { x: rightEdge, y: startY + gap * 3, r: 0, walk: false, anchored: true, snappedLedge: 'right-dock' },
+  }
+}
 
 // Golden 4-point Sparkle Star (from reference animation)
 function SparkleStar({ size = 16, color = '#FFD700' }) {
@@ -258,62 +275,25 @@ const ACTIONS = {
 }
 
 export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onStartTour }) {
-  const [positions, setPositions] = useState(() => {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 1200
-    const height = typeof window !== 'undefined' ? window.innerHeight : 800
-    const rightEdge = Math.max(MARGIN, width - MASCOT_SIZE - 20)
+  // Always start neatly aligned in a single vertical line on entry across every page
+  const [positions, setPositions] = useState(() => getSingleLineDockPositions())
 
-    const initial = {
-      traffic: {
-        x: rightEdge,
-        y: 120,
-        r: 0,
-        anchored: true,
-        snappedLedge: 'right-dock',
-      },
-      events: {
-        x: rightEdge,
-        y: 220,
-        r: 0,
-        anchored: true,
-        snappedLedge: 'right-dock',
-      },
-      student: {
-        x: rightEdge,
-        y: 325,
-        r: 0,
-        anchored: true,
-        snappedLedge: 'right-dock',
-      },
-      environment: {
-        x: rightEdge,
-        y: 430,
-        r: 0,
-        anchored: true,
-        snappedLedge: 'right-dock',
-      },
-    }
-
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        Object.keys(parsed).forEach((k) => {
-          if (parsed[k]?.x !== undefined && parsed[k]?.y !== undefined) {
-            initial[k] = {
-              ...initial[k],
-              x: parsed[k].x,
-              y: parsed[k].y,
-              anchored: parsed[k].anchored !== undefined ? parsed[k].anchored : true,
-              snappedLedge: parsed[k].snappedLedge || null,
-            }
-          }
-        })
-      }
+      LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k))
+      localStorage.removeItem(STORAGE_KEY)
     } catch {}
-
-    return initial
-  })
+    // Preload mascot body, open-eye, and sleep-eye assets so swapping states never flickers or breaks
+    if (typeof Image !== 'undefined') {
+      MASCOT_CONFIGS.forEach((ag) => {
+        ;[ag.bodyImg, ag.eyesImg, ag.sleepEyesImg].forEach((src) => {
+          if (!src) return
+          const img = new Image()
+          img.src = src
+        })
+      })
+    }
+  }, [])
 
   const [activeDragId, setActiveDragId] = useState(null)
   const [dragTilt, setDragTilt] = useState(0)
@@ -803,23 +783,9 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
     setHoveredAgent(null)
   }
 
-  // Dock companions neatly on right edge (vertical stack matching reference video)
+  // Dock companions neatly on right edge (single vertical line)
   const resetToDock = () => {
-    const width = window.innerWidth || 1200
-    const height = window.innerHeight || 800
-    const rightEdge = Math.max(14, width - MASCOT_SIZE - 20)
-
-    const docked = {}
-    MASCOT_CONFIGS.forEach((ag) => {
-      docked[ag.id] = {
-        x: rightEdge,
-        y: Math.max(66, Math.min(height - MASCOT_SIZE - 20, ag.defaultOffset.y)),
-        r: 0,
-        walk: false,
-        anchored: true,
-        snappedLedge: 'right-dock',
-      }
-    })
+    const docked = getSingleLineDockPositions()
     setPositions(docked)
     setIsRoaming(false)
     try {
@@ -1015,6 +981,12 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
                   alt={agent.name}
                   className="upm-img-body"
                   draggable={false}
+                  onError={(e) => {
+                    if (agent.img && e.currentTarget.dataset.fallbackApplied !== '1') {
+                      e.currentTarget.dataset.fallbackApplied = '1'
+                      e.currentTarget.src = agent.img
+                    }
+                  }}
                 />
 
                 {/* 2. Authentic Living Eyes (Blinks naturally + Glides across face following cursor) */}
@@ -1022,9 +994,13 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
                   <div className="upm-eye-blink-layer">
                     <img
                       src={agent.eyesImg}
-                      alt={`${agent.name} Eyes`}
+                      alt=""
+                      aria-hidden="true"
                       className="upm-img-eyes"
                       draggable={false}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
                     />
                   </div>
                 )}
@@ -1033,9 +1009,13 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
                 {isAsleep && agent.sleepEyesImg && (
                   <img
                     src={agent.sleepEyesImg}
-                    alt={`${agent.name} Sleeping Eyes`}
+                    alt=""
+                    aria-hidden="true"
                     className="upm-img-eyes sleeping"
                     draggable={false}
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
                   />
                 )}
               </div>

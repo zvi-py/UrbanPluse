@@ -85,11 +85,11 @@
 }
 
 @keyframes upm-eye-blink {
-  0%, 91%, 96%, 100% {
+  0%, 92%, 96.5%, 100% {
     transform: scaleY(1);
   }
-  93.5% {
-    transform: scaleY(0.08);
+  94.2% {
+    transform: scaleY(0.22);
   }
 }
 
