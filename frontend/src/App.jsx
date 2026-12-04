@@ -11,6 +11,7 @@ import AgentChatbotModal from './components/AgentChatbotModal.jsx'
 import GeminiAssistantModal from './components/GeminiAssistantModal.jsx'
 import DraggableAgentCompanions from './components/DraggableAgentCompanions.jsx'
 import AgentOnboardingBrief from './components/AgentOnboardingBrief.jsx'
+import HomeQuickTour from './components/HomeQuickTour.jsx'
 import WelcomeMenu from './components/WelcomeMenu.jsx'
 import MobileBottomNav from './components/MobileBottomNav.jsx'
 import ProfileDataVaultModal from './components/dashboard/ProfileDataVaultModal.jsx'
@@ -125,6 +126,7 @@ export default function App() {
     }
   })
   const [showAgentBrief, setShowAgentBrief] = useState(false)
+  const [showHomeTour, setShowHomeTour] = useState(false)
 
   const shouldShowIntro = useCallback(() => {
     try {
@@ -137,30 +139,52 @@ export default function App() {
     return true
   }, [])
 
+  const shouldShowHomeTour = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const p = new URLSearchParams(window.location.search)
+        if (p.get('skip_intro') === 'true') return false
+        return sessionStorage.getItem('up_home_tour_seen') !== '1'
+      }
+    } catch {}
+    return true
+  }, [])
+
   const handleUnlock = useCallback(() => {
     try {
       sessionStorage.setItem('urbanpulse_auth', 'ZSVR_VERIFIED')
     } catch {}
     setIsAuthenticated(true)
-    if (dataService.getCurrentProfile() && shouldShowIntro()) {
-      setShowAgentBrief(true)
+    if (dataService.getCurrentProfile()) {
+      if (shouldShowIntro()) {
+        setShowAgentBrief(true)
+      } else if (shouldShowHomeTour()) {
+        setShowHomeTour(true)
+      }
     }
-  }, [shouldShowIntro])
+  }, [shouldShowIntro, shouldShowHomeTour])
 
   const handleLock = useCallback(() => {
     try {
       sessionStorage.removeItem('urbanpulse_auth')
       sessionStorage.removeItem('up_agent_brief_seen')
+      sessionStorage.removeItem('up_home_tour_seen')
     } catch {}
     setShowAgentBrief(false)
+    setShowHomeTour(false)
     setIsAuthenticated(false)
   }, [])
 
   const handleLogout = useCallback(() => {
     dataService.signOutCurrentUser()
+    try {
+      sessionStorage.removeItem('up_agent_brief_seen')
+      sessionStorage.removeItem('up_home_tour_seen')
+    } catch {}
     setProfileModalUsername(null)
     setActiveChatAgent(null)
     setShowAgentBrief(false)
+    setShowHomeTour(false)
     setActiveTab('home')
     setCommunityTick((t) => t + 1)
   }, [])
@@ -406,6 +430,7 @@ export default function App() {
               onOpenChatSubView={setStudentSubView}
               onOpenAgentChat={(ag) => setActiveChatAgent(ag || 'traffic')}
               onOpenProfile={handleOpenProfile}
+              onStartHomeTour={() => setShowHomeTour(true)}
             />
           )}
 
@@ -550,7 +575,19 @@ export default function App() {
       {/* 4b. Guided 4-Agent One-by-One Audio Walkthrough */}
       <AgentOnboardingBrief
         isOpen={showAgentBrief && Boolean(currentProfile)}
-        onClose={() => setShowAgentBrief(false)}
+        onClose={() => {
+          setShowAgentBrief(false)
+          if (activeTab === 'home' && shouldShowHomeTour()) {
+            setShowHomeTour(true)
+          }
+        }}
+        userName={currentProfile?.name || ''}
+      />
+
+      {/* 4c. Home Page Interactive Quick Tour (What is what & how to use) */}
+      <HomeQuickTour
+        isOpen={showHomeTour && !showAgentBrief && Boolean(currentProfile) && activeTab === 'home'}
+        onClose={() => setShowHomeTour(false)}
         userName={currentProfile?.name || ''}
       />
 
@@ -582,7 +619,11 @@ export default function App() {
         isOpen={!currentProfile}
         onComplete={() => {
           setCommunityTick((t) => t + 1)
-          if (shouldShowIntro()) setShowAgentBrief(true)
+          if (shouldShowIntro()) {
+            setShowAgentBrief(true)
+          } else if (shouldShowHomeTour()) {
+            setShowHomeTour(true)
+          }
         }}
       />
 

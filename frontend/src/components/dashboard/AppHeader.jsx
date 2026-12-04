@@ -212,7 +212,7 @@ export default function AppHeader({
       {/* Left: Global Search Bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
         {/* Global Search Bar for Events, Accounts, Posts, Roads & Wards */}
-        <div ref={searchWrapRef} style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
+        <div ref={searchWrapRef} data-tour-id="global-search" style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
           <div
             style={{
               display: 'flex',
@@ -442,7 +442,7 @@ export default function AppHeader({
       </div>
 
       {/* Right Controls: Clock, Theme Toggle, Bell, Profile, Lock */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+      <div data-tour-id="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
         {/* Live Date & Time Clock (Real-time IST) */}
         <div
           className="desktop-only"

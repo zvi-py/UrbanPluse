@@ -7,6 +7,7 @@ import {
   Leaf,
   Bot,
   X,
+  HelpCircle,
 } from 'lucide-react'
 
 export default function WelcomeMenu({
@@ -16,6 +17,7 @@ export default function WelcomeMenu({
   onOpenChatSubView,
   onOpenAgentChat,
   onOpenProfile,
+  onStartHomeTour,
 }) {
   const [showWelcomeToast, setShowWelcomeToast] = useState(true)
   const [hoveredId, setHoveredId] = useState(null)
@@ -133,12 +135,37 @@ export default function WelcomeMenu({
           style={{
             fontSize: '14.5px',
             color: 'var(--text-secondary)',
-            margin: '0 0 34px 0',
+            margin: '0 0 14px 0',
             textAlign: 'center',
           }}
         >
           What would you like to do in Belagavi today?
         </p>
+
+        {onStartHomeTour && (
+          <button
+            type="button"
+            onClick={onStartHomeTour}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              marginBottom: '26px',
+              borderRadius: '999px',
+              border: '1px solid var(--border-hairline)',
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-secondary)',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+            }}
+          >
+            <HelpCircle size={13} color="var(--accent)" />
+            <span>Quick tour: How to use this page</span>
+          </button>
+        )}
 
         {/* 3x2 Centered Action Tiles Grid */}
         <div
@@ -156,6 +183,7 @@ export default function WelcomeMenu({
               <button
                 key={card.id}
                 type="button"
+                data-tour-id={`card-${card.id}`}
                 onClick={card.onClick}
                 onMouseEnter={() => setHoveredId(card.id)}
                 onMouseLeave={() => setHoveredId(null)}
