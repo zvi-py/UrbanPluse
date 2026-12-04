@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { dataService } from '../services/dataService.js'
 import { downloadEventIcs } from '../utils/sanitize.js'
+import { formatDistanceKm, getStoredStudentLocation, subscribeLocationChanges } from '../utils/locationTracker.js'
 import UserAvatar from './community/UserAvatar.jsx'
 import SubmitEventModal, { EVENT_CATEGORIES, EVENT_SOURCES } from './events/SubmitEventModal.jsx'
 import EventsCalendarView from './events/EventsCalendarView.jsx'
@@ -54,6 +55,11 @@ export default function EventsPanel({
   const [submitModalOpen, setSubmitModalOpen] = useState(false)
   const [queueModalOpen, setQueueModalOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState(null)
+  const [studentLoc, setStudentLoc] = useState(() => getStoredStudentLocation())
+
+  useEffect(() => {
+    return subscribeLocationChanges((nextLoc) => setStudentLoc(nextLoc))
+  }, [])
 
   useEffect(() => {
     if (initialSelectedEvent) {
@@ -637,6 +643,10 @@ export default function EventsPanel({
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                         <MapPin size={12} color="var(--agent-traffic)" /> {ev.area ? `${ev.area} · ` : ''}{ev.venue}
+                        {(() => {
+                          const distLabel = formatDistanceKm(studentLoc, ev.lat, ev.lng)
+                          return distLabel ? ` (${distLabel})` : ''
+                        })()}
                       </span>
                     </div>
 

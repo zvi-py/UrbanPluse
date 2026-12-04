@@ -179,11 +179,12 @@ function matchLearnedNotes(agent, prompt, limit = 2) {
     .map((n) => n.note)
 }
 
-export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKey = '', history = [], userName = '' }) {
+export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKey = '', history = [], userName = '', userLocation = null }) {
   const firstName = String(userName || '').trim().split(/\s+/)[0]
   if (apiKey && apiKey.trim()) {
     try {
-      const systemPrompt = `${getAgentSystemPrompt(agent)}${firstName ? ` Address the user as ${firstName}.` : ''} Include clickable markdown links like [Open Belagavi Events](/?tab=events), [Open Belagavi Traffic](/?tab=traffic), [Open Community & Chat](/?tab=student), or [Open Climate & Quiet Spots](/?tab=environment) when suggesting pages.`
+      const locNote = userLocation?.area ? ` User is currently near ${userLocation.area}, Belagavi — tailor distances and routes accordingly.` : ''
+      const systemPrompt = `${getAgentSystemPrompt(agent)}${firstName ? ` Address the user as ${firstName}.` : ''}${locNote} Include clickable markdown links like [Open Belagavi Events](/?tab=events), [Open Belagavi Traffic](/?tab=traffic), [Open Community & Chat](/?tab=student), or [Open Climate & Quiet Spots](/?tab=environment) when suggesting pages.`
       const contents = (history || [])
         .slice(-8)
         .filter((m) => m && m.content)
@@ -226,7 +227,7 @@ export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKe
     }
   }
 
-  const text = synthesizeBelagaviReply(prompt, agent, userName, history)
+  const text = synthesizeBelagaviReply(prompt, agent, userName, history, userLocation)
   return {
     response: text,
     source: 'belagavi_learned_synthesis',
@@ -250,7 +251,7 @@ function getAgentSystemPrompt(agent) {
   }
 }
 
-export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '', history = []) {
+export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '', history = [], userLocation = null) {
   const raw = String(prompt || '').trim()
   const p = raw.toLowerCase()
   const firstName = String(userName || '').trim().split(/\s+/)[0]
@@ -258,7 +259,8 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
   const greetings = firstName
     ? [`${firstName}, `, `Here is the live read, ${firstName}: `, `Sure ${firstName} — `]
     : ['', 'Here is the live read: ', 'Update: ']
-  const hiPrefix = greetings[turnIdx % greetings.length]
+  const locPrefix = userLocation?.area ? `near your live area (**${userLocation.area}**) ` : ''
+  const hiPrefix = `${greetings[turnIdx % greetings.length]}${locPrefix}`
   const domain =
     agent === 'rover'
       ? 'traffic'

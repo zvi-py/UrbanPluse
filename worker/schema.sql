@@ -100,3 +100,13 @@ CREATE TABLE IF NOT EXISTS agent_chats (
   model TEXT,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS student_locations (
+  username TEXT PRIMARY KEY,
+  area TEXT NOT NULL,
+  grid_lat REAL NOT NULL,
+  grid_lng REAL NOT NULL,
+  accuracy_m REAL DEFAULT 0,
+  source TEXT DEFAULT 'gps',
+  updated_at REAL NOT NULL
+);

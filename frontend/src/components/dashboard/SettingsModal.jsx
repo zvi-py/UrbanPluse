@@ -15,6 +15,13 @@ import {
   Lock,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
+import {
+  getStoredStudentLocation,
+  requestAndTrackLiveLocation,
+  setManualAreaLocation,
+  stopLiveLocation,
+  subscribeLocationChanges,
+} from '../../utils/locationTracker.js'
 
 /**
  * Global application Settings modal opened from the left sidebar.
@@ -38,6 +45,12 @@ export default function SettingsModal({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [tick, setTick] = useState(0)
+  const [studentLoc, setStudentLoc] = useState(() => getStoredStudentLocation())
+  const [locHint, setLocHint] = useState('')
+
+  useEffect(() => {
+    return subscribeLocationChanges((nextLoc) => setStudentLoc(nextLoc))
+  }, [])
 
   useEffect(() => {
     if (!isOpen) {
@@ -145,6 +158,70 @@ export default function SettingsModal({
           >
             Switch to {isLight ? 'Dark' : 'Light'}
           </button>
+        </div>
+
+        {/* Section 1b: Live Student Location & Agent Training */}
+        <div style={{ padding: '14px', borderRadius: '12px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Live Location &amp; Agent Training
+              </div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
+                {studentLoc?.enabled
+                  ? `Active near ${studentLoc.area} (trains zone activity & personalizes routes/events)`
+                  : 'Paused — share your general Belagavi area to personalize all 4 agents'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await requestAndTrackLiveLocation()
+                    setLocHint(`Tracking active near ${res?.state?.area || 'Belagavi'}`)
+                  } catch {
+                    setManualAreaLocation('Camp')
+                    setLocHint('GPS blocked by browser — pinned area to Camp cleanly.')
+                  }
+                }}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#FFFFFF',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {studentLoc?.enabled ? 'Refresh GPS' : 'Enable Live GPS'}
+              </button>
+              {studentLoc?.enabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopLiveLocation()
+                    setLocHint('Location tracking paused.')
+                  }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Pause
+                </button>
+              )}
+            </div>
+          </div>
+          {locHint && <div style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 600 }}>{locHint}</div>}
         </div>
 
         {/* Section 2: City Views & Guides */}

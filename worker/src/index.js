@@ -37,6 +37,17 @@ async function readJsonBody(request) {
   }
 }
 
+async function ensureStudentLocationTable(db) {
+  if (!db) return
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS student_locations (username TEXT PRIMARY KEY, area TEXT NOT NULL, grid_lat REAL NOT NULL, grid_lng REAL NOT NULL, accuracy_m REAL DEFAULT 0, source TEXT DEFAULT \'gps\', updated_at REAL NOT NULL)'
+      )
+      .run()
+  } catch {}
+}
+
 async function broadcastHubSync(env, payload) {
   if (!env.COMMUNITY_HUB) return
   try {
@@ -221,6 +232,75 @@ export default {
         !q || `${p.name || ''} ${p.username || ''} ${p.college || ''} ${p.bio || ''}`.toLowerCase().includes(q)
       )
       return jsonResponse({ ok: true, profiles: list, online_users: dbData.online_users })
+    }
+
+    if (path === '/api/community/location' && request.method === 'POST') {
+      const body = await readJsonBody(request)
+      const uname = String(body?.username || '').trim().toLowerCase()
+      const area = String(body?.area || '').trim().slice(0, 60)
+      const enabled = body?.enabled !== false
+      await ensureStudentLocationTable(env.DB)
+
+      if (!enabled || !area) {
+        if (uname) {
+          await env.DB.prepare('DELETE FROM student_locations WHERE username = ?').bind(uname).run().catch(() => {})
+        }
+        return jsonResponse({ ok: true, enabled: false, zones: [] })
+      }
+
+      const rawLat = Number(body?.lat)
+      const rawLng = Number(body?.lng)
+      if (!Number.isFinite(rawLat) || !Number.isFinite(rawLng)) {
+        return jsonResponse({ ok: false, error: 'Valid coordinates are required' }, 400)
+      }
+      // Coarse ~1.1 km neighborhood grid keeps home/street coordinates private
+      const gridLat = Number(rawLat.toFixed(2))
+      const gridLng = Number(rawLng.toFixed(2))
+      const acc = Math.max(0, Math.round(Number(body?.accuracy_m || 0)))
+      const src = String(body?.source || 'gps').slice(0, 20)
+      const nowSec = Date.now() / 1000
+
+      if (uname) {
+        await env.DB
+          .prepare('INSERT OR REPLACE INTO student_locations (username, area, grid_lat, grid_lng, accuracy_m, source, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(uname, area, gridLat, gridLng, acc, src, nowSec)
+          .run()
+      }
+
+      // Feed anonymized area activity signal into agent_notes (at most once per 30m per area)
+      const cutoffIso = new Date(Date.now() - 30 * 60 * 1000).toISOString()
+      const recentNote = await env.DB
+        .prepare('SELECT id FROM agent_notes WHERE agent = ? AND note LIKE ? AND created_at >= ? LIMIT 1')
+        .bind('all', `Active student zone check-in near ${area}%`, cutoffIso)
+        .first()
+        .catch(() => null)
+      if (!recentNote) {
+        await saveAgentFeedback(env.DB, {
+          agent: 'all',
+          query: `live_location:${area}`,
+          helpful: true,
+          note: `Active student zone check-in near ${area} (${gridLat}, ${gridLng})`,
+        })
+      }
+
+      const zoneRes = await env.DB
+        .prepare('SELECT area, COUNT(*) AS student_count FROM student_locations WHERE updated_at >= ? GROUP BY area ORDER BY student_count DESC LIMIT 12')
+        .bind(nowSec - 7200)
+        .all()
+        .catch(() => ({ results: [] }))
+
+      return jsonResponse({ ok: true, enabled: true, area, grid: { lat: gridLat, lng: gridLng }, zones: zoneRes?.results || [] })
+    }
+
+    if (path === '/api/community/locations' && request.method === 'GET') {
+      await ensureStudentLocationTable(env.DB)
+      const nowSec = Date.now() / 1000
+      const zoneRes = await env.DB
+        .prepare('SELECT area, COUNT(*) AS student_count, MAX(updated_at) AS latest_at FROM student_locations WHERE updated_at >= ? GROUP BY area ORDER BY student_count DESC LIMIT 12')
+        .bind(nowSec - 7200)
+        .all()
+        .catch(() => ({ results: [] }))
+      return jsonResponse({ ok: true, zones: zoneRes?.results || [] })
     }
 
     // --- Traffic & Telemetry Routes ---
@@ -507,11 +587,36 @@ export default {
       const msg = String(body?.message || body?.prompt || '').trim()
       if (!msg) return jsonResponse({ ok: false, error: 'Message is required' }, 400)
 
+      const rawLoc = body?.user_location || body?.location || null
+      let userLocation =
+        rawLoc && typeof rawLoc === 'object' && (rawLoc.area || (Number.isFinite(Number(rawLoc.lat)) && Number.isFinite(Number(rawLoc.lng))))
+          ? {
+              area: String(rawLoc.area || '').trim(),
+              lat: Number.isFinite(Number(rawLoc.lat)) ? Number(rawLoc.lat) : null,
+              lng: Number.isFinite(Number(rawLoc.lng)) ? Number(rawLoc.lng) : null,
+            }
+          : null
+
+      if (!userLocation && (body?.username || body?.user_name)) {
+        const lookup = String(body?.username || body?.user_name || '').trim().toLowerCase()
+        if (lookup) {
+          const locRow = await env.DB
+            .prepare('SELECT area, grid_lat, grid_lng FROM student_locations WHERE username = ? AND updated_at >= ?')
+            .bind(lookup, Date.now() / 1000 - 7200)
+            .first()
+            .catch(() => null)
+          if (locRow?.area) {
+            userLocation = { area: locRow.area, lat: locRow.grid_lat, lng: locRow.grid_lng }
+          }
+        }
+      }
+
       const reply = await generateAgentReply(env, {
         message: msg,
         agent: body?.agent || 'all',
         history: Array.isArray(body?.history) ? body.history : Array.isArray(body?.messages) ? body.messages : [],
         userName: body?.user_name || body?.userName || '',
+        userLocation,
       })
 
       return jsonResponse({

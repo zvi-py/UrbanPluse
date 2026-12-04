@@ -8,6 +8,7 @@ import {
   trainAllAgentsFromActivity,
 } from '../utils/belagaviResponder.js'
 import { API_BASE, hasBackendApi } from '../utils/apiConfig.js'
+import { getStoredStudentLocation } from '../utils/locationTracker.js'
 
 const AGENT_CONFIGS = {
   traffic: {
@@ -307,12 +308,16 @@ export default function AgentChatbotModal({
     setLoading(true)
 
     try {
+      const liveLoc = getStoredStudentLocation()
+      const userLocation = liveLoc?.enabled ? { area: liveLoc.area, lat: liveLoc.lat, lng: liveLoc.lng } : null
+
       // Check live browser grounding & inline teaching ("Remember: ...") first
       const localResult = await callBrowserGeminiOrFallback({
         prompt: promptToSend,
         agent: currentKey,
         history: messagesByAgent[currentKey] || [],
         userName: firstName,
+        userLocation,
       })
 
       const isTeaching = /^(remember|note|update|learn)[:\s]/i.test(promptToSend)
@@ -331,6 +336,7 @@ export default function AgentChatbotModal({
                 message: promptToSend,
                 agent: currentKey,
                 user_name: firstName,
+                user_location: userLocation,
                 history: (messagesByAgent[currentKey] || []).slice(-10).map((m) => ({
                   role: m.role,
                   content: m.content,

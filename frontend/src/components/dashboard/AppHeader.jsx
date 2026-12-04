@@ -17,6 +17,14 @@ import {
 import { dataService } from '../../services/dataService.js'
 import { BELAGAVI_58_WARDS } from '../../data/belagavi58Wards.js'
 import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
+import {
+  BELAGAVI_AREA_COORDS,
+  getStoredStudentLocation,
+  requestAndTrackLiveLocation,
+  setManualAreaLocation,
+  stopLiveLocation,
+  subscribeLocationChanges,
+} from '../../utils/locationTracker.js'
 
 export default function AppHeader({
   theme,
@@ -41,10 +49,18 @@ export default function AppHeader({
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [communityTick, setCommunityTick] = useState(0)
+  const [studentLoc, setStudentLoc] = useState(() => getStoredStudentLocation())
+  const [locMenuOpen, setLocMenuOpen] = useState(false)
+  const [locStatusMsg, setLocStatusMsg] = useState('')
   const searchWrapRef = useRef(null)
+  const locWrapRef = useRef(null)
 
   useEffect(() => {
     return dataService.subscribe(() => setCommunityTick((t) => t + 1))
+  }, [])
+
+  useEffect(() => {
+    return subscribeLocationChanges((nextLoc) => setStudentLoc(nextLoc))
   }, [])
 
   useEffect(() => {
@@ -59,9 +75,15 @@ export default function AppHeader({
       if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
         setSearchOpen(false)
       }
+      if (locWrapRef.current && !locWrapRef.current.contains(e.target)) {
+        setLocMenuOpen(false)
+      }
     }
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setSearchOpen(false)
+      if (e.key === 'Escape') {
+        setSearchOpen(false)
+        setLocMenuOpen(false)
+      }
     }
     document.addEventListener('mousedown', onDocClick)
     document.addEventListener('keydown', onKeyDown)
@@ -494,8 +516,147 @@ export default function AppHeader({
         </div>
       </div>
 
-      {/* Right Controls: Clock, Theme Toggle, Bell, Profile, Lock */}
+      {/* Right Controls: Live Location Pill, Clock, Theme Toggle, Bell, Profile, Lock */}
       <div className="app-header-actions" data-tour-id="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+        {/* Live Student Location & Agent Grounding Pill */}
+        <div ref={locWrapRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setLocMenuOpen((o) => !o)}
+            title={
+              studentLoc?.enabled
+                ? `Live area: ${studentLoc.area} (used by your 4 AI agents cleanly without home GPS exposure)`
+                : 'Enable live location / area so agents assist nearby & train city models'
+            }
+            aria-label="Live student location"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '5px 10px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: studentLoc?.enabled ? 'var(--agent-events-bg)' : 'var(--bg-surface-raised)',
+              border: `1px solid ${studentLoc?.enabled ? 'var(--accent)' : 'var(--border-hairline)'}`,
+              color: studentLoc?.enabled ? 'var(--accent)' : 'var(--text-secondary)',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <MapPin size={12} color={studentLoc?.enabled ? 'var(--accent)' : 'var(--text-dim)'} />
+            <span>{studentLoc?.enabled ? studentLoc.area : 'Share Area'}</span>
+          </button>
+
+          {locMenuOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                width: '280px',
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: '14px',
+                boxShadow: '0 16px 40px rgba(0,0,0,0.18)',
+                padding: '12px',
+                zIndex: 420,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '9px',
+              }}
+            >
+              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                Live Student Location
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-dim)', lineHeight: 1.4 }}>
+                Tailors Traffic Rover detours, nearby Events distance, quiet study spots &amp; trains city zone models (area-level only — private).
+              </div>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setLocStatusMsg('Locating...')
+                    try {
+                      const res = await requestAndTrackLiveLocation()
+                      setLocStatusMsg(`Active near ${res?.state?.area || 'Belagavi'}`)
+                    } catch {
+                      setLocStatusMsg('GPS unavailable — pick your Belagavi area below.')
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '6px 10px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    backgroundColor: 'var(--accent)',
+                    color: '#FFFFFF',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Use Live GPS
+                </button>
+                {studentLoc?.enabled && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopLiveLocation()
+                      setLocStatusMsg('Tracking paused')
+                    }}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '9px',
+                      border: '1px solid var(--border-hairline)',
+                      backgroundColor: 'var(--bg-surface-raised)',
+                      color: 'var(--text-secondary)',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Pause
+                  </button>
+                )}
+              </div>
+              {locStatusMsg && (
+                <div style={{ fontSize: '10.5px', color: 'var(--accent)', fontWeight: 600 }}>{locStatusMsg}</div>
+              )}
+              <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Or Pin Belagavi Area
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                {BELAGAVI_AREA_COORDS.slice(0, 8).map((a) => {
+                  const active = studentLoc?.enabled && studentLoc?.area === a.name
+                  return (
+                    <button
+                      key={a.name}
+                      type="button"
+                      onClick={() => {
+                        setManualAreaLocation(a.name)
+                        setLocStatusMsg(`Pinned near ${a.name}`)
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: '999px',
+                        border: `1px solid ${active ? 'var(--accent)' : 'var(--border-hairline)'}`,
+                        backgroundColor: active ? 'var(--agent-events-bg)' : 'var(--bg-surface-raised)',
+                        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                        fontSize: '10.5px',
+                        fontWeight: active ? 700 : 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {a.name}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Live Date & Time Clock (Real-time IST) */}
         <div
           className="desktop-only"
