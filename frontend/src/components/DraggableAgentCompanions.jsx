@@ -41,7 +41,7 @@ import '../mascots.css'
 
 const STORAGE_KEY = 'urbanpulse_companion_positions_v10'
 const LEGACY_STORAGE_KEYS = ['urbanpulse_companion_positions_v9']
-const MASCOT_SIZE = 66
+const MASCOT_SIZE = 63
 const MARGIN = 14
 const TOP_OFFSET = 68 // Keep clear of top navigation bar
 
@@ -49,7 +49,7 @@ function getSingleLineDockPositions() {
   const width = typeof window !== 'undefined' ? window.innerWidth : 1200
   const height = typeof window !== 'undefined' ? window.innerHeight : 800
   const rightEdge = Math.max(MARGIN, width - MASCOT_SIZE - 20)
-  const gap = Math.min(104, Math.max(82, Math.floor((height - 160) / 4)))
+  const gap = Math.min(98, Math.max(78, Math.floor((height - 160) / 4)))
   const totalHeight = gap * 3 + MASCOT_SIZE
   const startY = Math.max(92, Math.round((height - totalHeight) / 2))
 
