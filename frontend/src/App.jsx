@@ -431,6 +431,7 @@ export default function App() {
               onOpenAgentChat={(ag) => setActiveChatAgent(ag || 'traffic')}
               onOpenProfile={handleOpenProfile}
               onStartHomeTour={() => setShowHomeTour(true)}
+              theme={theme}
             />
           )}
 

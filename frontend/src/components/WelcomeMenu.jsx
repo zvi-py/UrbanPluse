@@ -9,6 +9,7 @@ import {
   X,
   HelpCircle,
 } from 'lucide-react'
+import CityTownBackdrop from './CityTownBackdrop.jsx'
 
 export default function WelcomeMenu({
   currentProfile,
@@ -18,6 +19,7 @@ export default function WelcomeMenu({
   onOpenAgentChat,
   onOpenProfile,
   onStartHomeTour,
+  theme = 'light',
 }) {
   const [showWelcomeToast, setShowWelcomeToast] = useState(true)
   const [hoveredId, setHoveredId] = useState(null)
@@ -116,7 +118,8 @@ export default function WelcomeMenu({
         position: 'relative',
       }}
     >
-      <div style={{ width: '100%', maxWidth: '880px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <CityTownBackdrop theme={theme} />
+      <div style={{ position: 'relative', zIndex: 2, width: '100%', maxWidth: '880px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         {/* Clean Greeting Heading */}
         <h1
           style={{
@@ -196,7 +199,8 @@ export default function WelcomeMenu({
                   textAlign: 'center',
                   padding: '28px 22px',
                   borderRadius: '18px',
-                  backgroundColor: 'var(--bg-surface)',
+                  backgroundColor: theme === 'dark' ? 'rgba(28, 24, 22, 0.88)' : 'rgba(255, 255, 255, 0.88)',
+                  backdropFilter: 'blur(4px)',
                   border: isHovered ? `1.5px solid ${card.accent}66` : '1px solid var(--border-hairline)',
                   boxShadow: isHovered
                     ? `0 14px 34px ${card.glow}, 0 4px 12px rgba(0, 0, 0, 0.04)`
