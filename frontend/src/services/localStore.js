@@ -1352,7 +1352,7 @@ export const localStore = {
 
     // Upcoming weekend (Sat-Sun)
     const day = now.getDay()
-    const daysToSat = (6 - day + 7) % 7
+    const daysToSat = day === 0 ? -1 : 6 - day
     const weekendStart = new Date(startOfToday.getTime() + daysToSat * 24 * 60 * 60 * 1000)
     const weekendEnd = new Date(weekendStart.getTime() + 2 * 24 * 60 * 60 * 1000)
     const next7End = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)

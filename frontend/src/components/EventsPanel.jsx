@@ -108,7 +108,7 @@ export default function EventsPanel({
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const endOfToday = new Date(startOfToday.getTime() + 86400000)
   const day = now.getDay()
-  const daysToSat = (6 - day + 7) % 7
+  const daysToSat = day === 0 ? -1 : 6 - day
   const weekendStart = new Date(startOfToday.getTime() + daysToSat * 86400000)
   const weekendEnd = new Date(weekendStart.getTime() + 2 * 86400000)
   const next7End = new Date(startOfToday.getTime() + 7 * 86400000)

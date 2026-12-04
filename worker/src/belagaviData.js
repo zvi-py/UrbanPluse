@@ -124,25 +124,25 @@ export function computeCpcbNaqi(pm25, pm10) {
   const p10 = Number(pm10 || 0)
   const aqi25 =
     p25 <= 30 ? p25 * (50 / 30)
-    : p25 <= 60 ? 50 + (p25 - 30) * (50 / 30)
-    : p25 <= 90 ? 100 + (p25 - 60) * (100 / 30)
-    : p25 <= 120 ? 200 + (p25 - 90) * (100 / 30)
-    : p25 <= 250 ? 300 + (p25 - 120) * (100 / 130)
-    : 400 + (p25 - 250) * (100 / 130)
+      : p25 <= 60 ? 50 + (p25 - 30) * (50 / 30)
+        : p25 <= 90 ? 100 + (p25 - 60) * (100 / 30)
+          : p25 <= 120 ? 200 + (p25 - 90) * (100 / 30)
+            : p25 <= 250 ? 300 + (p25 - 120) * (100 / 130)
+              : 400 + (p25 - 250) * (100 / 130)
   const aqi10 =
     p10 <= 50 ? p10
-    : p10 <= 100 ? 50 + (p10 - 50)
-    : p10 <= 250 ? 100 + (p10 - 100) * (100 / 150)
-    : p10 <= 350 ? 200 + (p10 - 250)
-    : p10 <= 430 ? 300 + (p10 - 350) * (100 / 80)
-    : 400 + (p10 - 430) * (100 / 70)
+      : p10 <= 100 ? 50 + (p10 - 50)
+        : p10 <= 250 ? 100 + (p10 - 100) * (100 / 150)
+          : p10 <= 350 ? 200 + (p10 - 250)
+            : p10 <= 430 ? 300 + (p10 - 350) * (100 / 80)
+              : 400 + (p10 - 430) * (100 / 70)
   const aqi = Math.min(500, Math.round(Math.max(aqi25, aqi10)))
   const category =
     aqi <= 50 ? 'good'
-    : aqi <= 100 ? 'satisfactory'
-    : aqi <= 200 ? 'moderate'
-    : aqi <= 300 ? 'poor'
-    : 'very poor'
+      : aqi <= 100 ? 'satisfactory'
+        : aqi <= 200 ? 'moderate'
+          : aqi <= 300 ? 'poor'
+            : 'very poor'
   return { aqi, category }
 }
 
@@ -212,11 +212,11 @@ export async function fetchLiveBelagaviTelemetry() {
       const code = Number(wc.weather_code ?? 1)
       const condition =
         code === 0 ? 'Clear Sky'
-        : code <= 3 ? 'Mainly Clear'
-        : code <= 48 ? 'Misty / Foggy'
-        : code <= 67 ? 'Light Rain / Drizzle'
-        : code <= 82 ? 'Rain Showers'
-        : 'Thunderstorm Watch'
+          : code <= 3 ? 'Mainly Clear'
+            : code <= 48 ? 'Misty / Foggy'
+              : code <= 67 ? 'Light Rain / Drizzle'
+                : code <= 82 ? 'Rain Showers'
+                  : 'Thunderstorm Watch'
       out.temperature_celsius = Number((wc.temperature_2m ?? fallback.temperature_celsius).toFixed(1))
       out.humidity_percent = Math.round(wc.relative_humidity_2m ?? fallback.humidity_percent)
       out.wind_speed_kmh = Number((wc.wind_speed_10m ?? fallback.wind_speed_kmh).toFixed(1))
@@ -253,8 +253,8 @@ export function buildCorridorsForNow(userReports = []) {
   const { hour } = getIstClock()
   const peakFactor =
     (hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 20) ? 1.12
-    : hour >= 22 || hour < 6 ? 0.45
-    : 0.92
+      : hour >= 22 || hour < 6 ? 0.45
+        : 0.92
 
   return BELAGAVI_CORRIDORS.map((c) => {
     const score = Math.min(0.96, Math.max(0.1, Number((c.base_score * peakFactor).toFixed(2))))
@@ -294,6 +294,15 @@ function istScheduleFromNow(daysAhead, istHour = 10, istMinute = 0, durationHour
     start_datetime: new Date(utcMs).toISOString(),
     end_datetime: new Date(utcMs + durationHours * 3600 * 1000).toISOString(),
   }
+}
+
+function weekendScheduleFromNow(weekendSlot = 1, istHour = 10, istMinute = 0, durationHours = 3) {
+  const istOffsetMs = 330 * 60 * 1000
+  const istNow = new Date(Date.now() + istOffsetMs)
+  const day = istNow.getUTCDay()
+  const daysToSat = day === 0 ? -1 : 6 - day
+  const daysAhead = Math.max(0, daysToSat + weekendSlot)
+  return istScheduleFromNow(daysAhead, istHour, istMinute, durationHours)
 }
 
 export async function fetchLiveRealEvents() {
@@ -422,7 +431,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-KLETECH-PORTAL',
       title: 'KLE Tech — Pleiades Tech Fest & Campus Happenings',
       category: 'Fest',
-      ...istScheduleFromNow(1, 10, 0, 8),
+      ...weekendScheduleFromNow(1, 10, 0, 8),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLE Technological University, Belagavi',
@@ -474,7 +483,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-VTU-PORTAL',
       title: 'VTU Jnana Sangama — Workshops, Conferences & FDPs',
       category: 'Talk/Seminar',
-      ...istScheduleFromNow(1, 10, 0, 7),
+      ...weekendScheduleFromNow(1, 10, 0, 7),
       city: 'Belagavi',
       area: 'Machhe',
       venue: 'VTU Jnana Sangama Campus, Belagavi',
@@ -500,7 +509,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-SGBIT-PORTAL',
       title: 'SGBIT — Samveekshana National Tech Fest & Project Expo',
       category: 'Fest',
-      ...istScheduleFromNow(1, 10, 0, 8),
+      ...weekendScheduleFromNow(0, 10, 0, 7),
       city: 'Belagavi',
       area: 'Shivabasava Nagar',
       venue: 'S.G. Balekundri Institute of Technology, Belagavi',
@@ -526,7 +535,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-HACK-GENESIS',
       title: 'Hack Genesis — 24-Hour IEEE Software & Hardware Hackathon',
       category: 'Hackathon',
-      ...istScheduleFromNow(1, 9, 0, 24),
+      ...weekendScheduleFromNow(1, 9, 0, 24),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLE Technological University, Dr. M.S. Sheshgiri Campus',
@@ -552,7 +561,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-HACK-SGBIT',
       title: 'SGBIT 24-Hr AI & Coding Mini-Hackathon',
       category: 'Hackathon',
-      ...istScheduleFromNow(1, 9, 30, 12),
+      ...weekendScheduleFromNow(0, 9, 30, 12),
       city: 'Belagavi',
       area: 'Shivabasava Nagar',
       venue: 'SGBIT AI & DS Innovation Lab, Shivabasava Nagar',
@@ -606,7 +615,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CONCERT-INDIE',
       title: 'Acoustic & Indie Live Night — Campus & Camp Cultural Stage',
       category: 'Concert',
-      ...istScheduleFromNow(1, 18, 30, 3),
+      ...weekendScheduleFromNow(1, 18, 30, 3),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'Camp Amphitheatre & Club Road Stage',
@@ -631,11 +640,150 @@ export async function fetchLiveRealEvents() {
       interested_users: [],
     },
     {
+      id: 'BELAGAVI-SPORTS-MARATHON',
+      event_id: 'BELAGAVI-SPORTS-MARATHON',
+      title: 'Belagavi 5K Track, Football & Athletics Open Meet',
+      category: 'Sports',
+      ...weekendScheduleFromNow(1, 6, 30, 3),
+      city: 'Belagavi',
+      area: 'Camp',
+      venue: 'District Stadium & Camp Sports Complex, Belagavi',
+      lat: 15.8442,
+      lng: 74.4964,
+      organiser: 'IXG Run Club & Belagavi Athletics Circle',
+      handle: '@ixg_runclub',
+      logo: '/clubs/ixg_runclub.svg',
+      description: 'Weekend community 5K track run, relay sprints, 5-a-side campus football & fitness warm-up (#belagavisports #ixgrunclub).',
+      recent_event_info: 'Open Sunday morning athletics and 5K timed run hosted by IXG Run Club at District Stadium, featuring paced beginner/intermediate groups, agility drills, and friendly inter-college relay heats.',
+      event_highlights: ['5K Paced Community Run', 'Relay Sprints & 5-a-Side Warmups', 'All Fitness Levels Welcome', '6:30 AM Reporting Time'],
+      link: 'https://www.instagram.com/ixg_runclub/',
+      club_url: 'https://www.instagram.com/ixg_runclub/',
+      hashtags: ['belagavisports', 'ixgrunclub', 'belagavievents'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Instagram',
+      expected_size: 'medium',
+      expected_attendance: 220,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'BELAGAVI-SPORTS-DUATHLON',
+      event_id: 'BELAGAVI-SPORTS-DUATHLON',
+      title: 'Club Road Weekend Peloton & Cycling Time-Trial',
+      category: 'Sports',
+      ...weekendScheduleFromNow(0, 6, 30, 3),
+      city: 'Belagavi',
+      area: 'Camp',
+      venue: 'Chennamma Circle to Club Road Track, Camp',
+      lat: 15.8592,
+      lng: 74.507,
+      organiser: 'Venugram Cycling Club',
+      handle: '@venugramcycling',
+      logo: '/clubs/venugram_cycling.svg',
+      description: 'Structured Saturday peloton ride, cadence drills & friendly duathlon endurance challenge (#venugramcycling #belagavisports).',
+      recent_event_info: 'Guided weekend cycling peloton and road safety briefing rolling out from Chennamma Circle through Club Road and Khanapur stretch with hydration checkpoints.',
+      event_highlights: ['Road & Hybrid Bikes Welcome', '20 km & 45 km Pace Groups', 'Helmet Mandatory', 'Hydration & Pit Crew Support'],
+      link: 'https://venugramcyclingclub.in',
+      club_url: 'https://venugramcyclingclub.in',
+      hashtags: ['venugramcycling', 'belagavisports', 'belagavicycling'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Direct',
+      expected_size: 'medium',
+      expected_attendance: 140,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'BELAGAVI-COMP-CODECLASH',
+      event_id: 'BELAGAVI-COMP-CODECLASH',
+      title: 'Belagavi Inter-College Code Clash & Problem Solving Cup',
+      category: 'Competition',
+      ...weekendScheduleFromNow(1, 11, 0, 5),
+      city: 'Belagavi',
+      area: 'Udyambag',
+      venue: 'KLS GIT & KLE Tech Coding Arena, Udyambag',
+      lat: 15.8182,
+      lng: 74.4885,
+      organiser: 'KLS GIT & KLE Tech Coding Chapters',
+      description: 'Timed algorithmic programming, debugging relay & case-study competition open to all Belagavi college students (#codeclash #belagavicompetition).',
+      recent_event_info: 'Multi-round campus competitive programming & debugging cup testing DSA speed, SQL optimization, and UI bug-fix challenges for solo participants and pairs.',
+      event_highlights: ['3 Timed Coding & Debugging Rounds', 'Solo or Pair Entries', 'Algorithmic + Web Challenge Track', 'E-Certificates & Chapter Prizes'],
+      link: 'https://www.instagram.com/explore/tags/belagavitech/',
+      hashtags: ['codeclash', 'belagavicompetition', 'belagavievents'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Campus',
+      expected_size: 'medium',
+      expected_attendance: 280,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'BELAGAVI-COMP-ROBOEXPO',
+      event_id: 'BELAGAVI-COMP-ROBOEXPO',
+      title: 'North Karnataka Robotics, UI/UX & Product Pitch Finals',
+      category: 'Competition',
+      ...weekendScheduleFromNow(1, 14, 0, 4),
+      city: 'Belagavi',
+      area: 'Shivabasava Nagar',
+      venue: 'SGBIT & Udyambag Innovation Auditorium',
+      lat: 15.869,
+      lng: 74.5135,
+      organiser: 'Belagavi Student Creators & Makers',
+      description: 'Inter-college line-follower robotics, Figma UI/UX sprint & 5-minute product pitch competition (#roboticsexpo #productpitch).',
+      recent_event_info: 'Hands-on regional hardware and product design finals where student teams race autonomous bots, prototype Figma interfaces, and pitch to industry jury reviewers.',
+      event_highlights: ['Autonomous Bot Track & UI Sprint', 'Live 5-Min Jury Pitch', 'Open to Engineering & Design Teams', 'Starts 2:00 PM IST'],
+      link: 'https://www.linkedin.com/search/results/events/?keywords=Belagavi%20Competition',
+      hashtags: ['roboticsexpo', 'productpitch', 'belagavicompetition'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'LinkedIn',
+      expected_size: 'medium',
+      expected_attendance: 210,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'BELAGAVI-THUNT-CAMP',
+      event_id: 'BELAGAVI-THUNT-CAMP',
+      title: 'Belagavi Fort & Club Road Campus Clue Treasure Hunt',
+      category: 'Treasure Hunt',
+      ...weekendScheduleFromNow(1, 15, 30, 3),
+      city: 'Belagavi',
+      area: 'Fort Area',
+      venue: 'Belagavi Fort Gate -> Club Road Checkpoints',
+      lat: 15.8572,
+      lng: 74.5186,
+      organiser: 'Cirq.lein Social & Campus Cultural Clubs',
+      handle: '@cirq.lein',
+      logo: '/clubs/cirq_lein.svg',
+      description: 'City-wide QR riddle trail, campus trivia clues & photo-checkpoint treasure hunt across Fort Area & Camp (#treasurehunt #cirqlein).',
+      recent_event_info: 'Team-based afternoon clue hunt spanning Belagavi Fort heritage landmarks and Club Road cafes: teams decode QR ciphers, complete photo prompts, and race to the final checkpoint.',
+      event_highlights: ['Team Clue Trail (2–4 Players)', 'QR Cipher & Heritage Checkpoints', '3:30 PM Briefing at Fort Gate', 'Prizes for Fastest Finishers'],
+      link: 'https://www.instagram.com/cirq.lein/',
+      club_url: 'https://www.instagram.com/cirq.lein/',
+      hashtags: ['treasurehunt', 'belagavifort', 'cirqlein'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Instagram',
+      expected_size: 'medium',
+      expected_attendance: 160,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
       id: 'BELAGAVI-CLUB-CIRQLEIN',
       event_id: 'BELAGAVI-CLUB-CIRQLEIN',
       title: 'Cirq.lein Social — Creative Circle & City Meetups',
       category: 'Club',
-      ...istScheduleFromNow(1, 17, 30, 3),
+      ...weekendScheduleFromNow(1, 17, 30, 3),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'Camp & Club Road Social Spots',
@@ -662,7 +810,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-IXGRUN',
       title: 'IXG Run Club — Morning 5K & Community Runs',
       category: 'Club',
-      ...istScheduleFromNow(1, 6, 0, 2),
+      ...weekendScheduleFromNow(1, 6, 0, 2),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'District Stadium & Club Road',
@@ -794,7 +942,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-GDG',
       title: 'GDG Belagavi (@gdg_belgaum_) — DevFest, Build with AI & Tech Meetups',
       category: 'Workshop',
-      ...istScheduleFromNow(2, 10, 30, 5),
+      ...weekendScheduleFromNow(1, 10, 30, 5),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT / VTU Tech Halls',
@@ -846,7 +994,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-TOASTMASTERS',
       title: 'Belagavi Toastmasters & Speaking Meetups — Weekly Sessions',
       category: 'Meetup',
-      ...istScheduleFromNow(3, 18, 30, 2),
+      ...weekendScheduleFromNow(1, 18, 30, 2),
       city: 'Belagavi',
       area: 'Nehru Nagar',
       venue: 'Nehru Nagar & KLS IMER Halls',
@@ -870,7 +1018,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-PHOTOWALK',
       title: 'Heritage Photowalk & Street Creators Meet',
       category: 'Cultural',
-      ...istScheduleFromNow(3, 6, 30, 2.5),
+      ...weekendScheduleFromNow(1, 6, 30, 2.5),
       city: 'Belagavi',
       area: 'Fort Area',
       venue: 'Fort Lake & Camp Heritage Streets',
