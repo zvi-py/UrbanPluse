@@ -66,8 +66,8 @@
 
 .upm-mascot-container:hover .upm-img-body,
 .upm-mascot-container:hover .upm-img {
-  transform: scale(1.08);
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
+  transform: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
 }
 
 .upm-eye-blink-layer {
@@ -111,7 +111,7 @@
 }
 
 .upm-mascot-container:hover .upm-img-eyes {
-  transform: translate(var(--eye-x, 0px), var(--eye-y, 0px)) scale(1.08);
+  transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
 }
 
 .upm-img-eyes.sleeping {
@@ -119,10 +119,15 @@
   opacity: 0.9;
 }
 
+.upm-mascot-container.dragging .upm-bob {
+  animation: none !important;
+  transform: none !important;
+}
+
 .upm-mascot-container.dragging .upm-img,
 .upm-mascot-container.dragging .upm-img-body {
-  transform: scale(1.1);
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.25));
+  transform: none !important;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
 }
 
 /* Pet Sleeping State */
@@ -191,10 +196,10 @@
 
 @keyframes upm-pet-purr {
   0%, 100% {
-    transform: translateY(0) scale(1.03);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-5px) scale(1.06, 0.99);
+    transform: translateY(-4px);
   }
 }
 
