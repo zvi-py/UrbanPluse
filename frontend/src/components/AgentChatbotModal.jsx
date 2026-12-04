@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { X, Send, User, ThumbsUp, ThumbsDown, Check, ArrowUpRight } from 'lucide-react'
+import { X, Send, User, ThumbsUp, ThumbsDown, Check, ArrowUpRight, Volume2, VolumeX } from 'lucide-react'
 import AgentMascot from './AgentMascot.jsx'
 import {
   callBrowserGeminiOrFallback,
@@ -18,6 +18,7 @@ const AGENT_CONFIGS = {
     accentBg: '#FFF0F0',
     accentBorder: 'rgba(147, 4, 0, 0.25)',
     pose: 'alert',
+    voiceUrl: '/audio/rover.mp3?v=2',
     welcome: 'Hi! Ask me about busy Belagavi roads, railway gates, or faster detours.',
     suggestions: ['Khade Bazar delay', 'Route to KLS GIT', 'NH48 Bypass status'],
   },
@@ -29,6 +30,7 @@ const AGENT_CONFIGS = {
     accentBg: '#FFF0F3',
     accentBorder: 'rgba(154, 36, 63, 0.25)',
     pose: 'wave',
+    voiceUrl: '/audio/scout.mp3?v=2',
     welcome: 'Hey! Ask me about upcoming Belagavi hackathons, concerts, or workshops.',
     suggestions: ['Events this weekend', 'Hackathons nearby', 'Cultural fests'],
   },
@@ -40,6 +42,7 @@ const AGENT_CONFIGS = {
     accentBg: '#F0F6FF',
     accentBorder: 'rgba(38, 91, 154, 0.25)',
     pose: 'curious',
+    voiceUrl: '/audio/scholar.mp3?v=2',
     welcome: 'Hello! Ask me to find Belagavi peers for ML, web dev, robotics, or study groups.',
     suggestions: ['Machine Learning peers', 'React / Python devs', 'Study groups'],
   },
@@ -51,6 +54,7 @@ const AGENT_CONFIGS = {
     accentBg: '#F5F7ED',
     accentBorder: 'rgba(93, 103, 59, 0.25)',
     pose: 'sleep',
+    voiceUrl: '/audio/guardian.mp3?v=2',
     welcome: 'Hi! Ask me for Belagavi air quality, weather, or quiet reading spots.',
     suggestions: ['Quietest study spots', 'Air quality today', 'Weather today'],
   },
@@ -172,10 +176,51 @@ export default function AgentChatbotModal({
 
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [isVoicePlaying, setIsVoicePlaying] = useState(false)
   const [trainingStats, setTrainingStats] = useState(() => getAgentTrainingStats(currentKey))
   const messagesEndRef = useRef(null)
+  const voiceAudioRef = useRef(null)
 
   const activeMessages = messagesByAgent[currentKey] || []
+
+  const stopAgentVoice = () => {
+    const audio = voiceAudioRef.current
+    if (audio) {
+      try {
+        audio.onplaying = null
+        audio.onended = null
+        audio.onerror = null
+        audio.pause()
+        audio.currentTime = 0
+      } catch {}
+    }
+    setIsVoicePlaying(false)
+  }
+
+  const toggleAgentVoice = () => {
+    if (isVoicePlaying) {
+      stopAgentVoice()
+      return
+    }
+    const audio = voiceAudioRef.current
+    if (!audio || !currentConfig.voiceUrl) return
+    try {
+      audio.src = currentConfig.voiceUrl
+      audio.currentTime = 0
+      audio.muted = false
+      audio.volume = 1
+      audio.onplaying = () => setIsVoicePlaying(true)
+      audio.onended = () => setIsVoicePlaying(false)
+      audio.onerror = () => setIsVoicePlaying(false)
+      audio.play().catch(() => setIsVoicePlaying(false))
+    } catch {
+      setIsVoicePlaying(false)
+    }
+  }
+
+  useEffect(() => {
+    stopAgentVoice()
+  }, [currentKey, isOpen])
 
   useEffect(() => {
     setTrainingStats(getAgentTrainingStats(currentKey))
@@ -384,24 +429,53 @@ export default function AgentChatbotModal({
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            aria-label="Close agent chat"
-            style={{
-              background: '#FFFFFF',
-              border: '1px solid var(--border-hairline)',
-              color: '#64748B',
-              cursor: 'pointer',
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <X size={16} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <audio ref={voiceAudioRef} preload="auto" playsInline style={{ display: 'none' }} />
+            <button
+              type="button"
+              onClick={toggleAgentVoice}
+              title={isVoicePlaying ? `Stop ${currentConfig.name} voice` : `Hear ${currentConfig.name} voice`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 11px',
+                borderRadius: '999px',
+                border: `1px solid ${currentConfig.accentBorder}`,
+                backgroundColor: isVoicePlaying ? currentConfig.accentColor : '#FFFFFF',
+                color: isVoicePlaying ? '#FFFFFF' : currentConfig.accentColor,
+                fontSize: '11.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {isVoicePlaying ? <VolumeX size={13} /> : <Volume2 size={13} />}
+              <span>{isVoicePlaying ? 'Stop' : 'Hear Voice'}</span>
+            </button>
+
+            <button
+              onClick={() => {
+                stopAgentVoice()
+                if (onClose) onClose()
+              }}
+              aria-label="Close agent chat"
+              style={{
+                background: '#FFFFFF',
+                border: '1px solid var(--border-hairline)',
+                color: '#64748B',
+                cursor: 'pointer',
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Messages */}

@@ -14,6 +14,8 @@ import {
   Leaf,
 } from 'lucide-react'
 
+const AUDIO_VERSION = 'v=2'
+
 const AGENT_BRIEFS = [
   {
     id: 'traffic',
@@ -24,7 +26,7 @@ const AGENT_BRIEFS = [
     icon: Navigation,
     bodyImg: '/mascot-art/rover_body.png',
     eyesImg: '/mascot-art/rover_eyes.png',
-    audioUrl: '/audio/rover.mp3',
+    audioUrl: `/audio/rover.mp3?${AUDIO_VERSION}`,
     highlights: ['Hub-to-hub Belagavi ETA', 'Tilakwadi & Kapileshwar gates', 'NH-48 & Club Rd detours'],
     script:
       "Hey! I'm Traffic Rover. I keep an eye on Belagavi road bottlenecks, the railway gates at Tilakwadi and Kapileshwar, and faster detours via NH-48 or Club Road.",
@@ -38,7 +40,7 @@ const AGENT_BRIEFS = [
     icon: Compass,
     bodyImg: '/mascot-art/scout_body.png',
     eyesImg: '/mascot-art/scout_eyes.png',
-    audioUrl: '/audio/scout.mp3',
+    audioUrl: `/audio/scout.mp3?${AUDIO_VERSION}`,
     highlights: ['Hackathons, fests & concerts', 'Calendar, list & venue map', 'Direct links to original posts'],
     script:
       "Hi there! I'm Gathering Scout. I bring Belagavi hackathons, concerts, workshops, and college fests into one calendar with direct links to the original posts.",
@@ -52,7 +54,7 @@ const AGENT_BRIEFS = [
     icon: Users,
     bodyImg: '/mascot-art/scholar_body.png',
     eyesImg: '/mascot-art/scholar_eyes.png',
-    audioUrl: '/audio/scholar.mp3',
+    audioUrl: `/audio/scholar.mp3?${AUDIO_VERSION}`,
     highlights: ['Project partners & extra tickets', 'Instagram profiles & friends', 'Direct messages & chat rooms'],
     script:
       "Hello! I'm Scholar Matcher. I help you connect with Belagavi peers for projects, swap extra event passes, explore profiles, and chat in real time.",
@@ -66,20 +68,30 @@ const AGENT_BRIEFS = [
     icon: Leaf,
     bodyImg: '/mascot-art/guardian_body.png',
     eyesImg: '/mascot-art/guardian_eyes_open.png',
-    audioUrl: '/audio/guardian.mp3',
+    audioUrl: `/audio/guardian.mp3?${AUDIO_VERSION}`,
     highlights: ['Live Belagavi AQI & weather', 'Quiet libraries & study parks', '58 municipal wards overview'],
     script:
       "Hey, I'm Eco Guardian. Whenever you need a calm spot to study, I track Belagavi air quality, local weather, and quiet reading rooms or shaded parks.",
   },
 ]
 
+function formatSeconds(sec) {
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00'
+  const s = Math.floor(sec)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' }) {
   const [step, setStep] = useState(0)
   const [isMuted, setIsMuted] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [needsTapToHear, setNeedsTapToHear] = useState(false)
+  const [audioProgress, setAudioProgress] = useState({ current: 0, duration: 0 })
 
-  const audioRef = useRef(null)
+  const audioElRef = useRef(null)
+  const blobUrlsRef = useRef({})
+  const playTokenRef = useRef(0)
   const autoTimerRef = useRef(null)
   const stepRef = useRef(step)
   const isMutedRef = useRef(isMuted)
@@ -90,21 +102,26 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
   isPausedRef.current = isPaused
 
   const clearAudioAndTimers = useCallback(() => {
+    playTokenRef.current += 1
     if (autoTimerRef.current) {
       clearTimeout(autoTimerRef.current)
       autoTimerRef.current = null
     }
-    if (audioRef.current) {
+    const audio = audioElRef.current
+    if (audio) {
       try {
-        audioRef.current.onended = null
-        audioRef.current.onerror = null
-        audioRef.current.onplay = null
-        audioRef.current.pause()
-        audioRef.current.currentTime = 0
+        audio.onplaying = null
+        audio.onwaiting = null
+        audio.ontimeupdate = null
+        audio.onended = null
+        audio.onerror = null
+        audio.pause()
+        audio.currentTime = 0
       } catch {}
-      audioRef.current = null
     }
     setIsSpeaking(false)
+    setNeedsTapToHear(false)
+    setAudioProgress({ current: 0, duration: 0 })
   }, [])
 
   const handleFinish = useCallback(() => {
@@ -123,6 +140,38 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
     }
   }, [handleFinish])
 
+  // Preload all 4 agent voice MP3s into local Blob URLs when opened so steps switch with zero lag
+  useEffect(() => {
+    if (!isOpen || typeof fetch === 'undefined' || typeof URL === 'undefined') return
+    let cancelled = false
+    AGENT_BRIEFS.forEach((ag) => {
+      if (blobUrlsRef.current[ag.audioUrl]) return
+      fetch(ag.audioUrl)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => {
+          if (!blob || cancelled) return
+          blobUrlsRef.current[ag.audioUrl] = URL.createObjectURL(blob)
+        })
+        .catch(() => {})
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    return () => {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        Object.values(blobUrlsRef.current).forEach((u) => {
+          try {
+            URL.revokeObjectURL(u)
+          } catch {}
+        })
+      }
+      blobUrlsRef.current = {}
+    }
+  }, [])
+
   const playStepAudio = useCallback(
     (idx) => {
       clearAudioAndTimers()
@@ -130,64 +179,95 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
 
       const agent = AGENT_BRIEFS[idx]
       if (!agent) return
+      const token = playTokenRef.current
 
-      if (isMutedRef.current || typeof Audio === 'undefined') {
+      if (isMutedRef.current) {
         autoTimerRef.current = setTimeout(() => {
-          if (!isPausedRef.current) advanceNext()
+          if (!isPausedRef.current && playTokenRef.current === token) advanceNext()
         }, 5500)
         return
       }
 
+      const audio = audioElRef.current
+      if (!audio) return
+
       try {
-        const audio = new Audio(agent.audioUrl)
-        audio.preload = 'auto'
+        const srcUrl = blobUrlsRef.current[agent.audioUrl] || agent.audioUrl
+        if (audio.src !== new URL(srcUrl, window.location.href).href) {
+          audio.src = srcUrl
+        }
+        audio.currentTime = 0
+        audio.muted = false
         audio.volume = 1
-        audioRef.current = audio
 
         let settled = false
 
-        audio.onplay = () => {
+        audio.onplaying = () => {
+          if (playTokenRef.current !== token) return
+          setNeedsTapToHear(false)
           setIsSpeaking(true)
+          setAudioProgress({
+            current: audio.currentTime || 0,
+            duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+          })
+        }
+
+        audio.onwaiting = () => {
+          if (playTokenRef.current !== token) return
+          setIsSpeaking(false)
+        }
+
+        audio.ontimeupdate = () => {
+          if (playTokenRef.current !== token) return
+          setAudioProgress({
+            current: audio.currentTime || 0,
+            duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+          })
         }
 
         audio.onended = () => {
-          if (settled) return
+          if (settled || playTokenRef.current !== token) return
           settled = true
           setIsSpeaking(false)
           if (!isPausedRef.current) {
             autoTimerRef.current = setTimeout(() => {
-              advanceNext()
-            }, 650)
+              if (playTokenRef.current === token) advanceNext()
+            }, 700)
           }
         }
 
         audio.onerror = () => {
-          if (settled) return
+          if (settled || playTokenRef.current !== token) return
           settled = true
           setIsSpeaking(false)
           if (!isPausedRef.current) {
             autoTimerRef.current = setTimeout(() => {
-              advanceNext()
+              if (playTokenRef.current === token) advanceNext()
             }, 5200)
           }
         }
 
         const playPromise = audio.play()
         if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            // Autoplay blocked or headless audio unavailable: show timed visual card cleanly
+          playPromise.catch((err) => {
+            if (settled || playTokenRef.current !== token) return
             setIsSpeaking(false)
-            if (!settled && !isPausedRef.current) {
-              settled = true
+            // Browser blocked autoplay without a direct click: surface an obvious button instead of failing silently
+            if (err?.name === 'NotAllowedError') {
+              setNeedsTapToHear(true)
+              return
+            }
+            settled = true
+            if (!isPausedRef.current) {
               autoTimerRef.current = setTimeout(() => {
-                advanceNext()
+                if (playTokenRef.current === token) advanceNext()
               }, 5800)
             }
           })
         }
       } catch {
         autoTimerRef.current = setTimeout(() => {
-          if (!isPausedRef.current) advanceNext()
+          if (!isPausedRef.current && playTokenRef.current === token) advanceNext()
         }, 5500)
       }
     },
@@ -220,10 +300,11 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
   }, [isOpen, step, isMuted, playStepAudio, clearAudioAndTimers])
 
   const togglePause = () => {
+    const audio = audioElRef.current
     if (isPaused) {
       setIsPaused(false)
-      if (audioRef.current && audioRef.current.paused && !audioRef.current.ended) {
-        audioRef.current.play().catch(() => {})
+      if (audio && audio.paused && !audio.ended && audio.src) {
+        audio.play().catch(() => setNeedsTapToHear(true))
         setIsSpeaking(true)
       } else {
         playStepAudio(step)
@@ -234,9 +315,9 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
         clearTimeout(autoTimerRef.current)
         autoTimerRef.current = null
       }
-      if (audioRef.current) {
+      if (audio) {
         try {
-          audioRef.current.pause()
+          audio.pause()
         } catch {}
       }
       setIsSpeaking(false)
@@ -481,8 +562,30 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
           </div>
 
           {/* Audio Status Equalizer */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '20px', fontSize: '11.5px', color: 'var(--text-dim)', fontWeight: 600 }}>
-            {!isMuted && !isPaused ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '28px', fontSize: '11.5px', color: 'var(--text-dim)', fontWeight: 600 }}>
+            <audio ref={audioElRef} preload="auto" playsInline style={{ display: 'none' }} />
+            {needsTapToHear && !isMuted && !isPaused ? (
+              <button
+                type="button"
+                onClick={() => playStepAudio(step)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 14px',
+                  borderRadius: '999px',
+                  border: `1px solid ${current.color}55`,
+                  backgroundColor: current.bgSoft,
+                  color: current.color,
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Volume2 size={14} />
+                <span>Tap to Hear {current.name}</span>
+              </button>
+            ) : !isMuted && !isPaused ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '3px', height: '18px' }}>
                   {[0, 1, 2, 3].map((b) => (
@@ -498,7 +601,13 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
                     />
                   ))}
                 </div>
-                <span>{isSpeaking ? 'Speaking audio brief...' : 'Playing audio brief...'}</span>
+                <span>
+                  {isSpeaking
+                    ? audioProgress.duration > 0
+                      ? `Speaking voice brief · ${formatSeconds(audioProgress.current)} / ${formatSeconds(audioProgress.duration)}`
+                      : 'Speaking voice brief...'
+                    : 'Loading audio brief...'}
+                </span>
               </>
             ) : (
               <span>{isPaused ? 'Paused' : 'Audio muted — auto-advancing'}</span>
