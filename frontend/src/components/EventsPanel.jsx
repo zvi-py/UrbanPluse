@@ -18,7 +18,11 @@ import UserAvatar from './community/UserAvatar.jsx'
 import SubmitEventModal, { EVENT_CATEGORIES, EVENT_SOURCES } from './events/SubmitEventModal.jsx'
 import EventsCalendarView from './events/EventsCalendarView.jsx'
 import ModerationQueueModal from './events/ModerationQueueModal.jsx'
-import EventPostModal, { getEventPostUrl } from './EventPostModal.jsx'
+import EventPostModal, {
+  getEventPostUrl,
+  extractEventHashtags,
+  getInstagramHashtagSearchUrl,
+} from './EventPostModal.jsx'
 import CityMap from './CityMap.jsx'
 
 export default function EventsPanel({
@@ -536,6 +540,32 @@ export default function EventsPanel({
                         {ev.description}
                       </p>
                     )}
+
+                    {/* Clickable Instagram hashtag search chips */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '8px' }}>
+                      {extractEventHashtags(ev).slice(0, 3).map((tag) => (
+                        <a
+                          key={tag}
+                          href={getInstagramHashtagSearchUrl(ev, tag)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          title={`Search #${tag} on Instagram`}
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--bg-surface-raised)',
+                            border: '1px solid var(--border-hairline)',
+                            color: 'var(--agent-events)',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          #{tag}
+                        </a>
+                      ))}
+                    </div>
                   </div>
 
                   <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>

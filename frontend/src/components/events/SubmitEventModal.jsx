@@ -56,6 +56,7 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
   const [organiser, setOrganiser] = useState('')
   const [description, setDescription] = useState('')
   const [link, setLink] = useState('')
+  const [hashtagsText, setHashtagsText] = useState('')
   const [image, setImage] = useState('')
   const [priceType, setPriceType] = useState('free')
   const [priceAmount, setPriceAmount] = useState('150')
@@ -123,6 +124,7 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
         organiser: organiser.trim() || 'Community Organiser',
         description,
         link: link || pasteUrl,
+        hashtags: hashtagsText,
         image,
         price_type: priceType,
         price_amount: priceType === 'paid' ? Number(priceAmount) : 0,
@@ -137,6 +139,7 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
         setDescription('')
         setPasteUrl('')
         setLink('')
+        setHashtagsText('')
         setImage('')
         onClose()
       }, 1500)
@@ -433,6 +436,35 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
                   />
                 )}
               </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div>
+              <label htmlFor="ev-post-link" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                Specific Post / Registration URL (exact post link)
+              </label>
+              <input
+                id="ev-post-link"
+                type="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://instagram.com/p/... or unstop.com/..."
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+              />
+            </div>
+            <div>
+              <label htmlFor="ev-hashtags" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                Instagram Search Hashtags (optional)
+              </label>
+              <input
+                id="ev-hashtags"
+                type="text"
+                value={hashtagsText}
+                onChange={(e) => setHashtagsText(e.target.value)}
+                placeholder="#belagavi #kletech #hackathon"
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+              />
             </div>
           </div>
 

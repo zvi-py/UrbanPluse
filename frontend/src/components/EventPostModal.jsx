@@ -12,14 +12,87 @@ import {
   Calendar,
   CalendarPlus,
   Flag,
+  Hash,
 } from 'lucide-react'
 import { downloadEventIcs } from '../utils/sanitize.js'
 import { dataService } from '../services/dataService.js'
 import UserAvatar from './community/UserAvatar.jsx'
 import ReportDialog from './community/ReportDialog.jsx'
 
+export function extractEventHashtags(ev) {
+  if (!ev) return ['belagavievents', 'belagavi']
+  const seen = new Set()
+  const out = []
+  const pushTag = (raw) => {
+    const clean = String(raw || '')
+      .trim()
+      .replace(/^#+/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '')
+    if (clean.length >= 3 && clean.length <= 28 && !seen.has(clean)) {
+      seen.add(clean)
+      out.push(clean)
+    }
+  }
+
+  // 1. Explicit hashtags / tags on event or inline #hashtags in title & description
+  const explicitList = Array.isArray(ev.hashtags)
+    ? ev.hashtags
+    : String(ev.hashtags || '').split(/[\s,]+/)
+  explicitList.forEach(pushTag)
+  if (Array.isArray(ev.tags)) ev.tags.forEach(pushTag)
+
+  const rawText = `${ev.title || ''} ${ev.description || ''}`
+  for (const m of rawText.matchAll(/#([a-zA-Z0-9_]{3,28})/g)) {
+    pushTag(m[1])
+  }
+
+  // 2. Recognised Belagavi fests, campuses & organisations
+  const blob = `${ev.title || ''} ${ev.venue || ''} ${ev.organiser || ev.organizer || ''} ${ev.description || ''}`.toLowerCase()
+  if (/\baura\b/.test(blob)) pushTag('aurabelagavi')
+  if (/samveekshana/.test(blob)) pushTag('samveekshana')
+  if (/pleiades/.test(blob)) pushTag('klepleiades')
+  if (/kle|kletech|\bbvb\b/.test(blob)) pushTag('kletech')
+  if (/gogte|\bgit\b|klsgit/.test(blob)) pushTag('klsgit')
+  if (/\bvtu\b|jnana sangama/.test(blob)) pushTag('vtubelagavi')
+  if (/sgbit|balekundri/.test(blob)) pushTag('sgbit')
+  if (/jcer|jain college/.test(blob)) pushTag('jcerbelagavi')
+
+  // 3. Concise title keyword tag (max 2 meaningful words) + city/category fallback
+  const stopWords = new Set([
+    'official', 'campus', 'events', 'event', 'notices', 'notice', 'feed', 'student',
+    'students', 'chapters', 'chapter', 'circulars', 'university', 'college', 'institute',
+    'technology', 'belagavi', 'belgaum', 'karnataka', 'with', 'and', 'for', 'the', 'from',
+  ])
+  const titleWords = String(ev.title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !stopWords.has(w) && !/^\d+$/.test(w))
+  if (titleWords.length > 0 && out.length < 3) {
+    pushTag(titleWords.slice(0, 2).join(''))
+  }
+
+  const catClean = String(ev.category || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (catClean) pushTag(`belagavi${catClean}`)
+  pushTag('belagavievents')
+  pushTag('belagavi')
+
+  return out.slice(0, 4)
+}
+
+export function getInstagramHashtagSearchUrl(ev, specificTag = null) {
+  const tags = extractEventHashtags(ev)
+  const tag = String(specificTag || tags[0] || 'belagavievents')
+    .replace(/^#+/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+  return `https://www.instagram.com/explore/tags/${tag || 'belagavievents'}/`
+}
+
 export function getEventPostUrl(ev) {
-  if (!ev) return 'https://sgbit.edu.in/'
+  if (!ev) return 'https://www.instagram.com/explore/tags/belagavievents/'
   const candidates = [ev.link, ev.post_url, ev.source_url, ev.url]
   for (const raw of candidates) {
     if (typeof raw !== 'string') continue
@@ -32,11 +105,20 @@ export function getEventPostUrl(ev) {
     if (/example\.(org|com)/i.test(trimmed)) continue
     try {
       const u = new URL(trimmed)
-      // Use direct OG link whenever it points beyond a bare root homepage
-      if (u.pathname && u.pathname !== '/' && u.pathname.length > 1) {
-        return trimmed
+      const host = u.hostname.toLowerCase()
+      const path = u.pathname || '/'
+
+      // For Instagram: accept ONLY specific post/reel/tv/tag URLs, never whole profile pages
+      if (host.includes('instagram.com')) {
+        if (/^\/(p|reel|reels|tv|explore\/tags)\//i.test(path)) {
+          return trimmed
+        }
+        // Whole profile URL like instagram.com/username/ -> fall through to hashtag search
+        continue
       }
-      if (u.search || u.hash) {
+
+      // Direct non-root event post / circular / registration page
+      if ((path && path !== '/' && path.length > 1) || u.search || u.hash) {
         return trimmed
       }
     } catch {
@@ -44,45 +126,8 @@ export function getEventPostUrl(ev) {
     }
   }
 
-  const src = String(ev.source || '').toLowerCase()
-  const textBlob = `${ev.title || ''} ${ev.organiser || ev.organizer || ''} ${ev.venue || ''}`.toLowerCase()
-
-  if (src === 'devfolio' || /devfolio/.test(ev.link || '')) {
-    return `https://devfolio.co/hackathons?search=${encodeURIComponent(ev.title || 'Belagavi')}`
-  }
-  if (src === 'unstop' || /unstop/.test(ev.link || '')) {
-    return `https://unstop.com/competitions?search=${encodeURIComponent(ev.title || 'Belagavi')}`
-  }
-
-  const isInsta =
-    src === 'instagram' ||
-    ev.event_id?.includes('fest') ||
-    /fest|cultural|theatre|music|concert|arts/i.test(ev.title || '')
-  if (isInsta) {
-    if (/kle|kletech|prahar/.test(textBlob)) return 'https://www.instagram.com/kletechnologicaluniversity/'
-    if (/gogte|\bgit\b/.test(textBlob)) return 'https://www.instagram.com/klsgit_belagavi/'
-    const slug = (ev.title || 'belagavi').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-    return `https://www.instagram.com/explore/tags/${slug || 'belagavi'}/`
-  }
-
-  const isLinkedIn =
-    src === 'linkedin' ||
-    /hackathon|tech|ai|robotics|ieee|acm|workshop|dev|code|founder|pitch|open source/i.test(ev.title || '')
-  if (isLinkedIn) {
-    if (/sgbit/.test(textBlob)) return 'https://www.linkedin.com/school/sgbit-belagavi/'
-    if (/kle|kletech/.test(textBlob)) return 'https://www.linkedin.com/school/kletech/'
-    if (/gogte|\bgit\b/.test(textBlob)) return 'https://www.linkedin.com/school/klsgit/'
-    return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(
-      (ev.title || 'Belagavi Event') + ' Belagavi'
-    )}`
-  }
-
-  if (/kle|kletech|bvb/.test(textBlob)) return 'https://www.kletech.ac.in/'
-  if (/gogte|\bgit\b/.test(textBlob)) return 'https://git.edu/'
-  if (/\bvtu\b|jnana sangama/.test(textBlob)) return 'https://vtu.ac.in/'
-  if (/sgbit/.test(textBlob)) return 'https://sgbit.edu.in/'
-
-  return `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent((ev.title || 'Belagavi event') + ' Belagavi')}`
+  // Fallback when no direct post URL exists: search Instagram using the event's primary hashtag
+  return getInstagramHashtagSearchUrl(ev)
 }
 
 export function getEventSocialMeta(ev) {
@@ -179,6 +224,9 @@ export default function EventPostModal({
   }
 
   const postUrl = getEventPostUrl(event)
+  const hashtags = extractEventHashtags(event)
+  const instaHashtagUrl = getInstagramHashtagSearchUrl(event, hashtags[0])
+  const isPostAlreadyInstaTag = postUrl === instaHashtagUrl
   const meta = getEventSocialMeta(event)
 
   const isInsta = meta.isInsta
@@ -471,6 +519,37 @@ export default function EventPostModal({
             {event.description || meta.caption}
           </div>
 
+          {/* Clickable Instagram Hashtags */}
+          {hashtags.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <Hash size={12} color="var(--agent-events)" />
+                Instagram search:
+              </span>
+              {hashtags.map((tag) => (
+                <a
+                  key={tag}
+                  href={getInstagramHashtagSearchUrl(event, tag)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`Search #${tag} on Instagram`}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--agent-events-bg)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--agent-events)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          )}
+
           {/* City Check Block Slot (Phase 5) */}
           {cityCheckSlot}
 
@@ -551,39 +630,67 @@ export default function EventPostModal({
           }}
         >
           {/* Primary Action: Direct Go To Post Button */}
-          <button
-            onClick={handleOpenPostDirectly}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '10px 20px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: accentColor,
-              color: '#FFFFFF',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              boxShadow: `0 4px 14px ${accentColor}44`,
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-          >
-            <span>
-              {meta.platform === 'Devfolio'
-                ? 'Open on Devfolio'
-                : meta.platform === 'Unstop'
-                ? 'Open on Unstop'
-                : isInsta
-                ? 'Open on Instagram'
-                : isLinkedIn
-                ? 'Open on LinkedIn'
-                : 'Open Original Post'}
-            </span>
-            <ExternalLink size={14} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              onClick={handleOpenPostDirectly}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                borderRadius: 'var(--radius-pill)',
+                backgroundColor: accentColor,
+                color: '#FFFFFF',
+                border: 'none',
+                fontSize: '12.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                boxShadow: `0 4px 14px ${accentColor}44`,
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+              onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+            >
+              <span>
+                {isPostAlreadyInstaTag
+                  ? `Search #${hashtags[0]} on Insta`
+                  : meta.platform === 'Devfolio'
+                  ? 'Open on Devfolio'
+                  : meta.platform === 'Unstop'
+                  ? 'Open Exact Unstop Post'
+                  : isInsta
+                  ? 'Open Exact Insta Post'
+                  : isLinkedIn
+                  ? 'Open Exact LinkedIn Post'
+                  : 'Open Specific Event Post'}
+              </span>
+              <ExternalLink size={14} />
+            </button>
+
+            {!isPostAlreadyInstaTag && (
+              <a
+                href={instaHashtagUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '9px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: '1px solid var(--border-hairline)',
+                  backgroundColor: 'var(--bg-surface-raised)',
+                  color: 'var(--agent-events)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <Hash size={13} />
+                <span>Insta #{hashtags[0]}</span>
+              </a>
+            )}
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {/* Share Link Button */}

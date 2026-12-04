@@ -1140,6 +1140,13 @@ export const localStore = {
       organiser: sanitizeText(payload.organiser || 'Community Organiser', 100),
       description,
       link: sanitizeUrl(payload.link || ''),
+      hashtags: Array.isArray(payload.hashtags)
+        ? payload.hashtags.map((t) => sanitizeText(String(t).replace(/^#+/, ''), 32)).filter(Boolean)
+        : String(payload.hashtags || '')
+            .split(/[\s,]+/)
+            .map((t) => sanitizeText(t.replace(/^#+/, ''), 32).toLowerCase().replace(/[^a-z0-9_]/g, ''))
+            .filter(Boolean)
+            .slice(0, 6),
       image: sanitizeUrl(payload.image || ''),
       price_type: payload.price_type === 'paid' ? 'paid' : 'free',
       price_amount: payload.price_type === 'paid' ? Number(payload.price_amount) || 100 : 0,

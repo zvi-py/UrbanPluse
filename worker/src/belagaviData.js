@@ -248,6 +248,7 @@ function stripHtml(raw) {
 
 export async function fetchLiveRealEvents() {
   const endpoints = [
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=8&searchTerm=Belagavi&oppstatus=open', fallbackCat: 'Competition', area: 'Belagavi Campus' },
     { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=8&searchTerm=Karnataka&oppstatus=open', fallbackCat: 'Competition', area: 'Belagavi / Karnataka' },
     { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&per_page=8&oppstatus=open', fallbackCat: 'Hackathon', area: 'India / Online & Campus' },
     { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=workshops&per_page=6&oppstatus=open', fallbackCat: 'Workshop', area: 'Open Live Session' },
@@ -283,6 +284,21 @@ export async function fetchLiveRealEvents() {
           const startIso = item?.start_date || item?.regnRequirements?.start_regn_dt || new Date().toISOString()
           const endIso = item?.end_date || item?.regnRequirements?.end_regn_dt || startIso
           const cleanDesc = stripHtml(item?.details || item?.seo_details?.[0]?.description || '').slice(0, 220)
+          const titleSlug = String(item.title || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .trim()
+            .split(/\s+/)
+            .filter((w) => w.length > 2 && !['the', 'and', 'for', 'with', '2025', '2026', '2027'].includes(w))
+            .slice(0, 2)
+            .join('')
+          const eventHashtags = Array.from(
+            new Set([
+              ...(titleSlug ? [titleSlug] : []),
+              mapCategory(item.type || item.subtype, ep.fallbackCat).toLowerCase().replace(/[^a-z0-9]/g, ''),
+              ...(isKarnataka ? ['karnataka', 'belagavievents'] : ['unstop', 'studenthackathon']),
+            ].filter((t) => t && t.length >= 3))
+          ).slice(0, 4)
           return {
             id: `UNSTOP-${item.id}`,
             event_id: `UNSTOP-${item.id}`,
@@ -297,7 +313,8 @@ export async function fetchLiveRealEvents() {
             organiser: orgName,
             organizer: orgName,
             description: cleanDesc || `Live open registration via Unstop hosted by ${orgName}.`,
-            link: item.public_url ? `https://unstop.com/${String(item.public_url).replace(/^\/+/, '')}` : 'https://unstop.com/',
+            link: item.public_url ? `https://unstop.com/${String(item.public_url).replace(/^\/+/, '')}` : '',
+            hashtags: eventHashtags,
             image: item.banner_mobile?.image_url || item.logoUrl2 || '',
             price_type: isPaid ? 'paid' : 'free',
             price_amount: Number(rawFee) || 0,
@@ -322,12 +339,12 @@ export async function fetchLiveRealEvents() {
     }
   }
 
-  // Also include verified official Belagavi university & engineering campus event portals
+  // Verified specific Belagavi university/college event & circular posts (no root homepages)
   const officialPortals = [
     {
       id: 'BELAGAVI-KLETECH-PORTAL',
       event_id: 'BELAGAVI-KLETECH-PORTAL',
-      title: 'KLE Technological University — Official Campus Events & Notices',
+      title: 'KLE Tech Belagavi — Campus Events & Fests Feed',
       category: 'Fest',
       start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
@@ -336,8 +353,9 @@ export async function fetchLiveRealEvents() {
       lat: 15.853,
       lng: 74.501,
       organiser: 'KLE Technological University',
-      description: 'Official KLE Tech Belagavi campus announcements, workshops, symposiums, and student club events.',
-      link: 'https://www.kletech.ac.in/',
+      description: 'Specific KLE Tech Belagavi events, Pleiades & campus festival announcements (#kletech #belagavievents).',
+      link: 'https://www.kletech.ac.in/happenings/events',
+      hashtags: ['kletech', 'klepleiades', 'belagavievents'],
       price_type: 'free',
       price_amount: 0,
       is_free: true,
@@ -350,8 +368,8 @@ export async function fetchLiveRealEvents() {
     {
       id: 'BELAGAVI-KLSGIT-PORTAL',
       event_id: 'BELAGAVI-KLSGIT-PORTAL',
-      title: 'KLS Gogte Institute of Technology (GIT) — Student Events & IEEE',
-      category: 'Workshop',
+      title: 'KLS GIT Belagavi — AURA Fest & Student Chapters',
+      category: 'Fest',
       start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
       area: 'Udyambag',
@@ -359,8 +377,9 @@ export async function fetchLiveRealEvents() {
       lat: 15.8178,
       lng: 74.4878,
       organiser: 'KLS GIT Belagavi',
-      description: 'Official KLS GIT Belagavi campus bulletins, IEEE/CSI student chapter events, and hackathons.',
-      link: 'https://git.edu/',
+      description: 'Official KLS GIT AURA festival showcase & IEEE/CSI chapter events (#aurabelagavi #klsgit #belagavi).',
+      link: 'https://git.edu/campus-life/aura',
+      hashtags: ['aurabelagavi', 'klsgit', 'belagavievents'],
       price_type: 'free',
       price_amount: 0,
       is_free: true,
@@ -373,7 +392,7 @@ export async function fetchLiveRealEvents() {
     {
       id: 'BELAGAVI-VTU-PORTAL',
       event_id: 'BELAGAVI-VTU-PORTAL',
-      title: 'VTU Jnana Sangama Belagavi — Official Circulars & Conventions',
+      title: 'VTU Jnana Sangama Belagavi — Workshops, Conferences & FDPs',
       category: 'Talk/Seminar',
       start_datetime: new Date(Date.now() + 1 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
@@ -382,8 +401,9 @@ export async function fetchLiveRealEvents() {
       lat: 15.7785,
       lng: 74.4622,
       organiser: 'Visvesvaraya Technological University',
-      description: 'Official VTU Belagavi university technical conventions, inter-collegiate sports, and academic events.',
-      link: 'https://vtu.ac.in/',
+      description: 'Direct VTU Belagavi workshops, conferences & technical convention circulars (#vtubelagavi #vtuconventions).',
+      link: 'https://vtu.ac.in/en/category/workshop-seminar-conference-fdp/',
+      hashtags: ['vtubelagavi', 'vtujnanasangama', 'belagavi'],
       price_type: 'free',
       price_amount: 0,
       is_free: true,
@@ -396,7 +416,7 @@ export async function fetchLiveRealEvents() {
     {
       id: 'BELAGAVI-SGBIT-PORTAL',
       event_id: 'BELAGAVI-SGBIT-PORTAL',
-      title: 'SGBIT Belagavi — Campus Hackathons, Seminars & AI Guild',
+      title: 'SGBIT Belagavi — Samveekshana & Campus Events',
       category: 'Hackathon',
       start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
@@ -405,8 +425,9 @@ export async function fetchLiveRealEvents() {
       lat: 15.8692,
       lng: 74.5138,
       organiser: 'SGBIT Belagavi',
-      description: 'Official SGBIT Belagavi student chapters, AI & DS workshops, and department fests.',
-      link: 'https://sgbit.edu.in/',
+      description: 'Direct SGBIT Belagavi event listings & Samveekshana national fest updates (#samveekshana #sgbit).',
+      link: 'https://sgbit.edu.in/event',
+      hashtags: ['samveekshana', 'sgbit', 'belagavievents'],
       price_type: 'free',
       price_amount: 0,
       is_free: true,
