@@ -14,7 +14,7 @@ import {
   Leaf,
 } from 'lucide-react'
 
-const AUDIO_VERSION = 'v=2'
+const AUDIO_VERSION = 'v=3'
 
 const AGENT_BRIEFS = [
   {
@@ -110,13 +110,17 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
     const audio = audioElRef.current
     if (audio) {
       try {
+        audio.onloadedmetadata = null
+        audio.oncanplay = null
         audio.onplaying = null
         audio.onwaiting = null
         audio.ontimeupdate = null
         audio.onended = null
         audio.onerror = null
         audio.pause()
-        audio.currentTime = 0
+        if (audio.readyState > 0) {
+          audio.currentTime = 0
+        }
       } catch {}
     }
     setIsSpeaking(false)
@@ -193,14 +197,24 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
 
       try {
         const srcUrl = blobUrlsRef.current[agent.audioUrl] || agent.audioUrl
-        if (audio.src !== new URL(srcUrl, window.location.href).href) {
+        const targetHref = new URL(srcUrl, window.location.href).href
+        if (audio.src !== targetHref) {
           audio.src = srcUrl
+        } else if (audio.readyState > 0) {
+          audio.currentTime = 0
         }
-        audio.currentTime = 0
         audio.muted = false
         audio.volume = 1
 
         let settled = false
+
+        audio.onloadedmetadata = () => {
+          if (playTokenRef.current !== token) return
+          setAudioProgress({
+            current: audio.currentTime || 0,
+            duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+          })
+        }
 
         audio.onplaying = () => {
           if (playTokenRef.current !== token) return
@@ -232,7 +246,7 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
           if (!isPausedRef.current) {
             autoTimerRef.current = setTimeout(() => {
               if (playTokenRef.current === token) advanceNext()
-            }, 700)
+            }, 650)
           }
         }
 
@@ -247,24 +261,35 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
           }
         }
 
-        const playPromise = audio.play()
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch((err) => {
-            if (settled || playTokenRef.current !== token) return
-            setIsSpeaking(false)
-            // Browser blocked autoplay without a direct click: surface an obvious button instead of failing silently
-            if (err?.name === 'NotAllowedError') {
-              setNeedsTapToHear(true)
-              return
-            }
-            settled = true
-            if (!isPausedRef.current) {
-              autoTimerRef.current = setTimeout(() => {
-                if (playTokenRef.current === token) advanceNext()
-              }, 5800)
-            }
-          })
+        const startPlayback = (isRetry = false) => {
+          const playPromise = audio.play()
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch((err) => {
+              if (settled || playTokenRef.current !== token) return
+              setIsSpeaking(false)
+              if (err?.name === 'NotAllowedError') {
+                setNeedsTapToHear(true)
+                return
+              }
+              if (err?.name === 'AbortError' && !isRetry && !isPausedRef.current) {
+                audio.oncanplay = () => {
+                  audio.oncanplay = null
+                  if (!settled && playTokenRef.current === token && !isPausedRef.current) {
+                    startPlayback(true)
+                  }
+                }
+                return
+              }
+              settled = true
+              if (!isPausedRef.current) {
+                autoTimerRef.current = setTimeout(() => {
+                  if (playTokenRef.current === token) advanceNext()
+                }, 5800)
+              }
+            })
+          }
         }
+        startPlayback(false)
       } catch {
         autoTimerRef.current = setTimeout(() => {
           if (!isPausedRef.current && playTokenRef.current === token) advanceNext()

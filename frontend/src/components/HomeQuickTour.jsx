@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -128,6 +128,8 @@ const HOME_TOUR_STEPS = [
 export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
   const [stepIndex, setStepIndex] = useState(0)
   const [targetRect, setTargetRect] = useState(null)
+  const [cardSize, setCardSize] = useState({ width: 356, height: 248 })
+  const cardRef = useRef(null)
 
   const currentStep = HOME_TOUR_STEPS[stepIndex] || HOME_TOUR_STEPS[0]
   const firstName = String(userName || '').trim().split(/\s+/)[0]
@@ -140,6 +142,16 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
   }, [onClose])
 
   const measureTarget = useCallback(() => {
+    if (cardRef.current) {
+      const cr = cardRef.current.getBoundingClientRect()
+      if (cr.width > 0 && cr.height > 0) {
+        setCardSize((prev) =>
+          Math.abs(prev.height - cr.height) > 4 || Math.abs(prev.width - cr.width) > 4
+            ? { width: Math.round(cr.width), height: Math.round(cr.height) }
+            : prev
+        )
+      }
+    }
     if (!isOpen || !currentStep?.targetId) {
       setTargetRect(null)
       return
@@ -208,12 +220,12 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
   const isFirst = stepIndex === 0
   const isLast = stepIndex === HOME_TOUR_STEPS.length - 1
 
-  // Compute safe viewport position for the popover card next to the spotlight
+  // Compute guaranteed non-overlapping viewport placement using real measured card height
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const isPhone = vw <= 768
-  const cardW = Math.min(370, vw - 24)
-  const estCardH = 265
+  const cardW = Math.min(356, vw - 24)
+  const cardH = Math.min(cardSize.height || 248, vh - 40)
 
   let cardStyle = {
     position: 'fixed',
@@ -226,25 +238,49 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
   }
 
   if (targetRect) {
-    const bottomSafe = isPhone ? 84 : 16
-    const spaceBelow = vh - (targetRect.top + targetRect.height) - bottomSafe
-    const spaceAbove = targetRect.top - 12
+    const gap = 14
+    const bottomSafe = isPhone ? 86 : 20
+    const rightSafe = isPhone ? 12 : 96 // stay clear of the right mascot dock
+    const topSafe = targetRect.top < 70 ? 12 : 64
+
+    const fitsBelow = targetRect.top + targetRect.height + gap + cardH <= vh - bottomSafe
+    const fitsAbove = targetRect.top - gap - cardH >= 14
+    const fitsRight = !isPhone && targetRect.left + targetRect.width + gap + cardW <= vw - rightSafe
+    const fitsLeft = !isPhone && targetRect.left - gap - cardW >= 16
+
     let topPos
-    if (spaceBelow >= estCardH + 14 || spaceBelow >= spaceAbove) {
-      topPos = Math.min(vh - estCardH - bottomSafe, targetRect.top + targetRect.height + 12)
+    let leftPos
+
+    // For short header controls, prefer directly below; for Bento grid cards, place Beside cleanly if above/below would crowd
+    const isShortTarget = targetRect.height < 90
+    if (isShortTarget && fitsBelow) {
+      topPos = targetRect.top + targetRect.height + gap
+      leftPos = Math.max(14, Math.min(vw - cardW - rightSafe, targetRect.left + targetRect.width / 2 - cardW / 2))
+    } else if (!isShortTarget && fitsRight) {
+      leftPos = targetRect.left + targetRect.width + gap
+      topPos = Math.max(topSafe, Math.min(vh - cardH - bottomSafe, targetRect.top + targetRect.height / 2 - cardH / 2))
+    } else if (!isShortTarget && fitsLeft) {
+      leftPos = targetRect.left - cardW - gap
+      topPos = Math.max(topSafe, Math.min(vh - cardH - bottomSafe, targetRect.top + targetRect.height / 2 - cardH / 2))
+    } else if (fitsBelow) {
+      topPos = targetRect.top + targetRect.height + gap
+      leftPos = Math.max(12, Math.min(vw - cardW - 12, targetRect.left + targetRect.width / 2 - cardW / 2))
+    } else if (fitsAbove) {
+      topPos = targetRect.top - cardH - gap
+      leftPos = Math.max(12, Math.min(vw - cardW - 12, targetRect.left + targetRect.width / 2 - cardW / 2))
     } else {
-      topPos = Math.max(12, targetRect.top - estCardH - 12)
+      topPos = vh - cardH - bottomSafe
+      leftPos = Math.max(12, (vw - cardW) / 2)
     }
-    const idealLeft = targetRect.left + targetRect.width / 2 - cardW / 2
-    const leftPos = Math.max(12, Math.min(vw - cardW - 12, idealLeft))
+
     cardStyle = {
       position: 'fixed',
-      top: `${Math.max(12, Math.round(topPos))}px`,
-      left: `${Math.round(leftPos)}px`,
+      top: `${Math.max(12, Math.min(vh - cardH - bottomSafe, Math.round(topPos)))}px`,
+      left: `${Math.max(12, Math.min(vw - cardW - 12, Math.round(leftPos)))}px`,
       width: `${cardW}px`,
       maxHeight: 'calc(100vh - 28px)',
       overflowY: 'auto',
-      transition: 'top 0.24s ease, left 0.24s ease',
+      transition: 'top 0.22s ease, left 0.22s ease',
     }
   }
 
@@ -270,10 +306,10 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
             width: `${targetRect.width}px`,
             height: `${targetRect.height}px`,
             borderRadius: '18px',
-            border: `2.5px solid ${currentStep.accent}`,
-            boxShadow: `0 0 0 9999px rgba(15, 23, 42, 0.58), 0 0 28px ${currentStep.accent}55`,
+            border: `2px solid ${currentStep.accent}`,
+            boxShadow: `0 0 0 4px ${currentStep.accent}24, 0 0 0 9999px rgba(15, 23, 42, 0.44)`,
             pointerEvents: 'none',
-            transition: 'all 0.26s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'all 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         />
       ) : (
@@ -281,21 +317,23 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.58)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(15, 23, 42, 0.44)',
+            backdropFilter: 'blur(3px)',
           }}
         />
       )}
 
       {/* Floating Explanation Card */}
       <div
+        ref={cardRef}
         style={{
           ...cardStyle,
           zIndex: 10076,
           backgroundColor: 'var(--bg-surface, #FFFFFF)',
-          border: `1.5px solid ${currentStep.accent}44`,
-          borderRadius: '18px',
-          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.32)',
+          border: '1px solid var(--border-hairline)',
+          borderTop: `3.5px solid ${currentStep.accent}`,
+          borderRadius: '16px',
+          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.24)',
           overflow: 'hidden',
         }}
       >

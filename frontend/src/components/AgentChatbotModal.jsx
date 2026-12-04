@@ -18,7 +18,7 @@ const AGENT_CONFIGS = {
     accentBg: '#FFF0F0',
     accentBorder: 'rgba(147, 4, 0, 0.25)',
     pose: 'alert',
-    voiceUrl: '/audio/rover.mp3?v=2',
+    voiceUrl: '/audio/rover.mp3?v=3',
     welcome: 'Hi! Ask me about busy Belagavi roads, railway gates, or faster detours.',
     suggestions: ['Khade Bazar delay', 'Route to KLS GIT', 'NH48 Bypass status'],
   },
@@ -30,7 +30,7 @@ const AGENT_CONFIGS = {
     accentBg: '#FFF0F3',
     accentBorder: 'rgba(154, 36, 63, 0.25)',
     pose: 'wave',
-    voiceUrl: '/audio/scout.mp3?v=2',
+    voiceUrl: '/audio/scout.mp3?v=3',
     welcome: 'Hey! Ask me about upcoming Belagavi hackathons, concerts, or workshops.',
     suggestions: ['Events this weekend', 'Hackathons nearby', 'Cultural fests'],
   },
@@ -42,7 +42,7 @@ const AGENT_CONFIGS = {
     accentBg: '#F0F6FF',
     accentBorder: 'rgba(38, 91, 154, 0.25)',
     pose: 'curious',
-    voiceUrl: '/audio/scholar.mp3?v=2',
+    voiceUrl: '/audio/scholar.mp3?v=3',
     welcome: 'Hello! Ask me to find Belagavi peers for ML, web dev, robotics, or study groups.',
     suggestions: ['Machine Learning peers', 'React / Python devs', 'Study groups'],
   },
@@ -54,7 +54,7 @@ const AGENT_CONFIGS = {
     accentBg: '#F5F7ED',
     accentBorder: 'rgba(93, 103, 59, 0.25)',
     pose: 'sleep',
-    voiceUrl: '/audio/guardian.mp3?v=2',
+    voiceUrl: '/audio/guardian.mp3?v=3',
     welcome: 'Hi! Ask me for Belagavi air quality, weather, or quiet reading spots.',
     suggestions: ['Quietest study spots', 'Air quality today', 'Weather today'],
   },
@@ -191,7 +191,9 @@ export default function AgentChatbotModal({
         audio.onended = null
         audio.onerror = null
         audio.pause()
-        audio.currentTime = 0
+        if (audio.readyState > 0) {
+          audio.currentTime = 0
+        }
       } catch {}
     }
     setIsVoicePlaying(false)
@@ -205,8 +207,12 @@ export default function AgentChatbotModal({
     const audio = voiceAudioRef.current
     if (!audio || !currentConfig.voiceUrl) return
     try {
-      audio.src = currentConfig.voiceUrl
-      audio.currentTime = 0
+      const targetHref = new URL(currentConfig.voiceUrl, window.location.href).href
+      if (audio.src !== targetHref) {
+        audio.src = currentConfig.voiceUrl
+      } else if (audio.readyState > 0) {
+        audio.currentTime = 0
+      }
       audio.muted = false
       audio.volume = 1
       audio.onplaying = () => setIsVoicePlaying(true)
