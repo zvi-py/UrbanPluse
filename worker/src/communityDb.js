@@ -204,10 +204,21 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
     }
 
     if (op === 'create_profile' || op === 'update_profile') {
+      const oldName = String(payload?.username || '').trim().toLowerCase()
       const targetName =
         op === 'create_profile'
           ? String(payload?.profile?.username || '').toLowerCase()
-          : String(payload?.username || '').toLowerCase()
+          : String(payload?.nextUsername || payload?.patch?.username || oldName).trim().toLowerCase()
+      if (op === 'update_profile' && oldName && targetName && oldName !== targetName) {
+        await db.batch([
+          db.prepare('DELETE FROM profiles WHERE lower(username) = ?').bind(oldName),
+          db.prepare('UPDATE posts SET author_username = ? WHERE lower(author_username) = ?').bind(targetName, oldName),
+          db.prepare('UPDATE room_messages SET sender_username = ? WHERE lower(sender_username) = ?').bind(targetName, oldName),
+          db.prepare('UPDATE dm_messages SET sender_username = ? WHERE lower(sender_username) = ?').bind(targetName, oldName),
+          db.prepare('UPDATE dm_messages SET recipient_username = ? WHERE lower(recipient_username) = ?').bind(targetName, oldName),
+          db.prepare('DELETE FROM presence WHERE lower(username) = ?').bind(oldName),
+        ])
+      }
       const p = state.profiles.find((pr) => String(pr.username || '').toLowerCase() === targetName)
       if (p) {
         await db
@@ -376,9 +387,65 @@ function applyMutation(state, op, rawActor, payload = {}) {
     const patch = { ...(payload.patch || {}) }
     const idx = state.profiles.findIndex((p) => String(p.username || '').toLowerCase() === uname)
     if (idx < 0) return { ok: false, error: 'Profile not found' }
-    const updated = { ...state.profiles[idx], ...patch, username: state.profiles[idx].username }
+
+    const rawNext = payload.nextUsername !== undefined ? payload.nextUsername : patch.username
+    let nextUsername = uname
+    if (rawNext !== undefined) {
+      const cleaned = String(rawNext)
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, '')
+        .replace(/[^a-z0-9_.]/g, '')
+        .replace(/^\.+|\.+$/g, '')
+        .replace(/\.{2,}/g, '.')
+        .slice(0, 24)
+      if (cleaned.length < 3) return { ok: false, error: 'Username must be at least 3 characters (letters, numbers, _ or .).' }
+      if (cleaned !== uname && state.profiles.some((p, i) => i !== idx && String(p.username || '').toLowerCase() === cleaned)) {
+        return { ok: false, error: `@${cleaned} is already taken.` }
+      }
+      nextUsername = cleaned
+    }
+
+    const updated = { ...state.profiles[idx], ...patch, username: nextUsername }
     state.profiles[idx] = updated
-    return { ok: true, profile: updated }
+
+    if (nextUsername !== uname) {
+      const matches = (v) => String(v || '').trim().toLowerCase() === uname
+      state.follows = (state.follows || []).map((f) => ({
+        follower: matches(f.follower) ? nextUsername : f.follower,
+        following: matches(f.following) ? nextUsername : f.following,
+      }))
+      state.posts = (state.posts || []).map((p) =>
+        matches(p.author_username) ? { ...p, author_username: nextUsername } : p
+      )
+      state.comments = (state.comments || []).map((c) =>
+        matches(c.author_username) ? { ...c, author_username: nextUsername } : c
+      )
+      state.likes = (state.likes || []).map((l) =>
+        matches(l.username) ? { ...l, username: nextUsername } : l
+      )
+      state.roomMessages = (state.roomMessages || []).map((m) =>
+        matches(m.author_username || m.sender_username)
+          ? { ...m, author_username: nextUsername, sender_username: nextUsername }
+          : m
+      )
+      state.dmThreads = (state.dmThreads || []).map((t) => ({
+        ...t,
+        participants: (t.participants || []).map((u) => (matches(u) ? nextUsername : u)),
+      }))
+      state.dmMessages = (state.dmMessages || []).map((m) => ({
+        ...m,
+        sender_username: matches(m.sender_username) ? nextUsername : m.sender_username,
+        recipient_username: matches(m.recipient_username) ? nextUsername : m.recipient_username,
+      }))
+      state.notifications = (state.notifications || []).map((n) => ({
+        ...n,
+        recipient_username: matches(n.recipient_username) ? nextUsername : n.recipient_username,
+        target_id: matches(n.target_id) ? nextUsername : n.target_id,
+      }))
+    }
+
+    return { ok: true, profile: updated, oldUsername: uname, newUsername: nextUsername }
   }
 
   if (op === 'delete_profile') {
@@ -718,9 +785,11 @@ export async function mutateCommunityDb(db, op, actor, payload) {
   }
 
   if (actor && op !== 'delete_profile') {
+    const activePresenceUser =
+      op === 'update_profile' && result?.newUsername ? result.newUsername : String(actor).trim().toLowerCase()
     await db
       .prepare('INSERT INTO presence (username, last_seen) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET last_seen=excluded.last_seen')
-      .bind(String(actor).trim().toLowerCase(), Date.now() / 1000)
+      .bind(activePresenceUser, Date.now() / 1000)
       .run()
   }
 

@@ -717,8 +717,20 @@ export const localStore = {
       throw new Error('You can only edit your own profile.')
     }
     const profiles = readJson(STORAGE_KEYS.profiles, SEED_PROFILES)
-    const idx = profiles.findIndex((p) => p.username === target)
+    const idx = profiles.findIndex((p) => sanitizeUsername(p.username) === target)
     if (idx === -1) throw new Error('Profile not found')
+
+    let nextUsername = target
+    if (patch.username !== undefined) {
+      const cleaned = sanitizeUsername(patch.username).replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.')
+      if (cleaned.length < 3) {
+        throw new Error('Username must be at least 3 characters (letters, numbers, _ or .).')
+      }
+      if (cleaned !== target && profiles.some((p, i) => i !== idx && sanitizeUsername(p.username) === cleaned)) {
+        throw new Error(`@${cleaned} is already taken.`)
+      }
+      nextUsername = cleaned
+    }
 
     const piiErr = containsPhoneOrPrivateAddress(`${patch.bio || ''} ${patch.headline || ''}`)
     if (piiErr) throw new Error(piiErr)
@@ -726,6 +738,7 @@ export const localStore = {
     const existing = profiles[idx]
     const updated = {
       ...existing,
+      username: nextUsername,
       name: patch.name !== undefined ? sanitizeText(patch.name, 60) : existing.name,
       branch: patch.branch !== undefined ? sanitizeText(patch.branch, 60) : existing.branch,
       year: patch.year !== undefined ? sanitizeText(patch.year, 24) : existing.year,
@@ -760,7 +773,79 @@ export const localStore = {
     }
     profiles[idx] = updated
     writeJson(STORAGE_KEYS.profiles, profiles)
-    pushMutation('update_profile', { username: target, patch: updated }, me)
+
+    if (nextUsername !== target) {
+      const renameMatch = (v) => sanitizeUsername(v) === target
+      writeJson(
+        STORAGE_KEYS.follows,
+        readJson(STORAGE_KEYS.follows, SEED_FOLLOWS).map((f) => ({
+          follower: renameMatch(f.follower) ? nextUsername : sanitizeUsername(f.follower),
+          following: renameMatch(f.following) ? nextUsername : sanitizeUsername(f.following),
+        }))
+      )
+      writeJson(
+        STORAGE_KEYS.posts,
+        readJson(STORAGE_KEYS.posts, SEED_POSTS).map((p) =>
+          renameMatch(p.author_username) ? { ...p, author_username: nextUsername } : p
+        )
+      )
+      writeJson(
+        STORAGE_KEYS.comments,
+        readJson(STORAGE_KEYS.comments, SEED_COMMENTS).map((c) =>
+          renameMatch(c.author_username) ? { ...c, author_username: nextUsername } : c
+        )
+      )
+      writeJson(
+        STORAGE_KEYS.likes,
+        readJson(STORAGE_KEYS.likes, SEED_LIKES).map((l) =>
+          renameMatch(l.username) ? { ...l, username: nextUsername } : l
+        )
+      )
+      writeJson(
+        STORAGE_KEYS.roomMessages,
+        readJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES).map((m) =>
+          renameMatch(m.author_username || m.sender_username)
+            ? { ...m, author_username: nextUsername, sender_username: nextUsername }
+            : m
+        )
+      )
+      writeJson(
+        STORAGE_KEYS.dmThreads,
+        readJson(STORAGE_KEYS.dmThreads, SEED_DM_THREADS).map((t) => ({
+          ...t,
+          participants: (t.participants || []).map((u) => (renameMatch(u) ? nextUsername : u)),
+        }))
+      )
+      writeJson(
+        STORAGE_KEYS.dmMessages,
+        readJson(STORAGE_KEYS.dmMessages, SEED_DM_MESSAGES).map((m) => ({
+          ...m,
+          sender_username: renameMatch(m.sender_username) ? nextUsername : m.sender_username,
+          recipient_username: renameMatch(m.recipient_username) ? nextUsername : m.recipient_username,
+        }))
+      )
+      writeJson(
+        STORAGE_KEYS.notifications,
+        readJson(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS).map((n) => ({
+          ...n,
+          recipient_username: renameMatch(n.recipient_username) ? nextUsername : n.recipient_username,
+          target_id: renameMatch(n.target_id) ? nextUsername : n.target_id,
+        }))
+      )
+      try {
+        ;[STORAGE_KEYS.savedPosts, STORAGE_KEYS.blocks, STORAGE_KEYS.roomReadAt].forEach((baseKey) => {
+          const oldVal = localStorage.getItem(`${baseKey}__${target}`)
+          if (oldVal !== null) {
+            localStorage.setItem(`${baseKey}__${nextUsername}`, oldVal)
+            localStorage.removeItem(`${baseKey}__${target}`)
+          }
+        })
+      } catch {}
+      setTabScopedUsername(nextUsername)
+      sendWsPresence(nextUsername)
+    }
+
+    pushMutation('update_profile', { username: target, nextUsername, patch: updated }, target)
     notifyChange()
     return updated
   },

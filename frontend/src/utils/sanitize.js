@@ -17,7 +17,7 @@ export function sanitizeUsername(input) {
   return String(input || '')
     .toLowerCase()
     .replace(/^@+/, '')
-    .replace(/[^a-z0-9_]/g, '')
+    .replace(/[^a-z0-9_.]/g, '')
     .slice(0, 24)
 }
 

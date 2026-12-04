@@ -110,6 +110,7 @@ export default function ProfileModal({
   const startEdit = () => {
     setEditForm({
       name: profile.name,
+      username: profile.username,
       branch: profile.branch,
       year: profile.year,
       college: profile.college,
@@ -120,6 +121,7 @@ export default function ProfileModal({
       achievements: (profile.achievements || []).join(', '),
       openToCollaborate: Boolean(profile.openToCollaborate),
     })
+    setEditError('')
     setEditing(true)
   }
 
@@ -146,8 +148,9 @@ export default function ProfileModal({
     e.preventDefault()
     setEditError('')
     try {
-      dataService.updateProfile(profile.username, {
+      const updated = dataService.updateProfile(profile.username, {
         name: editForm.name,
+        username: editForm.username,
         branch: editForm.branch,
         year: editForm.year,
         college: editForm.college,
@@ -159,6 +162,9 @@ export default function ProfileModal({
         openToCollaborate: editForm.openToCollaborate,
       })
       setEditing(false)
+      if (updated?.username && updated.username !== profile.username && onOpenProfile) {
+        onOpenProfile(updated.username)
+      }
     } catch (err) {
       setEditError(err.message || 'Could not update profile.')
     }
@@ -849,13 +855,36 @@ export default function ProfileModal({
                 </button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input
-                  type="text"
-                  value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  placeholder="Display Name"
-                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
-                />
+                <div>
+                  <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    placeholder="Display Name"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
+                    Username
+                  </label>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <span style={{ position: 'absolute', left: '10px', fontSize: '12.5px', fontWeight: 700, color: 'var(--text-dim)', pointerEvents: 'none' }}>@</span>
+                    <input
+                      type="text"
+                      aria-label="Username"
+                      value={editForm.username}
+                      onChange={(e) => setEditForm({ ...editForm, username: e.target.value.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_.]/g, '').slice(0, 24) })}
+                      placeholder="username"
+                      style={{ width: '100%', padding: '8px 10px 8px 24px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px', fontWeight: 600 }}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <input
                   type="text"
                   value={editForm.college}
@@ -863,8 +892,6 @@ export default function ProfileModal({
                   placeholder="College"
                   style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
                 />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <input
                   type="text"
                   value={editForm.branch}
@@ -872,6 +899,8 @@ export default function ProfileModal({
                   placeholder="Branch (e.g. CSE, AI & DS)"
                   style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
                 />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <input
                   type="text"
                   value={editForm.year}
@@ -879,14 +908,14 @@ export default function ProfileModal({
                   placeholder="Year (e.g. 3rd Year)"
                   style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
                 />
+                <input
+                  type="text"
+                  value={editForm.headline}
+                  onChange={(e) => setEditForm({ ...editForm, headline: e.target.value })}
+                  placeholder="Headline (e.g. ML & Robotics builder)"
+                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+                />
               </div>
-              <input
-                type="text"
-                value={editForm.headline}
-                onChange={(e) => setEditForm({ ...editForm, headline: e.target.value })}
-                placeholder="Headline (e.g. ML & Robotics builder)"
-                style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
-              />
               <textarea
                 rows={2}
                 value={editForm.bio}
