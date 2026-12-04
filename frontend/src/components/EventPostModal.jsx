@@ -126,8 +126,15 @@ export function getEventPostUrl(ev) {
     }
   }
 
-  // Fallback when no direct post URL exists: search Instagram using the event's primary hashtag
+  // Return hashtag search when no direct post URL exists
   return getInstagramHashtagSearchUrl(ev)
+}
+
+export function getEventClubUrl(ev) {
+  if (!ev) return ''
+  const raw = typeof ev.club_url === 'string' ? ev.club_url.trim() : ''
+  if (!raw) return ''
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, '')}`
 }
 
 export function getEventSocialMeta(ev) {
@@ -224,6 +231,7 @@ export default function EventPostModal({
   }
 
   const postUrl = getEventPostUrl(event)
+  const clubUrl = getEventClubUrl(event)
   const hashtags = extractEventHashtags(event)
   const instaHashtagUrl = getInstagramHashtagSearchUrl(event, hashtags[0])
   const isPostAlreadyInstaTag = postUrl === instaHashtagUrl
@@ -666,6 +674,30 @@ export default function EventPostModal({
               </span>
               <ExternalLink size={14} />
             </button>
+
+            {clubUrl && (
+              <a
+                href={clubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '9px 14px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: '1px solid var(--accent)',
+                  backgroundColor: 'var(--accent-light)',
+                  color: 'var(--accent)',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={13} />
+                <span>{meta.handle ? `Club ${meta.handle}` : 'Open Club Page'}</span>
+              </a>
+            )}
 
             {!isPostAlreadyInstaTag && (
               <a

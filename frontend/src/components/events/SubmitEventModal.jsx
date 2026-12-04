@@ -14,6 +14,7 @@ export const EVENT_CATEGORIES = [
   'Competition',
   'Cultural',
   'Meetup',
+  'Club',
 ]
 
 export const EVENT_SOURCES = ['Instagram', 'LinkedIn', 'Devfolio', 'Unstop', 'Direct', 'Campus']

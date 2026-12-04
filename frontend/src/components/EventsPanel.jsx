@@ -20,6 +20,7 @@ import EventsCalendarView from './events/EventsCalendarView.jsx'
 import ModerationQueueModal from './events/ModerationQueueModal.jsx'
 import EventPostModal, {
   getEventPostUrl,
+  getEventClubUrl,
   extractEventHashtags,
   getInstagramHashtagSearchUrl,
 } from './EventPostModal.jsx'
@@ -159,7 +160,8 @@ export default function EventsPanel({
         }
       }
       if (!searchQuery.trim()) return true
-      return `${e.title} ${e.venue} ${e.city} ${e.area} ${e.organiser} ${e.category} ${e.description || ''} ${e.source || ''}`
+      const tagBlob = Array.isArray(e.hashtags) ? e.hashtags.join(' ') : ''
+      return `${e.title} ${e.venue} ${e.city} ${e.area} ${e.organiser} ${e.handle || ''} ${e.category} ${e.description || ''} ${e.source || ''} ${tagBlob}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase())
     })
@@ -614,7 +616,7 @@ export default function EventsPanel({
                   </div>
 
                   <div style={{ paddingTop: '10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -663,6 +665,33 @@ export default function EventsPanel({
                         <CalendarPlus size={12} />
                         <span>.ics</span>
                       </button>
+
+                      {getEventClubUrl(ev) && (
+                        <a
+                          href={getEventClubUrl(ev)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          title={`Open ${ev.handle || 'club'} Instagram page`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '5px 9px',
+                            borderRadius: 'var(--radius-pill)',
+                            border: '1px solid var(--agent-events-border, var(--border-hairline))',
+                            backgroundColor: 'var(--agent-events-bg)',
+                            color: 'var(--agent-events)',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{ev.handle || 'Club IG'}</span>
+                          <ExternalLink size={11} />
+                        </a>
+                      )}
 
                       <a
                         href={getEventPostUrl(ev)}
