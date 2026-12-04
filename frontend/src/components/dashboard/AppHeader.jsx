@@ -664,23 +664,27 @@ export default function AppHeader({
         {/* Lock / Passcode Gate Button */}
         {onLock && (
           <button
+            type="button"
             onClick={onLock}
-            title="Lock Dashboard (Return to Passcode Gate)"
+            title="Lock Dashboard (Return to Login & Passcode Gate)"
+            aria-label="Lock"
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '5px 10px',
+              borderRadius: 'var(--radius-pill)',
               background: 'var(--bg-surface-raised)',
               border: '1px solid var(--border-hairline)',
               color: 'var(--text-secondary)',
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              fontSize: '11.5px',
+              fontWeight: 700,
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
           >
             <Lock size={13} />
+            <span className="desktop-only">Lock</span>
           </button>
         )}
       </div>

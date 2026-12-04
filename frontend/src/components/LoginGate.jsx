@@ -131,7 +131,7 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
                   marginTop: '2px',
                 }}
               >
-                Belagavi, Karnataka
+                City Hub · KA
               </div>
             </div>
           </div>
@@ -177,7 +177,7 @@ export default function LoginGate({ onUnlock, theme = 'light', onToggleTheme }) 
               lineHeight: 1.5,
             }}
           >
-            Enter the portal passcode to access Belagavi’s 4 autonomous urban agents, collegiate mesh, and live maps.
+            Enter the portal passcode to access the 4 autonomous city agents, community hub, and live maps.
           </p>
         </div>
 

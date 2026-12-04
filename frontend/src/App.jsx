@@ -410,6 +410,7 @@ export default function App() {
             onOpenPostModal={() => setIsPostModalOpen(true)}
             onOpenProfile={handleOpenProfile}
             onOpenSettings={() => setIsSettingsOpen(true)}
+            onLock={handleLock}
             onLogout={handleLogout}
             currentProfile={currentProfile}
             unreadDms={unreadDms}
@@ -724,6 +725,7 @@ export default function App() {
         onSelectTab={handleSelectTab}
         onReplayAgentIntro={() => setShowAgentBrief(true)}
         onStartHomeTour={() => setShowHomeTour(true)}
+        onLock={handleLock}
         onLogout={handleLogout}
       />
 

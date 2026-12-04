@@ -12,13 +12,14 @@ import {
   LogOut,
   Trash2,
   User,
+  Lock,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
 
 /**
  * Global application Settings modal opened from the left sidebar.
  * Provides appearance controls, city views/tour shortcuts, privacy unblock list,
- * and account management (profile, sign out, delete account).
+ * and account management (profile, lock screen, sign out, delete account).
  */
 export default function SettingsModal({
   isOpen,
@@ -31,6 +32,7 @@ export default function SettingsModal({
   onSelectTab,
   onReplayAgentIntro,
   onStartHomeTour,
+  onLock,
   onLogout,
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -368,6 +370,32 @@ export default function SettingsModal({
                 <LogOut size={13} />
                 <span>Sign Out</span>
               </button>
+
+              {onLock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    onLock()
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 12px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Lock size={13} />
+                  <span>Lock / Login Screen</span>
+                </button>
+              )}
 
               <button
                 type="button"

@@ -10,6 +10,7 @@ import {
   FileText,
   User,
   Settings,
+  Lock,
 } from 'lucide-react'
 
 export default function AppSidebar({
@@ -19,16 +20,17 @@ export default function AppSidebar({
   onOpenPostModal,
   onOpenProfile,
   onOpenSettings,
+  onLock,
   onLogout,
   currentProfile,
   unreadDms = 0,
 }) {
   const navItems = [
+    { id: 'home', label: 'Home', icon: Home },
     { id: 'student', label: 'Community & Chat', icon: MessageSquare, unread: unreadDms },
     { id: 'events', label: 'Events & Clubs', icon: Compass },
     { id: 'traffic', label: 'Traffic & Routes', icon: Navigation },
     { id: 'environment', label: 'Climate & AQI', icon: Leaf },
-    { id: 'home', label: 'Home', icon: Home },
   ]
 
   return (
@@ -280,6 +282,31 @@ export default function AppSidebar({
             >
               <Settings size={15} color="var(--text-dim)" />
               <span style={{ flex: 1 }}>Settings</span>
+            </button>
+          )}
+
+          {onLock && (
+            <button
+              type="button"
+              onClick={onLock}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '7.5px 13px',
+                borderRadius: 'var(--radius-pill)',
+                border: 'none',
+                backgroundColor: 'transparent',
+                color: 'var(--text-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <Lock size={15} color="var(--text-dim)" />
+              <span style={{ flex: 1 }}>Lock / Login Page</span>
             </button>
           )}
         </div>
