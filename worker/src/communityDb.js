@@ -37,12 +37,30 @@ export function emptyState() {
   }
 }
 
+function dedupByKey(arr, keyFn) {
+  const seen = new Set()
+  const out = []
+  for (const item of arr || []) {
+    const k = keyFn(item)
+    if (!k || seen.has(k)) continue
+    seen.add(k)
+    out.push(item)
+  }
+  return out
+}
+
 function normalizeState(raw) {
   const s = emptyState()
   if (raw && typeof raw === 'object') {
     for (const k of SHARED_LIST_KEYS) {
       if (Array.isArray(raw[k])) s[k] = raw[k]
     }
+    s.profiles = dedupByKey(s.profiles, (p) => String(p?.username || '').toLowerCase())
+    s.posts = dedupByKey(s.posts, (p) => p?.id)
+    s.comments = dedupByKey(s.comments, (c) => c?.id)
+    s.rooms = dedupByKey(s.rooms, (r) => r?.id)
+    s.roomMessages = dedupByKey(s.roomMessages, (m) => m?.id)
+    s.events = dedupByKey(s.events, (e) => e?.id)
     if (raw.postRateLimits && typeof raw.postRateLimits === 'object') {
       s.postRateLimits = raw.postRateLimits
     }
@@ -268,10 +286,10 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
 }
 
 const DEFAULT_ROOMS = [
-  { id: 'general', slug: 'general', name: '#general', topic: 'Campus life, intros & everyday Belagavi chat', eventId: null, isAutoEvent: false },
+  { id: 'general', slug: 'general', name: '#general', topic: 'Campus life, introductions & everyday city chat', eventId: null, isAutoEvent: false },
   { id: 'hackathons', slug: 'hackathons', name: '#hackathons', topic: 'Find teammates, share Unstop/Devfolio links & prep', eventId: null, isAutoEvent: false },
-  { id: 'study-groups', slug: 'study-groups', name: '#study-groups', topic: 'Quiet Belagavi libraries, cafes & exam circles', eventId: null, isAutoEvent: false },
-  { id: 'belagavi-hangouts', slug: 'belagavi-hangouts', name: '#belagavi-hangouts', topic: 'Coffee walks, fort trails & weekend meetups', eventId: null, isAutoEvent: false },
+  { id: 'study-groups', slug: 'study-groups', name: '#study-groups', topic: 'Quiet libraries, cafes & exam circles', eventId: null, isAutoEvent: false },
+  { id: 'weekend-hangouts', slug: 'weekend-hangouts', name: '#weekend-hangouts', topic: 'Coffee walks, run clubs & weekend meetups', eventId: null, isAutoEvent: false },
 ]
 
 export async function seedCommunityDb(db, incomingState) {

@@ -338,6 +338,25 @@ export const SEED_EVENTS = [
 
 export const SEED_POSTS = [
   {
+    id: 'post-204',
+    author_username: 'liam_c',
+    type: 'article',
+    title: 'Weekend Clubs Roundup: @ixg_runclub Morning 5K & @cirq.lein Social',
+    body: 'Several city clubs have active sessions lined up this weekend — Saturday sunrise 5K run with @ixg_runclub near District Stadium, creative circle meetups with @cirq.lein, and Sunday open-mic reading with Rostrum Diaries.',
+    area: 'Camp',
+    venue: 'District Stadium & Club Road',
+    lat: 15.844,
+    lng: 74.496,
+    event_time: null,
+    tags: ['clubs', 'ixg_runclub', 'cirqlein'],
+    status: 'open',
+    meta: {
+      topic: 'City & Campus Update',
+      sourceLink: 'https://www.instagram.com/ixg_runclub/',
+    },
+    created_at: hoursAgoIso(2),
+  },
+  {
     id: 'post-201',
     author_username: 'alex_r',
     type: 'project',
@@ -358,6 +377,25 @@ export const SEED_POSTS = [
     created_at: hoursAgoIso(4),
   },
   {
+    id: 'post-205',
+    author_username: 'maya_lin',
+    type: 'article',
+    title: 'Evening Route Tip: Skip Downtown Signal Queue via Club Road',
+    body: 'If Khade Bazar and CBT clog up after 5:30 PM, swinging around Club Road toward Camp stays ~2x faster with much lower dust levels right now.',
+    area: 'Camp',
+    venue: 'Club Road Corridor',
+    lat: 15.8511,
+    lng: 74.4924,
+    event_time: null,
+    tags: ['traffic', 'commute', 'update'],
+    status: 'open',
+    meta: {
+      topic: 'Traffic & Transit Notice',
+      sourceLink: '',
+    },
+    created_at: hoursAgoIso(5),
+  },
+  {
     id: 'post-202',
     author_username: 'maya_lin',
     type: 'meetup',
@@ -372,6 +410,27 @@ export const SEED_POSTS = [
     status: 'open',
     meta: { purpose: 'study', groupSize: 4, spotsLeft: 2 },
     created_at: hoursAgoIso(7),
+  },
+  {
+    id: 'post-206',
+    author_username: 'noah_k',
+    type: 'ticket',
+    title: '1 extra pass for Acoustic & Indie Showcase Evening',
+    body: 'Friend has an exam lab clash so I have one extra entry pass at original face value (no markup). Happy to meet at the main gate.',
+    area: 'Nehru Nagar',
+    venue: 'Nehru Nagar Grounds',
+    lat: 15.8497,
+    lng: 74.4977,
+    event_time: daysFromNowIso(4, 18, 30),
+    tags: ['concert', 'plus-one', 'music'],
+    status: 'open',
+    meta: {
+      eventTitle: 'Acoustic & Indie Showcase',
+      ticketsCount: 1,
+      faceValue: 250,
+      companyNote: 'Meet at main entrance 15 mins before set.',
+    },
+    created_at: hoursAgoIso(9),
   },
   {
     id: 'post-203',
@@ -407,10 +466,10 @@ export const SEED_LIKES = [
 ]
 
 export const SEED_ROOMS = [
-  { id: 'general', slug: 'general', name: '#general', topic: 'Campus life, introductions & everyday Belagavi chat', isAutoEvent: false },
+  { id: 'general', slug: 'general', name: '#general', topic: 'Campus life, introductions & everyday city chat', isAutoEvent: false },
   { id: 'hackathons', slug: 'hackathons', name: '#hackathons', topic: 'Find teammates, share Unstop links & hackathon prep', isAutoEvent: false },
   { id: 'study-groups', slug: 'study-groups', name: '#study-groups', topic: 'Quiet study spots, notes & exam circles', isAutoEvent: false },
-  { id: 'belagavi-hangouts', slug: 'belagavi-hangouts', name: '#belagavi-hangouts', topic: 'Coffee walks, fort trails & weekend plans', isAutoEvent: false },
+  { id: 'weekend-hangouts', slug: 'weekend-hangouts', name: '#weekend-hangouts', topic: 'Coffee walks, run clubs & weekend plans', isAutoEvent: false },
 ]
 
 export const SEED_ROOM_MESSAGES = [
@@ -418,7 +477,7 @@ export const SEED_ROOM_MESSAGES = [
     id: 'rmsg-201',
     room_id: 'general',
     author_username: 'alex_r',
-    body: 'Welcome to Belagavi Server! Hop into #hackathons or #study-groups to find peers nearby.',
+    body: 'Welcome to Community Channels! Hop into #hackathons or #study-groups to find peers nearby.',
     reply_to_id: null,
     reactions: { '👋': ['maya_lin', 'liam_c'] },
     created_at: hoursAgoIso(4),
@@ -436,7 +495,7 @@ export const SEED_ROOM_MESSAGES = [
     id: 'rmsg-203',
     room_id: 'hackathons',
     author_username: 'liam_c',
-    body: 'Check Belagavi Events for live Unstop hackathons and SGBIT Samveekshana updates.',
+    body: 'Check Events & Clubs for live Unstop hackathons, local clubs, and campus fest updates.',
     reply_to_id: null,
     reactions: {},
     created_at: hoursAgoIso(2),

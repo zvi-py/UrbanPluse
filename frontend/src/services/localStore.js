@@ -213,9 +213,12 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
         }))
       }
       if (field === 'posts' && Array.isArray(nextVal)) {
-        nextVal = nextVal.filter(
-          (p) => !LEGACY_DEMO_USERNAMES.has(String(p.author_username || '').toLowerCase())
-        )
+        const seenPosts = new Set()
+        nextVal = nextVal.filter((p) => {
+          if (!p?.id || seenPosts.has(p.id)) return false
+          seenPosts.add(p.id)
+          return !LEGACY_DEMO_USERNAMES.has(String(p.author_username || '').toLowerCase())
+        })
       }
       if (field === 'rooms' && Array.isArray(nextVal)) {
         nextVal = nextVal.filter((r) => !['event-EV-101', 'event-EV-104'].includes(r.id))
