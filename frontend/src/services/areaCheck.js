@@ -112,7 +112,7 @@ export async function runAreaCheck({
         backendData?.data_quality?.aqi === 'live' ? backendData?.agents?.environment?.aqi : null,
     })
 
-    if ((localEval.agents.events.nearby || []).length > (backendData?.agents?.events?.nearby || []).length) {
+    if (!backendData?.verdict_label || (localEval.agents.events.nearby || []).length > (backendData?.agents?.events?.nearby || []).length) {
       return localEval
     }
     return { ...backendData, offlineFallback: false }

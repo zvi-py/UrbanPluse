@@ -287,7 +287,15 @@ export default function AgentChatbotModal({
             const res = await fetch(`${API_BASE}/gemini/chat`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ message: promptToSend, agent: currentKey, user_name: firstName }),
+              body: JSON.stringify({
+                message: promptToSend,
+                agent: currentKey,
+                user_name: firstName,
+                history: (messagesByAgent[currentKey] || []).slice(-10).map((m) => ({
+                  role: m.role,
+                  content: m.content,
+                })),
+              }),
             })
             const ct = res.headers.get('content-type') || ''
             if (res.ok && ct.includes('application/json')) {

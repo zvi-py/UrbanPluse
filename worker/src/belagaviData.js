@@ -1,0 +1,240 @@
+// Belagavi city ground truth + live Open-Meteo telemetry utilities for Cloudflare Worker
+
+export const BELAGAVI_COORDS = { lat: 15.8497, lng: 74.4977 }
+
+export const BELAGAVI_CORRIDORS = [
+  {
+    id: 'khade-bazar',
+    location: 'Market Area (Khade Bazar)',
+    lat: 15.8592,
+    lng: 74.5117,
+    base_score: 0.78,
+    base_speed: 12.5,
+    peak_note: 'Heavy market pedestrian & two-wheeler crunch along Ganpat Galli -> Khade Bazar -> CBT.',
+    detour: 'Use Club Road (Camp) or Hindwadi -> Tilakwadi arterial to bypass downtown market signals.',
+  },
+  {
+    id: 'khanapur-udyam',
+    location: 'Khanapur Road (Udyambag)',
+    lat: 15.8266,
+    lng: 74.4926,
+    base_score: 0.68,
+    base_speed: 19.4,
+    peak_note: 'Industrial & KLS GIT / Angadi commuter surge near Udyambag cross.',
+    detour: 'Take Tilakwadi 2nd Gate flyover or Peeranwadi -> NH-48 slip lane.',
+  },
+  {
+    id: 'college-bims',
+    location: 'College Road (BIMS & KLE Tech)',
+    lat: 15.8644,
+    lng: 74.5042,
+    base_score: 0.54,
+    base_speed: 25.0,
+    peak_note: 'Steady student commute past RPD Cross, Gogte Commerce & BIMS.',
+    detour: 'Parallel Bhagyanagar -> Sadashiv Nagar inner avenue avoids signal wait at RPD.',
+  },
+  {
+    id: 'congress-tilakwadi',
+    location: 'Congress Road (Tilakwadi)',
+    lat: 15.8421,
+    lng: 74.5061,
+    base_score: 0.49,
+    base_speed: 29.2,
+    peak_note: 'Periodic delays at Tilakwadi 1st & 2nd Railway Gates during train crossings.',
+    detour: 'Cross cleanly via Tilakwadi Railway Overbridge (ROB) or Kapileshwar ROB.',
+  },
+  {
+    id: 'chennamma-circle',
+    location: 'Rani Chennamma Circle & CBT',
+    lat: 15.8576,
+    lng: 74.5082,
+    base_score: 0.65,
+    base_speed: 18.0,
+    peak_note: 'NWKRTC city bus converge point with evening shopper overflow.',
+    detour: 'Bypass via Fort Road -> Ashoka Circle or Club Road depending on direction.',
+  },
+  {
+    id: 'camp-club-rd',
+    location: 'Camp Area (Club Road)',
+    lat: 15.8511,
+    lng: 74.4924,
+    base_score: 0.24,
+    base_speed: 41.5,
+    peak_note: 'Tree-lined cantonment corridor with smooth flow and calm cycling lane.',
+    detour: 'Recommended bypass route between Camp, Tilakwadi, and Vishweshwaraiya Nagar.',
+  },
+  {
+    id: 'nh48-bypass',
+    location: 'NH48 Outer Bypass (Kakati - Yellur)',
+    lat: 15.8902,
+    lng: 74.5245,
+    base_score: 0.18,
+    base_speed: 58.0,
+    peak_note: 'Fastest ring corridor linking VTU Jnana Sangama, Shivabasav Nagar, and Udyambag.',
+    detour: 'Primary high-speed bypass skipping inner-city Belagavi junctions.',
+  },
+]
+
+export const BELAGAVI_KNOWLEDGE_BASE = `
+Belagavi (Belgaum), Karnataka Verified Campus & City Knowledge:
+- Colleges:
+  1. KLE Technological University (Dr. MS Sheshgiri Campus), Udyambag (Engineering, Tech Fest Prahar, IEEE events)
+  2. KLS Gogte Institute of Technology (GIT), Udyambag (Aura, Avalanche tech/cultural fests, robotics)
+  3. S.G. Balekundri Institute of Technology (SGBIT), Shivabasav Nagar (AI & DS HackFest, Innovation Lab)
+  4. Visvesvaraya Technological University (VTU), Jnana Sangama / Macche (state university HQ, conferences)
+  5. Jain College of Engineering (JCE), Hunchanatti Cross / Macche
+  6. Angadi Institute of Technology & Management (AITM), Savgaon Road
+  7. KLE JNMC / BIMS Medical Campus, Nehru Nagar
+- Major Roads, Junctions & Gates:
+  * Khade Bazar / Ganpat Galli / CBT (Central Bus Terminus): dense downtown shopping zone, avoid 5-8 PM if rushing.
+  * Tilakwadi 1st Gate & 2nd Gate + Kapileshwar Gate: active railway level crossings; use Tilakwadi Overbridge (ROB) or Kapileshwar ROB when gates close.
+  * NH-48 Outer Bypass: fastest highway bypass (55-60 km/h) connecting Kakati, Shivabasav Nagar, VTU Jnana Sangama, and Udyambag.
+  * Club Road (Camp) & Cantonment: greenest, calmest east-west arterial (~41 km/h).
+  * Khanapur Road -> Udyambag: peak college & industrial rush 8:45-10:30 AM and 5:00-7:30 PM.
+- Quiet Study Spots & Havens:
+  * SGBIT Central Library (Shivabasav Nagar, ~36 dB)
+  * City Central Library (Tilakwadi, ~39 dB)
+  * KLE Tech Reading Hall (Udyambag, ~41 dB)
+  * Camp Woodland Park / Vaccine Depot Trail (Camp, ~42 dB, shady trees)
+  * Fort Lake / Kote Kere morning trail (morning walks, cool breeze)
+- Hangouts, Food & Landmarks:
+  * Third Cross & Congress Road Tilakwadi: student cafes, stationery, bookstores, print shops.
+  * Shahapur & Khasbag: famous Belagavi Kunda sweets (Camp Purohit / Kaka Kunda) & street snacks.
+  * Sambra Airport (IXG): ~13 km east via Bagalkot-Belagavi Rd (~22-30 min drive).
+  * Belagavi Railway Station (BGM): near Camp / Station Road (~10 min from Tilakwadi & RPD Cross).
+`
+
+export function getIstClock() {
+  const now = new Date()
+  const ist = new Date(now.getTime() + 330 * 60 * 1000)
+  const hour = ist.getUTCHours()
+  const minute = ist.getUTCMinutes()
+  const timeStr = ist.toISOString().slice(11, 16)
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const day = dayNames[ist.getUTCDay()]
+  let windowLabel = 'Midday flow'
+  if (hour >= 8 && hour <= 10) windowLabel = 'Morning college & office rush (8:30-11:00 AM)'
+  else if (hour >= 17 && hour <= 20) windowLabel = 'Evening market & campus dispersal peak (5:00-8:30 PM)'
+  else if (hour >= 22 || hour < 6) windowLabel = 'Late-night open corridors'
+  return { hour, minute, timeStr, day, windowLabel, iso: now.toISOString() }
+}
+
+export function computeCpcbNaqi(pm25, pm10) {
+  const p25 = Number(pm25 || 0)
+  const p10 = Number(pm10 || 0)
+  const aqi25 =
+    p25 <= 30 ? p25 * (50 / 30)
+    : p25 <= 60 ? 50 + (p25 - 30) * (50 / 30)
+    : p25 <= 90 ? 100 + (p25 - 60) * (100 / 30)
+    : p25 <= 120 ? 200 + (p25 - 90) * (100 / 30)
+    : p25 <= 250 ? 300 + (p25 - 120) * (100 / 130)
+    : 400 + (p25 - 250) * (100 / 130)
+  const aqi10 =
+    p10 <= 50 ? p10
+    : p10 <= 100 ? 50 + (p10 - 50)
+    : p10 <= 250 ? 100 + (p10 - 100) * (100 / 150)
+    : p10 <= 350 ? 200 + (p10 - 250)
+    : p10 <= 430 ? 300 + (p10 - 350) * (100 / 80)
+    : 400 + (p10 - 430) * (100 / 70)
+  const aqi = Math.min(500, Math.round(Math.max(aqi25, aqi10)))
+  const category =
+    aqi <= 50 ? 'good'
+    : aqi <= 100 ? 'satisfactory'
+    : aqi <= 200 ? 'moderate'
+    : aqi <= 300 ? 'poor'
+    : 'very poor'
+  return { aqi, category }
+}
+
+export async function fetchLiveBelagaviTelemetry() {
+  const fallback = {
+    source: 'baseline_estimate',
+    aqi: 44,
+    aqi_category: 'good',
+    dominant_pollutant: 'PM2.5',
+    pm25: 13.5,
+    pm10: 26.2,
+    no2: 11.0,
+    temperature_celsius: 26.4,
+    humidity_percent: 58,
+    wind_speed_kmh: 9.2,
+    weather_condition: 'Partly Cloudy',
+  }
+  try {
+    const [aqRes, wRes] = await Promise.all([
+      fetch(
+        'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=15.8497&longitude=74.4977&current=pm10,pm2_5,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide&timezone=Asia%2FKolkata',
+        { cf: { cacheTtl: 180, cacheEverything: true } }
+      ),
+      fetch(
+        'https://api.open-meteo.com/v1/forecast?latitude=15.8497&longitude=74.4977&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation&timezone=Asia%2FKolkata',
+        { cf: { cacheTtl: 180, cacheEverything: true } }
+      ),
+    ])
+
+    let out = { ...fallback, source: 'open_meteo_live' }
+    if (aqRes.ok) {
+      const aq = await aqRes.json()
+      const c = aq?.current || {}
+      const pm25 = Number(c.pm2_5 ?? fallback.pm25)
+      const pm10 = Number(c.pm10 ?? fallback.pm10)
+      const { aqi, category } = computeCpcbNaqi(pm25, pm10)
+      out.pm25 = Number(pm25.toFixed(1))
+      out.pm10 = Number(pm10.toFixed(1))
+      out.no2 = Number((c.nitrogen_dioxide ?? fallback.no2).toFixed(1))
+      out.so2 = Number((c.sulphur_dioxide ?? 4.2).toFixed(1))
+      out.o3 = Number((c.ozone ?? 38.0).toFixed(1))
+      out.aqi = aqi
+      out.aqi_category = category
+      out.dominant_pollutant = pm25 * 1.6 >= pm10 ? 'PM2.5' : 'PM10'
+    }
+    if (wRes.ok) {
+      const w = await wRes.json()
+      const wc = w?.current || {}
+      const code = Number(wc.weather_code ?? 1)
+      const condition =
+        code === 0 ? 'Clear Sky'
+        : code <= 3 ? 'Mainly Clear'
+        : code <= 48 ? 'Misty / Foggy'
+        : code <= 67 ? 'Light Rain / Drizzle'
+        : code <= 82 ? 'Rain Showers'
+        : 'Thunderstorm Watch'
+      out.temperature_celsius = Number((wc.temperature_2m ?? fallback.temperature_celsius).toFixed(1))
+      out.humidity_percent = Math.round(wc.relative_humidity_2m ?? fallback.humidity_percent)
+      out.wind_speed_kmh = Number((wc.wind_speed_10m ?? fallback.wind_speed_kmh).toFixed(1))
+      out.weather_condition = condition
+      out.precipitation_mm = Number((wc.precipitation ?? 0).toFixed(1))
+    }
+    return out
+  } catch {
+    return fallback
+  }
+}
+
+export function buildCorridorsForNow(userReports = []) {
+  const { hour } = getIstClock()
+  const peakFactor =
+    (hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 20) ? 1.12
+    : hour >= 22 || hour < 6 ? 0.45
+    : 0.92
+
+  return BELAGAVI_CORRIDORS.map((c) => {
+    const score = Math.min(0.96, Math.max(0.1, Number((c.base_score * peakFactor).toFixed(2))))
+    const level = score >= 0.7 ? 'high' : score >= 0.42 ? 'moderate' : 'low'
+    const matchingReport = userReports.find((r) =>
+      String(r.corridor_name || '').toLowerCase().includes(c.location.split(' ')[0].toLowerCase())
+    )
+    const speed = Number((c.base_speed / (0.65 + score * 0.55)).toFixed(1))
+    return {
+      location: c.location,
+      lat: c.lat,
+      lng: c.lng,
+      congestion_score: score,
+      congestion_level: level,
+      average_speed_kmh: speed,
+      incident: matchingReport ? matchingReport.report_type : 'none',
+      note: matchingReport ? `${matchingReport.note} (reported by @${matchingReport.reporter || 'commuter'})` : c.peak_note,
+      detour: c.detour,
+    }
+  })
+}

@@ -1,0 +1,570 @@
+// D1 persistent relational + versioned state manager for Belagavi Community & Agents
+
+const SHARED_LIST_KEYS = [
+  'profiles',
+  'follows',
+  'posts',
+  'comments',
+  'likes',
+  'events',
+  'eventSubmissions',
+  'reports',
+  'rooms',
+  'roomMessages',
+  'dmThreads',
+  'dmMessages',
+  'notifications',
+]
+
+const PRESENCE_TTL_SEC = 45
+
+export function emptyState() {
+  return {
+    profiles: [],
+    follows: [],
+    posts: [],
+    comments: [],
+    likes: [],
+    events: [],
+    eventSubmissions: [],
+    reports: [],
+    rooms: [],
+    roomMessages: [],
+    dmThreads: [],
+    dmMessages: [],
+    notifications: [],
+    postRateLimits: {},
+  }
+}
+
+function normalizeState(raw) {
+  const s = emptyState()
+  if (raw && typeof raw === 'object') {
+    for (const k of SHARED_LIST_KEYS) {
+      if (Array.isArray(raw[k])) s[k] = raw[k]
+    }
+    if (raw.postRateLimits && typeof raw.postRateLimits === 'object') {
+      s.postRateLimits = raw.postRateLimits
+    }
+  }
+  return s
+}
+
+export async function getOnlineUsers(db) {
+  const cutoff = Date.now() / 1000 - PRESENCE_TTL_SEC
+  try {
+    await db.prepare('DELETE FROM presence WHERE last_seen < ?').bind(cutoff).run()
+    const { results } = await db.prepare('SELECT username FROM presence ORDER BY username ASC').all()
+    return (results || []).map((r) => r.username)
+  } catch {
+    return []
+  }
+}
+
+export async function touchPresence(db, username, online = true) {
+  const clean = String(username || '').trim().toLowerCase()
+  if (!clean) return getOnlineUsers(db)
+  if (online) {
+    await db
+      .prepare('INSERT INTO presence (username, last_seen) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET last_seen = excluded.last_seen')
+      .bind(clean, Date.now() / 1000)
+      .run()
+  } else {
+    await db.prepare('DELETE FROM presence WHERE username = ?').bind(clean).run()
+  }
+  return getOnlineUsers(db)
+}
+
+export async function loadCommunityDb(db, sinceVersion = null) {
+  const row = await db.prepare('SELECT version, updated_at, state_json FROM community_state WHERE id = 1').first()
+  const online_users = await getOnlineUsers(db)
+
+  if (!row || Number(row.version) === 0) {
+    return {
+      ok: true,
+      version: 0,
+      unchanged: false,
+      online_users,
+      updated_at: new Date().toISOString(),
+      state: emptyState(),
+    }
+  }
+
+  const version = Number(row.version)
+  if (sinceVersion !== null && Number(sinceVersion) === version && version > 0) {
+    return {
+      ok: true,
+      version,
+      unchanged: true,
+      online_users,
+      updated_at: row.updated_at,
+    }
+  }
+
+  let parsed = emptyState()
+  try {
+    parsed = normalizeState(JSON.parse(row.state_json))
+  } catch {}
+
+  return {
+    ok: true,
+    version,
+    unchanged: false,
+    online_users,
+    updated_at: row.updated_at,
+    state: parsed,
+  }
+}
+
+async function syncRelationalTables(db, state, op = null, payload = null) {
+  const nowIso = new Date().toISOString()
+  try {
+    if (!op) {
+      // Initial seed bulk sync
+      const stmts = []
+      for (const p of state.profiles.slice(0, 100)) {
+        if (!p?.username) continue
+        stmts.push(
+          db
+            .prepare(
+              'INSERT INTO profiles (username, name, college, branch, year, headline, bio, avatar_url, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(username) DO UPDATE SET name=excluded.name, college=excluded.college, branch=excluded.branch, year=excluded.year, headline=excluded.headline, bio=excluded.bio, avatar_url=excluded.avatar_url, data_json=excluded.data_json, updated_at=excluded.updated_at'
+            )
+            .bind(
+              String(p.username).toLowerCase(),
+              p.name || p.username,
+              p.college || '',
+              p.branch || '',
+              p.year || '',
+              p.headline || '',
+              p.bio || '',
+              p.avatarUrl || '',
+              JSON.stringify(p),
+              nowIso
+            )
+        )
+      }
+      for (const post of state.posts.slice(0, 100)) {
+        if (!post?.id) continue
+        stmts.push(
+          db
+            .prepare(
+              'INSERT OR IGNORE INTO posts (id, author_username, type, title, area, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            )
+            .bind(
+              post.id,
+              post.author_username || post.authorUsername || '',
+              post.type || 'general',
+              post.title || '',
+              post.area || '',
+              post.body || post.description || '',
+              post.created_at || nowIso,
+              JSON.stringify(post)
+            )
+        )
+      }
+      for (const rm of state.roomMessages.slice(-80)) {
+        if (!rm?.id) continue
+        stmts.push(
+          db
+            .prepare(
+              'INSERT OR IGNORE INTO room_messages (id, room_id, sender_username, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?)'
+            )
+            .bind(rm.id, rm.room_id || 'general', rm.sender_username || '', rm.body || '', rm.created_at || nowIso, JSON.stringify(rm))
+        )
+      }
+      if (stmts.length > 0) await db.batch(stmts)
+      return
+    }
+
+    if (op === 'create_profile' || op === 'update_profile') {
+      const targetName =
+        op === 'create_profile'
+          ? String(payload?.profile?.username || '').toLowerCase()
+          : String(payload?.username || '').toLowerCase()
+      const p = state.profiles.find((pr) => String(pr.username || '').toLowerCase() === targetName)
+      if (p) {
+        await db
+          .prepare(
+            'INSERT INTO profiles (username, name, college, branch, year, headline, bio, avatar_url, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(username) DO UPDATE SET name=excluded.name, college=excluded.college, branch=excluded.branch, year=excluded.year, headline=excluded.headline, bio=excluded.bio, avatar_url=excluded.avatar_url, data_json=excluded.data_json, updated_at=excluded.updated_at'
+          )
+          .bind(
+            String(p.username).toLowerCase(),
+            p.name || p.username,
+            p.college || '',
+            p.branch || '',
+            p.year || '',
+            p.headline || '',
+            p.bio || '',
+            p.avatarUrl || '',
+            JSON.stringify(p),
+            nowIso
+          )
+          .run()
+      }
+    } else if (op === 'create_post' || op === 'update_post') {
+      const pid = op === 'create_post' ? payload?.post?.id : payload?.postId
+      const post = state.posts.find((x) => x.id === pid)
+      if (post) {
+        await db
+          .prepare(
+            'INSERT INTO posts (id, author_username, type, title, area, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, area=excluded.area, body=excluded.body, data_json=excluded.data_json'
+          )
+          .bind(
+            post.id,
+            post.author_username || post.authorUsername || '',
+            post.type || 'general',
+            post.title || '',
+            post.area || '',
+            post.body || post.description || '',
+            post.created_at || nowIso,
+            JSON.stringify(post)
+          )
+          .run()
+      }
+    } else if (op === 'send_room_message') {
+      const msg = payload?.message
+      if (msg?.id) {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO room_messages (id, room_id, sender_username, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?)'
+          )
+          .bind(msg.id, msg.room_id || 'general', msg.sender_username || '', msg.body || '', msg.created_at || nowIso, JSON.stringify(msg))
+          .run()
+      }
+    } else if (op === 'send_dm_message') {
+      const msg = payload?.message
+      if (msg?.id) {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO dm_messages (id, thread_id, sender_username, recipient_username, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          )
+          .bind(
+            msg.id,
+            msg.thread_id || '',
+            msg.sender_username || '',
+            msg.recipient_username || '',
+            msg.body || '',
+            msg.created_at || nowIso,
+            JSON.stringify(msg)
+          )
+          .run()
+      }
+    }
+  } catch {
+    // Non-fatal mirror write
+  }
+}
+
+export async function seedCommunityDb(db, incomingState) {
+  const existing = await db.prepare('SELECT version, updated_at, state_json FROM community_state WHERE id = 1').first()
+  if (existing && Number(existing.version) > 0) {
+    const online_users = await getOnlineUsers(db)
+    return {
+      ok: true,
+      version: Number(existing.version),
+      online_users,
+      state: normalizeState(JSON.parse(existing.state_json)),
+    }
+  }
+
+  const state = normalizeState(incomingState)
+  const nowIso = new Date().toISOString()
+  await db
+    .prepare('INSERT INTO community_state (id, version, updated_at, state_json) VALUES (1, 1, ?, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version, updated_at=excluded.updated_at, state_json=excluded.state_json')
+    .bind(nowIso, JSON.stringify(state))
+    .run()
+
+  await syncRelationalTables(db, state, null, null)
+  const online_users = await getOnlineUsers(db)
+  return { ok: true, version: 1, online_users, state }
+}
+
+function appendNotification(state, notif) {
+  if (!notif || typeof notif !== 'object') return
+  const notifs = state.notifications
+  if (notif.id && notifs.some((n) => n.id === notif.id)) return
+  notifs.unshift(notif)
+  if (notifs.length > 250) notifs.length = 250
+}
+
+function applyMutation(state, op, rawActor, payload = {}) {
+  const actor = String(rawActor || '').trim().toLowerCase()
+  const nowIso = new Date().toISOString()
+
+  if (op === 'create_profile') {
+    const profile = { ...(payload.profile || {}) }
+    const uname = String(profile.username || '').trim().toLowerCase()
+    if (!uname) return { ok: false, error: 'Missing username' }
+    if (state.profiles.some((p) => String(p.username || '').toLowerCase() === uname)) {
+      return { ok: false, error: `@${uname} is already taken.` }
+    }
+    profile.username = uname
+    state.profiles.push(profile)
+    return { ok: true, profile }
+  }
+
+  if (op === 'update_profile') {
+    const uname = String(payload.username || actor).trim().toLowerCase()
+    const patch = { ...(payload.patch || {}) }
+    const idx = state.profiles.findIndex((p) => String(p.username || '').toLowerCase() === uname)
+    if (idx < 0) return { ok: false, error: 'Profile not found' }
+    const updated = { ...state.profiles[idx], ...patch, username: state.profiles[idx].username }
+    state.profiles[idx] = updated
+    return { ok: true, profile: updated }
+  }
+
+  if (op === 'toggle_follow') {
+    const target = String(payload.target || '').trim().toLowerCase()
+    if (!actor || !target || actor === target) return { ok: false, error: 'Invalid follow target' }
+    const idx = state.follows.findIndex((f) => f.follower === actor && f.following === target)
+    let nowFollowing = false
+    if (idx >= 0) {
+      state.follows.splice(idx, 1)
+    } else {
+      state.follows.push({ follower: actor, following: target })
+      nowFollowing = true
+      appendNotification(state, payload.notification)
+    }
+    return { ok: true, following: nowFollowing }
+  }
+
+  if (op === 'create_post') {
+    const post = { ...(payload.post || {}) }
+    if (!post.id) return { ok: false, error: 'Missing post id' }
+    if (!state.posts.some((p) => p.id === post.id)) state.posts.unshift(post)
+    const dayKey = `${actor}_${nowIso.slice(0, 10)}`
+    state.postRateLimits[dayKey] = Number(state.postRateLimits[dayKey] || 0) + 1
+    return { ok: true, post }
+  }
+
+  if (op === 'update_post') {
+    const idx = state.posts.findIndex(
+      (p) => p.id === payload.postId && (!actor || String(p.author_username || '').toLowerCase() === actor)
+    )
+    if (idx < 0) return { ok: false, error: 'Post not found' }
+    const cur = state.posts[idx]
+    const updated = { ...cur, ...(payload.patch || {}), id: cur.id, author_username: cur.author_username }
+    state.posts[idx] = updated
+    return { ok: true, post: updated }
+  }
+
+  if (op === 'toggle_like') {
+    const postId = payload.postId
+    if (!actor || !postId) return { ok: false, error: 'Missing actor or postId' }
+    const idx = state.likes.findIndex((lk) => lk.post_id === postId && lk.username === actor)
+    let liked = false
+    if (idx >= 0) {
+      state.likes.splice(idx, 1)
+    } else {
+      state.likes.push({ post_id: postId, username: actor })
+      liked = true
+    }
+    return { ok: true, liked }
+  }
+
+  if (op === 'add_comment') {
+    const comment = { ...(payload.comment || {}) }
+    if (!comment.id || !comment.post_id) return { ok: false, error: 'Invalid comment' }
+    if (!state.comments.some((c) => c.id === comment.id)) state.comments.push(comment)
+    appendNotification(state, payload.notification)
+    return { ok: true, comment }
+  }
+
+  if (op === 'toggle_interested_event') {
+    const ev = state.events.find((e) => e.id === payload.eventId)
+    if (!ev) return { ok: false, error: 'Event not found' }
+    const users = Array.isArray(ev.interested_users) ? [...ev.interested_users] : []
+    if (users.includes(actor)) {
+      ev.interested_users = users.filter((u) => u !== actor)
+      return { ok: true, interested: false }
+    }
+    users.push(actor)
+    ev.interested_users = users
+    return { ok: true, interested: true }
+  }
+
+  if (op === 'submit_event') {
+    const sub = { ...(payload.submission || {}) }
+    if (!sub.id) return { ok: false, error: 'Missing submission id' }
+    if (!state.eventSubmissions.some((s) => s.id === sub.id)) state.eventSubmissions.unshift(sub)
+    return { ok: true, submission: sub }
+  }
+
+  if (op === 'review_submission') {
+    const idx = state.eventSubmissions.findIndex((s) => s.id === payload.subId)
+    if (idx < 0) return { ok: false, error: 'Submission not found' }
+    const decision = payload.decision === 'approved' ? 'approved' : 'rejected'
+    state.eventSubmissions[idx] = {
+      ...state.eventSubmissions[idx],
+      status: decision,
+      reviewed_by: actor,
+      reviewed_at: nowIso,
+    }
+    if (decision === 'approved' && payload.approvedEvent && typeof payload.approvedEvent === 'object') {
+      if (!state.events.some((e) => e.id === payload.approvedEvent.id)) {
+        state.events.push(payload.approvedEvent)
+      }
+    }
+    appendNotification(state, payload.notification)
+    return { ok: true, submission: state.eventSubmissions[idx] }
+  }
+
+  if (op === 'create_report') {
+    const rep = { ...(payload.report || {}) }
+    if (!rep.id) return { ok: false, error: 'Missing report id' }
+    if (!state.reports.some((r) => r.id === rep.id)) state.reports.unshift(rep)
+    return { ok: true, report: rep }
+  }
+
+  if (op === 'resolve_report') {
+    const rep = state.reports.find((r) => r.id === payload.reportId)
+    if (!rep) return { ok: false, error: 'Report not found' }
+    rep.status = 'resolved'
+    rep.resolved_by = actor
+    return { ok: true, report: rep }
+  }
+
+  if (op === 'send_room_message') {
+    const msg = { ...(payload.message || {}) }
+    if (!msg.id || !msg.room_id) return { ok: false, error: 'Invalid room message' }
+    if (!state.roomMessages.some((m) => m.id === msg.id)) state.roomMessages.push(msg)
+    for (const n of payload.notifications || []) appendNotification(state, n)
+    return { ok: true, message: msg }
+  }
+
+  if (op === 'toggle_reaction') {
+    const msg = state.roomMessages.find((m) => m.id === payload.msgId)
+    const emoji = String(payload.emoji || '')
+    if (!actor || !msg || !emoji) return { ok: false, error: 'Invalid reaction' }
+    const reactions = { ...(msg.reactions || {}) }
+    const users = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : []
+    if (users.includes(actor)) {
+      const next = users.filter((u) => u !== actor)
+      if (next.length) reactions[emoji] = next
+      else delete reactions[emoji]
+    } else {
+      users.push(actor)
+      reactions[emoji] = users
+    }
+    msg.reactions = reactions
+    return { ok: true, reactions }
+  }
+
+  if (op === 'open_dm_thread') {
+    const thread = { ...(payload.thread || {}) }
+    const parts = (thread.participants || []).map((u) => String(u).trim().toLowerCase()).filter(Boolean).sort()
+    if (parts.length !== 2) return { ok: false, error: 'Invalid DM participants' }
+    const existing = state.dmThreads.find(
+      (t) => JSON.stringify([...(t.participants || [])].sort()) === JSON.stringify(parts)
+    )
+    if (existing) return { ok: true, thread: existing }
+    thread.participants = parts
+    state.dmThreads.unshift(thread)
+    return { ok: true, thread }
+  }
+
+  if (op === 'send_dm_message') {
+    const msg = { ...(payload.message || {}) }
+    const threadInfo = { ...(payload.thread || {}) }
+    if (!msg.id || !msg.thread_id) return { ok: false, error: 'Invalid DM message' }
+    const parts = (threadInfo.participants || [msg.sender_username, msg.recipient_username])
+      .map((u) => String(u || '').trim().toLowerCase())
+      .filter(Boolean)
+      .sort()
+    const tIdx = state.dmThreads.findIndex(
+      (t) => t.id === msg.thread_id || JSON.stringify([...(t.participants || [])].sort()) === JSON.stringify(parts)
+    )
+    if (tIdx >= 0) {
+      state.dmThreads[tIdx].last_message = msg.body || ''
+      state.dmThreads[tIdx].last_message_at = msg.created_at || nowIso
+      msg.thread_id = state.dmThreads[tIdx].id
+    } else {
+      state.dmThreads.unshift({
+        id: msg.thread_id,
+        participants: parts,
+        last_message: msg.body || '',
+        last_message_at: msg.created_at || nowIso,
+      })
+    }
+    if (!state.dmMessages.some((m) => m.id === msg.id)) state.dmMessages.push(msg)
+    appendNotification(state, payload.notification)
+    return { ok: true, message: msg }
+  }
+
+  if (op === 'mark_dm_read') {
+    let changed = false
+    for (const m of state.dmMessages) {
+      if (m.thread_id === payload.threadId && String(m.recipient_username || '').toLowerCase() === actor && !m.read) {
+        m.read = true
+        changed = true
+      }
+    }
+    return { ok: true, changed }
+  }
+
+  if (op === 'add_notification') {
+    const notif = { ...(payload.notification || {}) }
+    if (!notif.id) return { ok: false, error: 'Missing notification id' }
+    appendNotification(state, notif)
+    return { ok: true, notification: notif }
+  }
+
+  if (op === 'mark_notification_read') {
+    const n = state.notifications.find((item) => item.id === payload.notifId)
+    if (n) n.read = true
+    return { ok: true }
+  }
+
+  if (op === 'mark_all_notifications_read') {
+    for (const n of state.notifications) {
+      if (!actor || String(n.recipient_username || '').toLowerCase() === actor) n.read = true
+    }
+    return { ok: true }
+  }
+
+  return { ok: false, error: `Unknown operation: ${op}` }
+}
+
+export async function mutateCommunityDb(db, op, actor, payload) {
+  const row = await db.prepare('SELECT version, state_json FROM community_state WHERE id = 1').first()
+  const curVersion = row ? Number(row.version) : 0
+  let state = emptyState()
+  if (row?.state_json) {
+    try {
+      state = normalizeState(JSON.parse(row.state_json))
+    } catch {}
+  }
+
+  const result = applyMutation(state, op, actor, payload)
+  if (!result.ok) {
+    const online_users = await getOnlineUsers(db)
+    return { ok: false, error: result.error, version: curVersion, online_users, state }
+  }
+
+  const nextVersion = curVersion + 1
+  const nowIso = new Date().toISOString()
+  await db
+    .prepare(
+      'INSERT INTO community_state (id, version, updated_at, state_json) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version, updated_at=excluded.updated_at, state_json=excluded.state_json'
+    )
+    .bind(nextVersion, nowIso, JSON.stringify(state))
+    .run()
+
+  if (actor) {
+    await db
+      .prepare('INSERT INTO presence (username, last_seen) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET last_seen=excluded.last_seen')
+      .bind(String(actor).trim().toLowerCase(), Date.now() / 1000)
+      .run()
+  }
+
+  await syncRelationalTables(db, state, op, payload)
+  const online_users = await getOnlineUsers(db)
+
+  return {
+    ok: true,
+    result,
+    version: nextVersion,
+    online_users,
+    state,
+  }
+}

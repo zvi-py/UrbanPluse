@@ -226,7 +226,7 @@ export async function callBrowserGeminiOrFallback({ prompt, agent = 'all', apiKe
     }
   }
 
-  const text = synthesizeBelagaviReply(prompt, agent, userName)
+  const text = synthesizeBelagaviReply(prompt, agent, userName, history)
   return {
     response: text,
     source: 'belagavi_learned_synthesis',
@@ -250,11 +250,15 @@ function getAgentSystemPrompt(agent) {
   }
 }
 
-export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '') {
+export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '', history = []) {
   const raw = String(prompt || '').trim()
   const p = raw.toLowerCase()
   const firstName = String(userName || '').trim().split(/\s+/)[0]
-  const hiPrefix = firstName ? `Hey **${firstName}** — ` : ''
+  const turnIdx = (history || []).filter((m) => m?.role === 'assistant').length
+  const greetings = firstName
+    ? [`${firstName}, `, `Here is the live read, ${firstName}: `, `Sure ${firstName} — `]
+    : ['', 'Here is the live read: ', 'Update: ']
+  const hiPrefix = greetings[turnIdx % greetings.length]
   const domain =
     agent === 'rover'
       ? 'traffic'
@@ -280,7 +284,7 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
   const learned = matchLearnedNotes(domain, raw)
   const learnedLine = learned.length ? `\n* **Learned Update:** ${learned.join(' | ')}` : ''
 
-  if (domain === 'traffic' || (domain === 'all' && /traffic|khade|khanapur|nh48|college road|route|detour|delay|gate/.test(p))) {
+  if (domain === 'traffic' || (domain === 'all' && /traffic|khade|khanapur|nh48|college road|route|detour|delay|gate|airport|station|bus|cbt|git|kle|vtu|sgbit/.test(p))) {
     let liveReportLine = ''
     try {
       const rawReports = localStorage.getItem(TRAFFIC_REPORTS_KEY)
@@ -290,6 +294,37 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
         liveReportLine = `\n* **Latest User Report:** ${latest.corridorName} (${latest.type}) — ${latest.note}`
       }
     } catch {}
+
+    if (/airport|sambra|ixg/.test(p)) {
+      return (
+        `${hiPrefix}for **Sambra Airport (IXG)** from central Belagavi:\n\n` +
+        '* **Fastest Path:** Take **College Road -> Ashoka Circle -> Bagalkot Rd** (~13 km, 24–30 min).\n' +
+        '* **Avoid:** Khade Bazar & Chennamma Circle market pinch during evening rush; loop via Club Rd if starting from Tilakwadi.\n' +
+        '* **Live Tracker:** [Open Belagavi Traffic](/?tab=traffic)' +
+        liveReportLine +
+        learnedLine
+      )
+    }
+    if (/rail|station|gate|tilakwadi|kapileshwar|train/.test(p)) {
+      return (
+        `${hiPrefix}watching **Tilakwadi 1st/2nd Gate** & **Kapileshwar crossing**:\n\n` +
+        '* **Skip Stopped Trains:** Use **Tilakwadi Railway Overbridge (ROB)** or **Kapileshwar ROB** to save 8–12 minutes.\n' +
+        '* **Rail Station Road:** Usually clear outside arrival bursts near Station Rd / Camp.\n' +
+        '* **Planner:** [Open Belagavi Traffic](/?tab=traffic)' +
+        liveReportLine +
+        learnedLine
+      )
+    }
+    if (/git|kle|udyambag|khanapur/.test(p)) {
+      return (
+        `${hiPrefix}heading toward **Udyambag / KLS GIT / KLE Tech**:\n\n` +
+        '* **Corridor Load:** Khanapur Rd slows near Udyambag Cross during 9 AM & 5–7 PM college shifts.\n' +
+        '* **Faster Bypass:** Hop onto **NH-48 Outer Bypass** or **Tilakwadi 2nd Gate -> Angol Rd**.\n' +
+        '* **Live Speeds:** [Open Belagavi Traffic](/?tab=traffic)' +
+        liveReportLine +
+        learnedLine
+      )
+    }
 
     return (
       `${hiPrefix}Belagavi Traffic Update:\n\n` +
@@ -301,24 +336,28 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
     )
   }
 
-  if (domain === 'events' || (domain === 'all' && /event|fest|hack|gathering|concert|workshop|weekend/.test(p))) {
+  if (domain === 'events' || (domain === 'all' && /event|fest|hack|gathering|concert|workshop|weekend|free|pass/.test(p))) {
     let liveEvents = []
     try {
       liveEvents = dataService.listEvents() || []
     } catch {}
-    const topEvents = liveEvents.slice(0, 3).map((ev) => `* **${ev.title}** — ${ev.venue || ev.area} (${ev.source})`)
+    const filtered = /free/.test(p) ? liveEvents.filter((e) => e.is_free) : liveEvents
+    const offset = (turnIdx * 2) % Math.max(1, filtered.length)
+    const topEvents = [...filtered.slice(offset), ...filtered.slice(0, offset)]
+      .slice(0, 3)
+      .map((ev) => `* **${ev.title}** — ${ev.venue || ev.area} (${ev.source || 'Hub'})`)
     const listText = topEvents.length
       ? topEvents.join('\n')
       : '* **KLE Tech Fest** & **SGBIT HackFest** are featured in Belagavi Events.'
     return (
-      `${hiPrefix}showing ${liveEvents.length || 'upcoming'} Belagavi events:\n\n` +
+      `${hiPrefix}highlighting ${filtered.length || 'upcoming'} ${/free/.test(p) ? 'free ' : ''}Belagavi events:\n\n` +
       listText +
       '\n* **Explore & RSVP:** [Browse Belagavi Events](/?tab=events)' +
       learnedLine
     )
   }
 
-  if (domain === 'student' || (domain === 'all' && /student|peer|partner|team|ml|ros2|react|python|friend|chat|post/.test(p))) {
+  if (domain === 'student' || (domain === 'all' && /student|peer|partner|team|ml|ros2|react|python|friend|chat|post|ticket|study/.test(p))) {
     let profiles = []
     let posts = []
     try {
@@ -329,35 +368,44 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
     const matchedProfiles = profiles
       .filter((pr) =>
         tokens.length
-          ? tokens.some((t) => `${pr.name} ${pr.college} ${(pr.skills || []).join(' ')}`.toLowerCase().includes(t))
+          ? tokens.some((t) => `${pr.name} ${pr.college} ${pr.bio || ''}`.toLowerCase().includes(t))
           : true
       )
       .slice(0, 2)
     const peerBullets = matchedProfiles.map(
-      (pr) => `* **${pr.name}** (@${pr.username}, ${pr.college}) — ${(pr.skills || []).slice(0, 3).join(', ')}`
+      (pr) => `* **${pr.name}** (@${pr.username}, ${pr.college || 'Belagavi'})`
     )
+    const postBullets = posts.slice(0, 2).map((pt) => `* **${pt.title}** — by @${pt.author_username} (${pt.area || 'Belagavi'})`)
     return (
-      `${hiPrefix}connected to ${profiles.length} Belagavi peers and ${posts.length} community posts:\n\n` +
+      `${hiPrefix}connected to **${profiles.length} Belagavi peers** and **${posts.length} live posts**:\n\n` +
+      (postBullets.length ? postBullets.join('\n') + '\n' : '') +
       (peerBullets.length ? peerBullets.join('\n') + '\n' : '') +
       '* **Jump In:** [Open Community Posts](/?tab=student) | [Open Chat & Friends](/?tab=student&sub=chat)' +
       learnedLine
     )
   }
 
-  if (domain === 'environment' || (domain === 'all' && /air|aqi|noise|quiet|weather|climate|library|study/.test(p))) {
+  if (domain === 'environment' || (domain === 'all' && /air|aqi|noise|quiet|weather|climate|library|study|park|rain/.test(p))) {
+    if (/quiet|library|study|calm|park/.test(p)) {
+      return (
+        `${hiPrefix}best quiet study & chill spots in Belagavi right now:\n\n` +
+        '* **SGBIT Central Library** (Shivabasav Nagar, ~36 dB) and **City Central Library** (Tilakwadi, ~39 dB).\n' +
+        '* **Outdoors:** **Camp Woodland / Vaccine Depot Trail** (~42 dB shaded trees) or **Fort Lake** at dusk.\n' +
+        '* **Ward Noise Map:** [View 58-Ward Map](/?tab=environment&sub=map)' +
+        learnedLine
+      )
+    }
     return (
-      `${hiPrefix}Belagavi Air & Quiet Spots:\n\n` +
-      '* **Quiet Study Spots:** SGBIT Central Library (36 dB), City Central Library (39 dB), and KLE Tech Reading Hall (41 dB).\n' +
+      `${hiPrefix}Belagavi Air & Weather overview:\n\n` +
+      '* **Live Telemetry:** Check Copernicus CAMS PM2.5/PM10 NAQI, rain showers, and wind speed directly in Climate.\n' +
       '* **Check Live Air & Map:** [Open Climate & Quiet Spots](/?tab=environment) | [View 58-Ward Map](/?tab=environment&sub=map)' +
       learnedLine
     )
   }
 
   return (
-    `${hiPrefix}quick Belagavi Summary:\n\n` +
-    '* **Traffic:** [Open Belagavi Traffic](/?tab=traffic) for live corridors and detours.\n' +
-    '* **Events & Community:** [Browse Belagavi Events](/?tab=events) | [Open Community & Chat](/?tab=student)\n' +
-    '* **Climate:** [Open Climate & Quiet Spots](/?tab=environment) for live AQI & quiet rooms.' +
+    `${hiPrefix}ask me anything specific about Belagavi — road gates, Airport/Sambra ETA, free fests, live AQI, study libraries, or who is online.\n\n` +
+    '* **Shortcuts:** [Traffic](/?tab=traffic) · [Events](/?tab=events) · [Chat & Posts](/?tab=student) · [Climate](/?tab=environment)' +
     learnedLine
   )
 }

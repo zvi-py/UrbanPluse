@@ -1,8 +1,35 @@
 {
   "name": "urbanpluse",
+  "main": "worker/src/index.js",
   "compatibility_date": "2025-01-01",
   "assets": {
     "directory": "./frontend/dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "urbanpulse-db",
+      "database_id": "03b62571-116b-4778-b53f-f246ad716b9d"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COMMUNITY_HUB",
+        "class_name": "CommunityHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CommunityHub"]
+    }
+  ]
 }
