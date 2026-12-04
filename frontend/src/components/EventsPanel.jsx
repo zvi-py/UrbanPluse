@@ -45,6 +45,7 @@ export default function EventsPanel({
   const [dateWindow, setDateWindow] = useState('all') // 'all' | 'today' | 'weekend' | 'next7'
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [cityFilter, setCityFilter] = useState('all')
   const [areaFilter, setAreaFilter] = useState('all')
   const [priceFilter, setPriceFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
@@ -110,6 +111,17 @@ export default function EventsPanel({
   const weekendEnd = new Date(weekendStart.getTime() + 2 * 86400000)
   const next7End = new Date(startOfToday.getTime() + 7 * 86400000)
 
+  const getEventCity = (ev) => {
+    if (ev?.city) return ev.city
+    const text = `${ev?.area || ''} ${ev?.venue || ''} ${ev?.title || ''}`.toLowerCase()
+    if (/hubballi|hubli|dharwad|iitdh/.test(text)) return 'Hubballi-Dharwad'
+    if (/\bgoa\b|panaji|unigoa|bits.*goa/.test(text)) return 'Goa'
+    if (/kolhapur|shivaji/.test(text)) return 'Kolhapur'
+    if (/bengaluru|bangalore/.test(text)) return 'Bengaluru'
+    if (/\bpune\b/.test(text)) return 'Pune'
+    return 'Belagavi'
+  }
+
   const normalizedLiveEvents = backendEvents
     .filter((e) => !hubIds.has(String(e.id || e.event_id || '').toLowerCase()) && !hubTitles.has(String(e.title || '').toLowerCase()))
     .filter((e) => !/^EV-1(0[1-9]|1[0-9]|2[0-5])$/.test(String(e.id || e.event_id || '')))
@@ -118,6 +130,7 @@ export default function EventsPanel({
       return {
         ...e,
         id: e.id || e.event_id,
+        city: getEventCity(e),
         organiser: e.organiser || e.organizer || 'Live Organiser',
         area: e.area || 'Belagavi',
         price_type: e.price_type || (e.is_free === false || Number(e.price_amount) > 0 ? 'paid' : 'free'),
@@ -127,6 +140,7 @@ export default function EventsPanel({
       }
     })
     .filter((e) => {
+      if (cityFilter !== 'all' && e.city !== cityFilter) return false
       if (onlyInterested) return e.interested_users.includes(dataService.getCurrentUsername() || 'guest')
       if (selectedCategories.length > 0 && !selectedCategories.includes(e.category)) return false
       if (areaFilter !== 'all' && e.area !== areaFilter) return false
@@ -145,12 +159,14 @@ export default function EventsPanel({
         }
       }
       if (!searchQuery.trim()) return true
-      return `${e.title} ${e.venue} ${e.area} ${e.organiser} ${e.category} ${e.description || ''} ${e.source || ''}`
+      return `${e.title} ${e.venue} ${e.city} ${e.area} ${e.organiser} ${e.category} ${e.description || ''} ${e.source || ''}`
         .toLowerCase()
         .includes(searchQuery.toLowerCase())
     })
 
-  const displayedEvents = [...hubEvents, ...normalizedLiveEvents].sort(
+  const filteredHubEvents = hubEvents.filter((e) => cityFilter === 'all' || getEventCity(e) === cityFilter)
+
+  const displayedEvents = [...filteredHubEvents, ...normalizedLiveEvents].sort(
     (a, b) => new Date(a.start_datetime) - new Date(b.start_datetime)
   )
   const allAreas = Array.from(
@@ -316,6 +332,35 @@ export default function EventsPanel({
         className="glass-card"
         style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}
       >
+        {/* Nearby Cities Hub Filter Pills */}
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', marginRight: '2px' }}>
+            City / Nearby:
+          </span>
+          {['all', 'Belagavi', 'Hubballi-Dharwad', 'Goa', 'Kolhapur', 'Bengaluru', 'Pune'].map((city) => {
+            const active = cityFilter === city
+            return (
+              <button
+                key={city}
+                type="button"
+                onClick={() => setCityFilter(city)}
+                style={{
+                  padding: '4px 11px',
+                  borderRadius: 'var(--radius-pill)',
+                  border: active ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
+                  backgroundColor: active ? 'var(--accent)' : 'var(--bg-surface-raised)',
+                  color: active ? '#FFFFFF' : 'var(--text-secondary)',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {city === 'all' ? 'All Cities & Nearby' : city}
+              </button>
+            )
+          })}
+        </div>
+
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: '1 1 220px', position: 'relative' }}>
             <Search size={13} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />

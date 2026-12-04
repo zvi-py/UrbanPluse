@@ -248,11 +248,37 @@ function stripHtml(raw) {
 
 export async function fetchLiveRealEvents() {
   const endpoints = [
-    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=8&searchTerm=Belagavi&oppstatus=open', fallbackCat: 'Competition', area: 'Belagavi Campus' },
-    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=8&searchTerm=Karnataka&oppstatus=open', fallbackCat: 'Competition', area: 'Belagavi / Karnataka' },
-    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&per_page=8&oppstatus=open', fallbackCat: 'Hackathon', area: 'India / Online & Campus' },
-    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=workshops&per_page=6&oppstatus=open', fallbackCat: 'Workshop', area: 'Open Live Session' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=8&searchTerm=Belagavi&oppstatus=open', fallbackCat: 'Competition', defaultArea: 'Belagavi' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=6&searchTerm=Goa&oppstatus=open', fallbackCat: 'Hackathon', defaultArea: 'Goa' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=6&searchTerm=Bengaluru&oppstatus=open', fallbackCat: 'Hackathon', defaultArea: 'Bengaluru' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=6&searchTerm=Pune&oppstatus=open', fallbackCat: 'Competition', defaultArea: 'Pune' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=6&searchTerm=Karnataka&oppstatus=open', fallbackCat: 'Competition', defaultArea: 'Hubballi-Dharwad / Karnataka' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&per_page=6&oppstatus=open', fallbackCat: 'Hackathon', defaultArea: 'Open Hackathon' },
+    { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=workshops&per_page=5&oppstatus=open', fallbackCat: 'Workshop', defaultArea: 'Open Live Session' },
   ]
+
+  const CITY_COORDS = {
+    Belagavi: [15.8497, 74.4977],
+    'Hubballi-Dharwad': [15.3647, 75.124],
+    Goa: [15.4909, 73.8278],
+    Kolhapur: [16.705, 74.2433],
+    Bengaluru: [12.9716, 77.5946],
+    Pune: [18.5204, 73.8567],
+  }
+
+  const inferCityAndArea = (text, fallback) => {
+    const t = String(text || '').toLowerCase()
+    if (/belagavi|belgaum|\bvtu\b|\bgit\b|kletech|sgbit/.test(t)) return { city: 'Belagavi', area: 'Belagavi', coords: CITY_COORDS.Belagavi }
+    if (/hubballi|hubli|dharwad|iitdh/.test(t)) return { city: 'Hubballi-Dharwad', area: 'Hubballi-Dharwad', coords: CITY_COORDS['Hubballi-Dharwad'] }
+    if (/\bgoa\b|panaji|bitspilani.*goa/.test(t)) return { city: 'Goa', area: 'Goa', coords: CITY_COORDS.Goa }
+    if (/kolhapur|shivaji/.test(t)) return { city: 'Kolhapur', area: 'Kolhapur', coords: CITY_COORDS.Kolhapur }
+    if (/bengaluru|bangalore/.test(t)) return { city: 'Bengaluru', area: 'Bengaluru', coords: CITY_COORDS.Bengaluru }
+    if (/\bpune\b/.test(t)) return { city: 'Pune', area: 'Pune', coords: CITY_COORDS.Pune }
+    if (fallback === 'Goa') return { city: 'Goa', area: 'Goa', coords: CITY_COORDS.Goa }
+    if (fallback === 'Bengaluru') return { city: 'Bengaluru', area: 'Bengaluru', coords: CITY_COORDS.Bengaluru }
+    if (fallback === 'Pune') return { city: 'Pune', area: 'Pune', coords: CITY_COORDS.Pune }
+    return { city: 'Nearby Region', area: fallback, coords: [15.8497, 74.4977] }
+  }
 
   const mapCategory = (rawType, fallbackCat) => {
     const t = String(rawType || '').toLowerCase()
@@ -276,9 +302,7 @@ export async function fetchLiveRealEvents() {
         const rows = json?.data?.data || []
         return rows.map((item, idx) => {
           const orgName = item?.organisation?.name || 'Unstop Organiser'
-          const isKarnataka = /karnataka|belagavi|belgaum|bengaluru|hubballi|dharwad|mysuru|manipal|rv |nie /i.test(
-            `${item?.title || ''} ${orgName} ${item?.public_url || ''}`
-          )
+          const place = inferCityAndArea(`${item?.title || ''} ${orgName} ${item?.public_url || ''}`, ep.defaultArea)
           const rawFee = item?.regnRequirements?.payment_amount || item?.fee || 0
           const isPaid = Number(rawFee) > 0
           const startIso = item?.start_date || item?.regnRequirements?.start_regn_dt || new Date().toISOString()
@@ -292,11 +316,12 @@ export async function fetchLiveRealEvents() {
             .filter((w) => w.length > 2 && !['the', 'and', 'for', 'with', '2025', '2026', '2027'].includes(w))
             .slice(0, 2)
             .join('')
+          const cityTag = place.city.toLowerCase().replace(/[^a-z0-9]/g, '')
           const eventHashtags = Array.from(
             new Set([
               ...(titleSlug ? [titleSlug] : []),
               mapCategory(item.type || item.subtype, ep.fallbackCat).toLowerCase().replace(/[^a-z0-9]/g, ''),
-              ...(isKarnataka ? ['karnataka', 'belagavievents'] : ['unstop', 'studenthackathon']),
+              ...(cityTag && cityTag !== 'nearbyregion' ? [cityTag, `${cityTag}events`] : ['unstop', 'studenthackathon']),
             ].filter((t) => t && t.length >= 3))
           ).slice(0, 4)
           return {
@@ -306,10 +331,11 @@ export async function fetchLiveRealEvents() {
             category: mapCategory(item.type || item.subtype, ep.fallbackCat),
             start_datetime: startIso,
             end_datetime: endIso,
-            area: isKarnataka ? 'Karnataka Campus' : ep.area,
+            city: place.city,
+            area: place.area,
             venue: orgName,
-            lat: 15.8497 + ((idx % 5) - 2) * 0.008,
-            lng: 74.4977 + (((idx * 3) % 5) - 2) * 0.008,
+            lat: place.coords[0] + ((idx % 5) - 2) * 0.008,
+            lng: place.coords[1] + (((idx * 3) % 5) - 2) * 0.008,
             organiser: orgName,
             organizer: orgName,
             description: cleanDesc || `Live open registration via Unstop hosted by ${orgName}.`,
@@ -339,7 +365,7 @@ export async function fetchLiveRealEvents() {
     }
   }
 
-  // Verified specific Belagavi university/college event & circular posts (no root homepages)
+  // Verified specific Belagavi & nearby-city (IIT Dharwad, Goa University) university event feeds
   const officialPortals = [
     {
       id: 'BELAGAVI-KLETECH-PORTAL',
@@ -348,6 +374,7 @@ export async function fetchLiveRealEvents() {
       category: 'Fest',
       start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLE Technological University, Belagavi',
       lat: 15.853,
@@ -372,6 +399,7 @@ export async function fetchLiveRealEvents() {
       category: 'Fest',
       start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT Campus, Udyambag, Belagavi',
       lat: 15.8178,
@@ -396,6 +424,7 @@ export async function fetchLiveRealEvents() {
       category: 'Talk/Seminar',
       start_datetime: new Date(Date.now() + 1 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Belagavi',
       area: 'Machhe',
       venue: 'VTU Jnana Sangama Campus, Belagavi',
       lat: 15.7785,
@@ -420,6 +449,7 @@ export async function fetchLiveRealEvents() {
       category: 'Hackathon',
       start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
       end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Belagavi',
       area: 'Shivabasava Nagar',
       venue: 'S.G. Balekundri Institute of Technology, Belagavi',
       lat: 15.8692,
@@ -434,6 +464,56 @@ export async function fetchLiveRealEvents() {
       source: 'Campus',
       expected_size: 'medium',
       expected_attendance: 600,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'DHARWAD-IITDH-PORTAL',
+      event_id: 'DHARWAD-IITDH-PORTAL',
+      title: 'IIT Dharwad — Campus Symposiums, Workshops & Events',
+      category: 'Talk/Seminar',
+      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
+      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Hubballi-Dharwad',
+      area: 'Hubballi-Dharwad',
+      venue: 'IIT Dharwad Campus (~75 km from Belagavi)',
+      lat: 15.486,
+      lng: 74.938,
+      organiser: 'IIT Dharwad',
+      description: 'Official IIT Dharwad technical events, seminars, and student fests (~1.5 hrs from Belagavi).',
+      link: 'https://www.iitdh.ac.in/events',
+      hashtags: ['iitdharwad', 'hubballidharwad', 'dharwadevents'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Campus',
+      expected_size: 'large',
+      expected_attendance: 1000,
+      status: 'approved',
+      interested_users: [],
+    },
+    {
+      id: 'GOA-UNIGOA-PORTAL',
+      event_id: 'GOA-UNIGOA-PORTAL',
+      title: 'Goa University — Upcoming Campus Notices, Talks & Fests',
+      category: 'Cultural',
+      start_datetime: new Date(Date.now() + 4 * 86400000).toISOString(),
+      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      city: 'Goa',
+      area: 'Goa',
+      venue: 'Goa University, Taleigao (~115 km from Belagavi)',
+      lat: 15.4589,
+      lng: 73.834,
+      organiser: 'Goa University',
+      description: 'Official Goa University academic seminars, student club talks, and regional fests.',
+      link: 'https://www.unigoa.ac.in/systems/c/admissions/announcementsnotices.html',
+      hashtags: ['goauniversity', 'goaevents', 'goafest'],
+      price_type: 'free',
+      price_amount: 0,
+      is_free: true,
+      source: 'Campus',
+      expected_size: 'large',
+      expected_attendance: 900,
       status: 'approved',
       interested_users: [],
     },

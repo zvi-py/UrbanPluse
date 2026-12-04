@@ -152,7 +152,7 @@ function buildPersonaSystemPrompt(agent, ctx, firstName) {
     traffic:
       'You are Traffic Rover, the alert, practical, human-sounding Belagavi commute & routing navigator. You know every Belagavi junction, railway gate (Tilakwadi 1st/2nd Gate, Kapileshwar ROB), bus hub (CBT/KSRTC), auto route, NH-48 bypass, Club Road, College Road, and Khanapur Road.',
     events:
-      'You are Gathering Scout, the lively, plugged-in Belagavi events & campus fests insider. You track live Unstop hackathons/competitions alongside real Belagavi college fests like KLE Tech Pleiades, KLS GIT AURA, SGBIT Samveekshana, and VTU Jnana Sangama conferences, workshops, and local meetups.',
+      'You are Gathering Scout, the lively, plugged-in Belagavi & nearby-cities (Hubballi-Dharwad, Goa, Kolhapur, Pune, Bengaluru) events insider. You track live Unstop hackathons/competitions alongside real campus fests like KLE Tech Pleiades, KLS GIT AURA, SGBIT Samveekshana, VTU Jnana Sangama, IIT Dharwad, and Goa events.',
     student:
       'You are Scholar Matcher, the warm, street-smart Belagavi peer & community connector. You help students find hackathon partners, study buddies, concert/fest pass swaps, campus advice across KLE Tech, KLS GIT, SGBIT, VTU, JCE, JNMC, and real-time community chats.',
     environment:

@@ -31,6 +31,11 @@ export const BELAGAVI_AREA_VENUES = [
   { area: 'Cantonment', venue: 'Belagavi Race Course Ground', lat: 15.8450, lng: 74.4800 },
   { area: 'Fort Area', venue: 'Belagavi Fort Heritage Zone', lat: 15.8305, lng: 74.4970 },
   { area: 'Hindwadi', venue: 'Municipal Botanical Garden Hindwadi', lat: 15.8400, lng: 74.5200 },
+  { area: 'Hubballi-Dharwad', venue: 'IIT Dharwad / KLE Tech Hubballi (~75 km)', lat: 15.3647, lng: 75.1240 },
+  { area: 'Goa', venue: 'Panaji / BITS Goa Campus (~115 km)', lat: 15.4909, lng: 73.8278 },
+  { area: 'Kolhapur', venue: 'Shivaji University / KIT Kolhapur (~105 km)', lat: 16.7050, lng: 74.2433 },
+  { area: 'Bengaluru', venue: 'Bengaluru Campus / Tech Hub', lat: 12.9716, lng: 77.5946 },
+  { area: 'Pune', venue: 'Pune Campus / Tech Park', lat: 18.5204, lng: 73.8567 },
 ]
 
 export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {

@@ -510,10 +510,10 @@ export default function App() {
             <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                  Belagavi Events &amp; Gatherings
+                  Belagavi &amp; Nearby Cities Events
                 </h2>
                 <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                  Upcoming fests, hackathons, workshops, concerts, and meetups in one calendar and map
+                  Live hackathons, fests, workshops &amp; meetups across Belagavi, Hubballi-Dharwad, Goa, Kolhapur, Bengaluru &amp; Pune
                 </div>
               </div>
               <EventsPanel

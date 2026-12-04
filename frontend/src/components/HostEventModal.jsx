@@ -11,6 +11,11 @@ const VENUE_SUGGESTIONS = [
   { name: 'Rani Channamma Circle, Belagavi', lat: 15.8570, lng: 74.5080 },
   { name: 'Belagavi Fort Grounds', lat: 15.8610, lng: 74.5200 },
   { name: 'Tilakwadi Cultural Center, Belagavi', lat: 15.8360, lng: 74.5020 },
+  { name: 'IIT Dharwad / KLE Hubballi (Nearby)', lat: 15.3647, lng: 75.1240 },
+  { name: 'Goa — Panaji / BITS Goa (Nearby)', lat: 15.4909, lng: 73.8278 },
+  { name: 'Kolhapur — KIT / Shivaji Univ (Nearby)', lat: 16.7050, lng: 74.2433 },
+  { name: 'Bengaluru Tech Hub (Nearby)', lat: 12.9716, lng: 77.5946 },
+  { name: 'Pune Campus / COEP (Nearby)', lat: 18.5204, lng: 73.8567 },
 ]
 
 export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
