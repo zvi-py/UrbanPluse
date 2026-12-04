@@ -561,7 +561,27 @@ export default function EventsPanel({
                         {ev.category}
                       </span>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: 'var(--radius-pill)', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', color: 'var(--text-secondary)' }}>
+                        <span
+                          style={{
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: 'var(--radius-pill)',
+                            backgroundColor:
+                              ev.source === 'LinkedIn'
+                                ? 'rgba(10, 102, 194, 0.1)'
+                                : ev.source === 'Instagram'
+                                ? 'rgba(154, 36, 63, 0.1)'
+                                : 'var(--bg-surface-raised)',
+                            border: '1px solid var(--border-hairline)',
+                            color:
+                              ev.source === 'LinkedIn'
+                                ? '#0A66C2'
+                                : ev.source === 'Instagram'
+                                ? '#9A243F'
+                                : 'var(--text-secondary)',
+                          }}
+                        >
                           {ev.source || 'Direct'}
                         </span>
                         <span style={{ fontSize: '10.5px', fontWeight: 700, color: ev.price_type === 'free' ? 'var(--status-ok)' : 'var(--text-primary)' }}>
@@ -689,7 +709,7 @@ export default function EventsPanel({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          title={`Open ${ev.handle || 'club'} Instagram page`}
+                          title={ev.source === 'LinkedIn' ? `Open ${ev.organiser || 'LinkedIn'} page` : `Open ${ev.handle || 'club'} page`}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
