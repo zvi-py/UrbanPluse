@@ -212,6 +212,11 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
           online: onlineSet.has(String(p.username || '').toLowerCase()),
         }))
       }
+      if (field === 'posts' && Array.isArray(nextVal)) {
+        nextVal = nextVal.filter(
+          (p) => !LEGACY_DEMO_USERNAMES.has(String(p.author_username || '').toLowerCase())
+        )
+      }
       if (field === 'rooms' && Array.isArray(nextVal)) {
         nextVal = nextVal.filter((r) => !['event-EV-101', 'event-EV-104'].includes(r.id))
       }
@@ -951,6 +956,7 @@ export const localStore = {
 
     return posts
       .filter((p) => !blocked.includes(p.author_username))
+      .filter((p) => !LEGACY_DEMO_USERNAMES.has(String(p.author_username || '').toLowerCase()))
       .filter((p) => (author ? p.author_username === sanitizeUsername(author) : true))
       .filter((p) => (type && type !== 'all' ? p.type === type : true))
       .filter((p) => (area && area !== 'all' ? (p.area || '').toLowerCase() === area.toLowerCase() : true))

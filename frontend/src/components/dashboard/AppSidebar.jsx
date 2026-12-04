@@ -19,11 +19,11 @@ export default function AppSidebar({
   unreadDms = 0,
 }) {
   const navItems = [
-    { id: 'home', label: 'Home', icon: Home },
     { id: 'student', label: 'Community & Chat', icon: MessageSquare, unread: unreadDms },
     { id: 'events', label: 'Belagavi Events', icon: Compass },
     { id: 'traffic', label: 'Belagavi Traffic', icon: Navigation },
     { id: 'environment', label: 'Climate & AQI', icon: Leaf },
+    { id: 'home', label: 'Home', icon: Home },
   ]
 
   return (

@@ -32,7 +32,7 @@ function normalizeTab(tab) {
   if (tab === 'map') return 'traffic'
   if (tab === 'overview') return 'home'
   if (tab === 'agents_core') return 'home'
-  return VALID_TABS.includes(tab) ? tab : 'home'
+  return VALID_TABS.includes(tab) ? tab : 'student'
 }
 
 export default function App() {
@@ -44,8 +44,8 @@ export default function App() {
         if (tab) return normalizeTab(tab)
       }
     } catch {}
-    return 'home'
-  }) // 'home' | 'student' | 'events' | 'traffic' | 'environment'
+    return 'student'
+  }) // 'student' | 'events' | 'traffic' | 'environment' | 'home'
   const handleSelectTab = useCallback((tab) => {
     setActiveTab(normalizeTab(tab))
     if (typeof window !== 'undefined') {
@@ -197,7 +197,7 @@ export default function App() {
     setActiveChatAgent(null)
     setShowAgentBrief(false)
     setShowHomeTour(false)
-    setActiveTab('home')
+    setActiveTab('student')
     setCommunityTick((t) => t + 1)
   }, [])
 
