@@ -90,22 +90,28 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
   const [audioProgress, setAudioProgress] = useState({ current: 0, duration: 0 })
 
   const audioElRef = useRef(null)
-  const blobUrlsRef = useRef({})
   const playTokenRef = useRef(0)
   const autoTimerRef = useRef(null)
+  const watchdogRef = useRef(null)
   const stepRef = useRef(step)
   const isMutedRef = useRef(isMuted)
   const isPausedRef = useRef(isPaused)
+  const onCloseRef = useRef(onClose)
 
   stepRef.current = step
   isMutedRef.current = isMuted
   isPausedRef.current = isPaused
+  onCloseRef.current = onClose
 
   const clearAudioAndTimers = useCallback(() => {
     playTokenRef.current += 1
     if (autoTimerRef.current) {
       clearTimeout(autoTimerRef.current)
       autoTimerRef.current = null
+    }
+    if (watchdogRef.current) {
+      clearInterval(watchdogRef.current)
+      watchdogRef.current = null
     }
     const audio = audioElRef.current
     if (audio) {
@@ -114,6 +120,8 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
         audio.oncanplay = null
         audio.onplaying = null
         audio.onwaiting = null
+        audio.onstalled = null
+        audio.onpause = null
         audio.ontimeupdate = null
         audio.onended = null
         audio.onerror = null
@@ -133,8 +141,8 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
     try {
       sessionStorage.setItem('up_agent_brief_seen', '1')
     } catch {}
-    if (onClose) onClose()
-  }, [clearAudioAndTimers, onClose])
+    if (onCloseRef.current) onCloseRef.current()
+  }, [clearAudioAndTimers])
 
   const advanceNext = useCallback(() => {
     if (stepRef.current < AGENT_BRIEFS.length - 1) {
@@ -144,37 +152,13 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
     }
   }, [handleFinish])
 
-  // Preload all 4 agent voice MP3s into local Blob URLs when opened so steps switch with zero lag
+  // Warm the browser HTTP cache for all 4 MP3s when modal opens (without blob: URLs)
   useEffect(() => {
-    if (!isOpen || typeof fetch === 'undefined' || typeof URL === 'undefined') return
-    let cancelled = false
+    if (!isOpen || typeof fetch === 'undefined') return
     AGENT_BRIEFS.forEach((ag) => {
-      if (blobUrlsRef.current[ag.audioUrl]) return
-      fetch(ag.audioUrl)
-        .then((res) => (res.ok ? res.blob() : null))
-        .then((blob) => {
-          if (!blob || cancelled) return
-          blobUrlsRef.current[ag.audioUrl] = URL.createObjectURL(blob)
-        })
-        .catch(() => {})
+      fetch(ag.audioUrl, { cache: 'force-cache' }).catch(() => {})
     })
-    return () => {
-      cancelled = true
-    }
   }, [isOpen])
-
-  useEffect(() => {
-    return () => {
-      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-        Object.values(blobUrlsRef.current).forEach((u) => {
-          try {
-            URL.revokeObjectURL(u)
-          } catch {}
-        })
-      }
-      blobUrlsRef.current = {}
-    }
-  }, [])
 
   const playStepAudio = useCallback(
     (idx) => {
@@ -196,10 +180,11 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
       if (!audio) return
 
       try {
-        const srcUrl = blobUrlsRef.current[agent.audioUrl] || agent.audioUrl
+        const srcUrl = agent.audioUrl
         const targetHref = new URL(srcUrl, window.location.href).href
         if (audio.src !== targetHref) {
           audio.src = srcUrl
+          audio.load()
         } else if (audio.readyState > 0) {
           audio.currentTime = 0
         }
@@ -207,6 +192,23 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
         audio.volume = 1
 
         let settled = false
+        let lastObservedTime = -1
+        let stagnantTicks = 0
+
+        const finishStep = () => {
+          if (settled || playTokenRef.current !== token) return
+          settled = true
+          if (watchdogRef.current) {
+            clearInterval(watchdogRef.current)
+            watchdogRef.current = null
+          }
+          setIsSpeaking(false)
+          if (!isPausedRef.current) {
+            autoTimerRef.current = setTimeout(() => {
+              if (playTokenRef.current === token) advanceNext()
+            }, 650)
+          }
+        }
 
         audio.onloadedmetadata = () => {
           if (playTokenRef.current !== token) return
@@ -218,6 +220,7 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
 
         audio.onplaying = () => {
           if (playTokenRef.current !== token) return
+          stagnantTicks = 0
           setNeedsTapToHear(false)
           setIsSpeaking(true)
           setAudioProgress({
@@ -226,33 +229,25 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
           })
         }
 
-        audio.onwaiting = () => {
-          if (playTokenRef.current !== token) return
-          setIsSpeaking(false)
-        }
-
         audio.ontimeupdate = () => {
           if (playTokenRef.current !== token) return
-          setAudioProgress({
-            current: audio.currentTime || 0,
-            duration: Number.isFinite(audio.duration) ? audio.duration : 0,
-          })
-        }
-
-        audio.onended = () => {
-          if (settled || playTokenRef.current !== token) return
-          settled = true
-          setIsSpeaking(false)
-          if (!isPausedRef.current) {
-            autoTimerRef.current = setTimeout(() => {
-              if (playTokenRef.current === token) advanceNext()
-            }, 650)
+          const cur = audio.currentTime || 0
+          const dur = Number.isFinite(audio.duration) ? audio.duration : 0
+          setAudioProgress({ current: cur, duration: dur })
+          if (dur > 0 && cur >= dur - 0.08 && audio.ended) {
+            finishStep()
           }
         }
+
+        audio.onended = finishStep
 
         audio.onerror = () => {
           if (settled || playTokenRef.current !== token) return
           settled = true
+          if (watchdogRef.current) {
+            clearInterval(watchdogRef.current)
+            watchdogRef.current = null
+          }
           setIsSpeaking(false)
           if (!isPausedRef.current) {
             autoTimerRef.current = setTimeout(() => {
@@ -260,6 +255,26 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
             }, 5200)
           }
         }
+
+        // Watchdog: recovers if Chrome stalls on a buffered MP3 frame or misses onended
+        watchdogRef.current = setInterval(() => {
+          if (settled || playTokenRef.current !== token || isPausedRef.current) return
+          if (audio.ended || (Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime >= audio.duration - 0.12)) {
+            finishStep()
+            return
+          }
+          if (audio.currentTime > lastObservedTime + 0.05) {
+            lastObservedTime = audio.currentTime
+            stagnantTicks = 0
+          } else if (!audio.paused) {
+            stagnantTicks += 1
+            if (stagnantTicks >= 5) {
+              // Stalled ~3.5s mid-clip: resume cleanly or advance rather than freezing
+              stagnantTicks = 0
+              audio.play().catch(() => {})
+            }
+          }
+        }, 700)
 
         const startPlayback = (isRetry = false) => {
           const playPromise = audio.play()
@@ -272,10 +287,16 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
                 return
               }
               if (err?.name === 'AbortError' && !isRetry && !isPausedRef.current) {
-                audio.oncanplay = () => {
-                  audio.oncanplay = null
-                  if (!settled && playTokenRef.current === token && !isPausedRef.current) {
-                    startPlayback(true)
+                if (audio.readyState >= 2) {
+                  setTimeout(() => {
+                    if (!settled && playTokenRef.current === token && !isPausedRef.current) startPlayback(true)
+                  }, 60)
+                } else {
+                  audio.oncanplay = () => {
+                    audio.oncanplay = null
+                    if (!settled && playTokenRef.current === token && !isPausedRef.current) {
+                      startPlayback(true)
+                    }
                   }
                 }
                 return
@@ -314,15 +335,17 @@ export default function AgentOnboardingBrief({ isOpen, onClose, userName = '' })
       window.removeEventListener('keydown', handleEsc)
       clearAudioAndTimers()
     }
-  }, [isOpen, clearAudioAndTimers, handleFinish])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen])
 
-  // Start playing current step audio when step opens/changes or mute toggles
+  // Start playing current step audio only when modal opens, step changes, or mute toggles
   useEffect(() => {
     if (!isOpen) return
     setIsPaused(false)
     playStepAudio(step)
     return () => clearAudioAndTimers()
-  }, [isOpen, step, isMuted, playStepAudio, clearAudioAndTimers])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, step, isMuted])
 
   const togglePause = () => {
     const audio = audioElRef.current

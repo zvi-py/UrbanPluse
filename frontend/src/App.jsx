@@ -185,6 +185,13 @@ export default function App() {
     }
   }, [shouldShowIntro, shouldShowHomeTour])
 
+  const handleCloseAgentBrief = useCallback(() => {
+    setShowAgentBrief(false)
+    if (activeTab === 'home' && shouldShowHomeTour()) {
+      setShowHomeTour(true)
+    }
+  }, [activeTab, shouldShowHomeTour])
+
   const handleLock = useCallback(() => {
     try {
       sessionStorage.removeItem('urbanpulse_auth')
@@ -611,12 +618,7 @@ export default function App() {
       {/* 4b. Guided 4-Agent One-by-One Audio Walkthrough */}
       <AgentOnboardingBrief
         isOpen={showAgentBrief && Boolean(currentProfile)}
-        onClose={() => {
-          setShowAgentBrief(false)
-          if (activeTab === 'home' && shouldShowHomeTour()) {
-            setShowHomeTour(true)
-          }
-        }}
+        onClose={handleCloseAgentBrief}
         userName={currentProfile?.name || ''}
       />
 

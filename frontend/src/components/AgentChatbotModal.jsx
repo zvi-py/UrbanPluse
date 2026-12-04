@@ -180,14 +180,18 @@ export default function AgentChatbotModal({
   const [trainingStats, setTrainingStats] = useState(() => getAgentTrainingStats(currentKey))
   const messagesEndRef = useRef(null)
   const voiceAudioRef = useRef(null)
+  const voiceTokenRef = useRef(0)
 
   const activeMessages = messagesByAgent[currentKey] || []
 
   const stopAgentVoice = () => {
+    voiceTokenRef.current += 1
     const audio = voiceAudioRef.current
     if (audio) {
       try {
+        audio.oncanplay = null
         audio.onplaying = null
+        audio.onpause = null
         audio.onended = null
         audio.onerror = null
         audio.pause()
@@ -206,19 +210,46 @@ export default function AgentChatbotModal({
     }
     const audio = voiceAudioRef.current
     if (!audio || !currentConfig.voiceUrl) return
+    voiceTokenRef.current += 1
+    const token = voiceTokenRef.current
     try {
       const targetHref = new URL(currentConfig.voiceUrl, window.location.href).href
       if (audio.src !== targetHref) {
         audio.src = currentConfig.voiceUrl
+        audio.load()
       } else if (audio.readyState > 0) {
         audio.currentTime = 0
       }
       audio.muted = false
       audio.volume = 1
-      audio.onplaying = () => setIsVoicePlaying(true)
-      audio.onended = () => setIsVoicePlaying(false)
-      audio.onerror = () => setIsVoicePlaying(false)
-      audio.play().catch(() => setIsVoicePlaying(false))
+      audio.onplaying = () => {
+        if (voiceTokenRef.current === token) setIsVoicePlaying(true)
+      }
+      audio.onpause = () => {
+        if (voiceTokenRef.current === token) setIsVoicePlaying(false)
+      }
+      audio.onended = () => {
+        if (voiceTokenRef.current === token) setIsVoicePlaying(false)
+      }
+      audio.onerror = () => {
+        if (voiceTokenRef.current === token) setIsVoicePlaying(false)
+      }
+      const startPlay = (retry = false) => {
+        const p = audio.play()
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            if (voiceTokenRef.current !== token) return
+            if (err?.name === 'AbortError' && !retry) {
+              setTimeout(() => {
+                if (voiceTokenRef.current === token) startPlay(true)
+              }, 60)
+              return
+            }
+            setIsVoicePlaying(false)
+          })
+        }
+      }
+      startPlay(false)
     } catch {
       setIsVoicePlaying(false)
     }
