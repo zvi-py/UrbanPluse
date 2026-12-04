@@ -209,29 +209,8 @@ export default function AppHeader({
         </span>
       </div>
 
-      {/* Left: Belagavi Location Pill + Global Search Bar */}
+      {/* Left: Global Search Bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-        <div
-          className="desktop-only"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 12px',
-            borderRadius: 'var(--radius-pill)',
-            backgroundColor: 'var(--bg-surface-raised)',
-            border: '1px solid var(--border-hairline)',
-            color: 'var(--text-secondary)',
-            fontSize: '12px',
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}
-        >
-          <MapPin size={13} color="var(--accent)" />
-          <span>Belagavi, Karnataka</span>
-        </div>
-
         {/* Global Search Bar for Events, Accounts, Posts, Roads & Wards */}
         <div ref={searchWrapRef} style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
           <div
