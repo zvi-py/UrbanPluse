@@ -64,7 +64,7 @@ export default function StudentPanel({
   const onlineCount = onlineUsernames.size
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       {/* Top Switcher Bar */}
       <div
         style={{
@@ -72,8 +72,8 @@ export default function StudentPanel({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '12px',
-          padding: '14px 18px',
+          gap: '10px',
+          padding: '10px 16px',
           backgroundColor: 'var(--bg-surface)',
           borderRadius: 'var(--radius-lg, 12px)',
           border: '1px solid var(--border-hairline)',

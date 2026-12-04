@@ -173,6 +173,9 @@
   .mobile-only {
     display: none !important;
   }
+  .app-tab-stage {
+    padding-right: 92px !important;
+  }
 }
 
 @media (max-width: 768px) {

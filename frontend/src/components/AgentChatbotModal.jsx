@@ -367,10 +367,11 @@ export default function AgentChatbotModal({
     >
       <div
         style={{
-          width: '100%',
+          width: 'min(640px, calc(100vw - 24px))',
           maxWidth: '640px',
-          height: '80vh',
-          maxHeight: '660px',
+          height: 'min(640px, calc(100dvh - 32px))',
+          maxHeight: 'calc(100dvh - 32px)',
+          minHeight: 0,
           backgroundColor: '#FFFFFF',
           border: `1.5px solid ${currentConfig.accentBorder}`,
           borderRadius: '20px',

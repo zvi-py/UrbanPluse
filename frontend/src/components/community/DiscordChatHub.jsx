@@ -318,8 +318,8 @@ export default function DiscordChatHub({
     <div
       style={{
         display: 'flex',
-        height: 'calc(100vh - 210px)',
-        minHeight: '500px',
+        height: 'clamp(340px, calc(100dvh - 235px), 660px)',
+        minHeight: 0,
         backgroundColor: 'var(--bg-surface)',
         borderRadius: 'var(--radius-lg, 14px)',
         border: '1px solid var(--border-hairline)',
@@ -333,6 +333,7 @@ export default function DiscordChatHub({
         style={{
           width: '250px',
           minWidth: '250px',
+          minHeight: 0,
           borderRight: '1px solid var(--border-hairline)',
           backgroundColor: 'var(--bg-surface-raised)',
           display: 'flex',
@@ -600,7 +601,7 @@ export default function DiscordChatHub({
       {/* COLUMN 2: SPACIOUS DISCORD CHAT AREA */}
       <div
         className={!mobileShowChat ? 'desktop-only' : ''}
-        style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-surface)' }}
+        style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-surface)' }}
       >
         {/* Channel / DM Header Bar */}
         <div
@@ -661,7 +662,7 @@ export default function DiscordChatHub({
                     {String(activeRoom?.name || 'general').replace(/^#/, '')}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {activeRoom?.topic || 'Real-time Belagavi discussion channel'}
+                    {activeRoom?.topic || 'Real-time community discussion channel'}
                   </div>
                 </div>
               </>
