@@ -87,7 +87,7 @@ export default function AppHeader({
     const seenEventTitles = new Set(hubEvents.map((e) => (e.title || '').toLowerCase()))
     const extraEvents = (Array.isArray(backendEvents) ? backendEvents : [])
       .filter((e) => !seenEventTitles.has((e.title || '').toLowerCase()))
-      .filter((e) => `${e.title || ''} ${e.venue || ''} ${e.area || ''} ${e.category || ''}`.toLowerCase().includes(q))
+      .filter((e) => `${e.title || ''} ${e.venue || ''} ${e.area || ''} ${e.category || ''} ${e.handle || ''} ${e.organiser || ''} ${Array.isArray(e.hashtags) ? e.hashtags.join(' ') : ''}`.toLowerCase().includes(q))
     const events = [...hubEvents, ...extraEvents].slice(0, 4)
 
     const posts = dataService.listPosts({ q }).slice(0, 4)

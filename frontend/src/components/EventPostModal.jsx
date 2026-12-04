@@ -137,6 +137,25 @@ export function getEventClubUrl(ev) {
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, '')}`
 }
 
+const CLUB_LOGO_MAP = {
+  'BELAGAVI-CLUB-IXGRUN': '/clubs/ixg_runclub.svg',
+  'BELAGAVI-CLUB-CIRQLEIN': '/clubs/cirq_lein.svg',
+  'BELAGAVI-CLUB-BOOKCLUB': '/clubs/belagavi_bookclub.svg',
+  'BELAGAVI-CLUB-ROSTRUM': '/clubs/rostrum_diaries.svg',
+  'BELAGAVI-CLUB-VCC': '/clubs/venugram_cycling.svg',
+  '@ixg_runclub': '/clubs/ixg_runclub.svg',
+  '@cirq.lein': '/clubs/cirq_lein.svg',
+  '@belagavibookclub': '/clubs/belagavi_bookclub.svg',
+  '@rostrumdiaries': '/clubs/rostrum_diaries.svg',
+  '@venugramcycling': '/clubs/venugram_cycling.svg',
+}
+
+export function getEventClubLogo(ev) {
+  if (!ev) return ''
+  if (typeof ev.logo === 'string' && ev.logo.trim()) return ev.logo.trim()
+  return CLUB_LOGO_MAP[ev.id] || CLUB_LOGO_MAP[ev.event_id] || CLUB_LOGO_MAP[String(ev.handle || '').toLowerCase()] || ''
+}
+
 export function getEventSocialMeta(ev) {
   if (!ev) {
     return {
@@ -232,6 +251,7 @@ export default function EventPostModal({
 
   const postUrl = getEventPostUrl(event)
   const clubUrl = getEventClubUrl(event)
+  const clubLogo = getEventClubLogo(event)
   const hashtags = extractEventHashtags(event)
   const instaHashtagUrl = getInstagramHashtagSearchUrl(event, hashtags[0])
   const isPostAlreadyInstaTag = postUrl === instaHashtagUrl
@@ -325,7 +345,7 @@ export default function EventPostModal({
               style={{
                 width: '42px',
                 height: '42px',
-                borderRadius: '50%',
+                borderRadius: clubLogo ? '11px' : '50%',
                 backgroundColor: accentBg,
                 color: accentColor,
                 display: 'flex',
@@ -334,9 +354,15 @@ export default function EventPostModal({
                 fontWeight: 800,
                 fontSize: '15px',
                 border: `1.5px solid ${accentColor}33`,
+                overflow: 'hidden',
+                flexShrink: 0,
               }}
             >
-              {meta.author.charAt(0).toUpperCase()}
+              {clubLogo ? (
+                <img src={clubLogo} alt={meta.author} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                meta.author.charAt(0).toUpperCase()
+              )}
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

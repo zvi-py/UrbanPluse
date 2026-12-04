@@ -21,6 +21,7 @@ import ModerationQueueModal from './events/ModerationQueueModal.jsx'
 import EventPostModal, {
   getEventPostUrl,
   getEventClubUrl,
+  getEventClubLogo,
   extractEventHashtags,
   getInstagramHashtagSearchUrl,
 } from './EventPostModal.jsx'
@@ -569,9 +570,25 @@ export default function EventsPanel({
                       </div>
                     </div>
 
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                      {ev.title}
-                    </h3>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '11px', marginBottom: '6px' }}>
+                      {getEventClubLogo(ev) && (
+                        <img
+                          src={getEventClubLogo(ev)}
+                          alt={ev.organiser || ev.title}
+                          style={{
+                            width: '44px',
+                            height: '44px',
+                            borderRadius: '11px',
+                            objectFit: 'cover',
+                            flexShrink: 0,
+                            border: '1px solid var(--border-hairline)',
+                          }}
+                        />
+                      )}
+                      <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, margin: 0, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                        {ev.title}
+                      </h3>
+                    </div>
 
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>

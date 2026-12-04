@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="ixgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#930400"/>
+      <stop offset="100%" stop-color="#C81E1E"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#ixgGrad)"/>
+  <circle cx="60" cy="60" r="46" fill="none" stroke="#FFF8F0" stroke-opacity="0.28" stroke-width="2.5" stroke-dasharray="8 5"/>
+  <path d="M24 80 Q58 58 96 42" fill="none" stroke="#FFD6D6" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.85"/>
+  <path d="M28 89 Q62 67 98 52" fill="none" stroke="#FFFDF9" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.55"/>
+  <text x="60" y="57" text-anchor="middle" fill="#FFFDF9" font-family="Georgia, serif" font-size="30" font-weight="800" letter-spacing="2">IXG</text>
+  <text x="60" y="75" text-anchor="middle" fill="#FFE4E6" font-family="Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="2.4">RUN CLUB</text>
+</svg>
