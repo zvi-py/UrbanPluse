@@ -5,11 +5,11 @@ import { trainAllAgentsFromActivity } from '../../utils/belagaviResponder.js'
 import { BELAGAVI_AREA_VENUES } from '../events/SubmitEventModal.jsx'
 
 const POST_TYPES = [
-  { id: 'article', label: 'Article / Update', icon: FileText, color: 'var(--agent-student)' },
-  { id: 'ticket', label: 'Extra Ticket / Plus-One', icon: Ticket, color: 'var(--agent-events)' },
+  { id: 'article', label: 'Update', icon: FileText, color: 'var(--agent-student)' },
+  { id: 'ticket', label: 'Extra Ticket', icon: Ticket, color: 'var(--agent-events)' },
   { id: 'project', label: 'Project Partner', icon: Code2, color: 'var(--agent-student)' },
-  { id: 'meetup', label: 'Meetup / Study Group', icon: Users, color: 'var(--agent-env)' },
-  { id: 'ask', label: 'Ask the City', icon: HelpCircle, color: 'var(--accent)' },
+  { id: 'meetup', label: 'Meetup', icon: Users, color: 'var(--agent-env)' },
+  { id: 'ask', label: 'Ask', icon: HelpCircle, color: 'var(--accent)' },
 ]
 
 export default function PostComposerModal({
@@ -24,14 +24,20 @@ export default function PostComposerModal({
   const [body, setBody] = useState('')
   const [tags, setTags] = useState('')
 
+  const [includeLocationTime, setIncludeLocationTime] = useState(defaultType === 'meetup' || defaultType === 'ticket')
+  const [showMoreOptions, setShowMoreOptions] = useState(false)
+
   useEffect(() => {
     if (isOpen) {
-      setType(defaultType || 'meetup')
+      const nextType = defaultType || 'meetup'
+      setType(nextType)
+      setIncludeLocationTime(nextType === 'meetup' || nextType === 'ticket')
+      setShowMoreOptions(false)
       setError('')
     }
   }, [isOpen, defaultType])
 
-  // Location & Time (used by ticket, meetup, optional for project/ask)
+  // Location & Time (used by meetup/ticket, optional for others)
   const [venueIdx, setVenueIdx] = useState(0)
   const [customPublicPlace, setCustomPublicPlace] = useState('')
   const [dateTime, setDateTime] = useState(() => {
@@ -39,8 +45,6 @@ export default function PostComposerModal({
     d.setHours(14, 0, 0, 0)
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
   })
-  const [includeLocationTime, setIncludeLocationTime] = useState(true)
-
   // Extra Ticket fields
   const [selectedEventId, setSelectedEventId] = useState('')
   const [customEventName, setCustomEventName] = useState('')
@@ -202,27 +206,27 @@ export default function PostComposerModal({
       <div
         style={{
           width: '100%',
-          maxWidth: '640px',
+          maxWidth: '540px',
           maxHeight: '92vh',
           overflowY: 'auto',
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-hairline)',
           borderRadius: 'var(--radius-xl)',
-          padding: '24px',
+          padding: '22px',
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-            New Community Post
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '19px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+            New Post
           </h2>
           <button type="button" onClick={onClose} aria-label="Close composer" style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer' }}>
             <X size={20} />
           </button>
         </div>
 
-        {/* Post Type Selector */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px', marginBottom: '16px' }}>
+        {/* Compact Post Type Pills */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
           {POST_TYPES.map((pt) => {
             const Icon = pt.icon
             const active = type === pt.id
@@ -230,23 +234,25 @@ export default function PostComposerModal({
               <button
                 key={pt.id}
                 type="button"
-                onClick={() => setType(pt.id)}
+                onClick={() => {
+                  setType(pt.id)
+                  setIncludeLocationTime(pt.id === 'meetup' || pt.id === 'ticket')
+                }}
                 style={{
-                  padding: '9px 10px',
-                  borderRadius: '10px',
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-pill)',
                   border: active ? `1.5px solid ${pt.color}` : '1px solid var(--border-hairline)',
                   backgroundColor: active ? 'var(--bg-surface-raised)' : 'transparent',
                   color: active ? pt.color : 'var(--text-secondary)',
                   fontSize: '11.5px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  justifyContent: 'center',
+                  gap: '5px',
                 }}
               >
-                <Icon size={14} />
+                <Icon size={13} />
                 <span>{pt.label}</span>
               </button>
             )
@@ -254,314 +260,222 @@ export default function PostComposerModal({
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {/* Scam-Safety Notice for Extra Ticket */}
-          {type === 'ticket' && (
-            <div
-              style={{
-                padding: '10px 12px',
-                borderRadius: '10px',
-                backgroundColor: 'var(--status-warning-bg)',
-                border: '1px solid var(--agent-events-border)',
-                color: 'var(--agent-events)',
-                fontSize: '11.5px',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '8px',
-                lineHeight: 1.45,
-              }}
-            >
-              <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>
-                <strong>Ticket Safety Rule:</strong> Tickets must never be resold above face value. No in-app payments — never pay in advance, and always meet at the public venue gate.
-              </span>
-            </div>
-          )}
-
-          {/* Extra Ticket Fields */}
-          {type === 'ticket' && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Pick Event from Hub (optional)
-                  </label>
-                  <select
-                    value={selectedEventId}
-                    onChange={(e) => {
-                      setSelectedEventId(e.target.value)
-                      const found = hubEvents.find((ev) => ev.id === e.target.value)
-                      if (found && !title) setTitle(`Extra pass for ${found.title}`)
-                    }}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    <option value="">Other / Enter manually</option>
-                    {hubEvents.map((ev) => (
-                      <option key={ev.id} value={ev.id}>{ev.title}</option>
-                    ))}
-                  </select>
-                </div>
-                {!selectedEventId && (
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                      Event Name
-                    </label>
-                    <input
-                      type="text"
-                      value={customEventName}
-                      onChange={(e) => setCustomEventName(e.target.value)}
-                      placeholder="e.g. Saturday Concert"
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.5fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Tickets
-                  </label>
-                  <input type="number" min="1" max="10" value={ticketsCount} onChange={(e) => setTicketsCount(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Face Value (₹)
-                  </label>
-                  <input type="number" min="0" value={faceValue} onChange={(e) => setFaceValue(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Plus-One Note
-                  </label>
-                  <input type="text" value={companyNote} onChange={(e) => setCompanyNote(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Project Partner Fields */}
-          {type === 'project' && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Project Title
-                  </label>
-                  <input type="text" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="e.g. Campus Carpool Matcher" style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Skills Needed (comma-separated)
-                  </label>
-                  <input type="text" value={skillsNeeded} onChange={(e) => setSkillsNeeded(e.target.value)} placeholder="React, Python, Figma" style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Commitment
-                  </label>
-                  <input type="text" value={commitment} onChange={(e) => setCommitment(e.target.value)} placeholder="6 hrs/week" style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Deadline
-                  </label>
-                  <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                    Mode
-                  </label>
-                  <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}>
-                    <option value="Hybrid (in-person + Discord)">Hybrid</option>
-                    <option value="In-person (Public campus/café)">In-person</option>
-                    <option value="Remote">Remote</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Article / Update Fields */}
-          {type === 'article' && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  Update Category
-                </label>
-                <select
-                  value={articleTopic}
-                  onChange={(e) => setArticleTopic(e.target.value)}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-                >
-                  <option value="City & Campus Update">City &amp; Campus Update</option>
-                  <option value="Tech & Hackathon Brief">Tech &amp; Hackathon Brief</option>
-                  <option value="Local Guide / Article">Local Guide / Article</option>
-                  <option value="Traffic & Transit Notice">Traffic &amp; Transit Notice</option>
-                  <option value="Student Announcement">Student Announcement</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  Reference Link (optional)
-                </label>
-                <input
-                  type="url"
-                  value={sourceLink}
-                  onChange={(e) => setSourceLink(e.target.value)}
-                  placeholder="https://..."
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Meetup / Study Group Fields */}
-          {type === 'meetup' && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  Purpose
-                </label>
-                <select value={purpose} onChange={(e) => setPurpose(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}>
-                  <option value="study">Study Group</option>
-                  <option value="project">Project Meetup</option>
-                  <option value="meetup">Casual Meetup</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  Group Size
-                </label>
-                <input type="number" min="2" max="50" value={groupSize} onChange={(e) => setGroupSize(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  Spots Left
-                </label>
-                <input type="number" min="1" max="49" value={spotsLeft} onChange={(e) => setSpotsLeft(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }} />
-              </div>
-            </div>
-          )}
-
-          {/* Common Title & Body */}
+          {/* Primary Title & Message */}
           <div>
-            <label htmlFor="post-title" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Headline *
-            </label>
             <input
               id="post-title"
+              aria-label="Title"
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
                 type === 'ticket'
-                  ? 'e.g. 1 extra ticket for Saturday concert, looking for chill company'
+                  ? 'Pass headline (e.g. 1 extra concert ticket at face value)'
                   : type === 'project'
-                  ? 'e.g. Building an ML study assistant, need 1 frontend partner'
+                  ? 'Project title (e.g. Need frontend partner for hackathon)'
                   : type === 'meetup'
-                  ? 'e.g. Planning a project meetup near KLE Tech'
-                  : 'e.g. Best quiet cafes in Camp for 3 hours of laptop work?'
+                  ? 'Meetup headline (e.g. Study session near Camp)'
+                  : 'Title *'
               }
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '13px' }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '13.5px', fontWeight: 600 }}
             />
           </div>
 
           <div>
-            <label htmlFor="post-body" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Details * (contact via in-app DM only — no phone numbers or home addresses)
-            </label>
             <textarea
               id="post-body"
+              aria-label="Details"
               required
               rows={3}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Describe what you're looking for..."
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12.5px', fontFamily: 'inherit' }}
+              placeholder="Write your update or details here..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: 'inherit', resize: 'vertical' }}
             />
           </div>
 
-          {/* Public Area + Date/Time Step */}
-          <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <MapPin size={13} color="var(--accent)" /> Public Area / Place &amp; Time
-              </span>
-              {(type === 'project' || type === 'ask' || type === 'article') && (
-                <label style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={includeLocationTime} onChange={(e) => setIncludeLocationTime(e.target.checked)} />
-                  Include time &amp; place for City Check
-                </label>
-              )}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
-                  Area &amp; Public Place
-                </label>
-                <select
-                  value={venueIdx}
-                  onChange={(e) => setVenueIdx(Number(e.target.value))}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-                >
-                  {BELAGAVI_AREA_VENUES.map((v, i) => (
-                    <option key={`${v.area}-${v.venue}`} value={i}>{v.area} — {v.venue}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
-                  Date &amp; Time
-                </label>
+          {/* Type-specific essentials (minimal & clean) */}
+          {type === 'ticket' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 0.7fr 0.9fr', gap: '8px' }}>
                 <input
-                  type="datetime-local"
-                  value={dateTime}
-                  onChange={(e) => setDateTime(e.target.value)}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  type="text"
+                  value={customEventName}
+                  onChange={(e) => setCustomEventName(e.target.value)}
+                  placeholder="Event name (optional)"
+                  style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                />
+                <input
+                  type="number"
+                  min="1"
+                  max="10"
+                  aria-label="Tickets count"
+                  value={ticketsCount}
+                  onChange={(e) => setTicketsCount(e.target.value)}
+                  placeholder="Qty"
+                  style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  aria-label="Face value"
+                  value={faceValue}
+                  onChange={(e) => setFaceValue(e.target.value)}
+                  placeholder="₹ Price"
+                  style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
                 />
               </div>
-            </div>
-
-            <input
-              type="text"
-              value={customPublicPlace}
-              onChange={(e) => setCustomPublicPlace(e.target.value)}
-              placeholder="Optional specific public landmark (e.g. Library Cafe, Main Gate)"
-              style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
-            />
-
-            {/* Phase 5 City Check Hook inside Composer */}
-            {renderComposerCityCheck && (type === 'meetup' || type === 'ticket' || (includeLocationTime && type !== 'article')) && (
-              <div style={{ marginTop: '4px' }}>
-                {renderComposerCityCheck({
-                  lat: previewLat,
-                  lng: previewLng,
-                  start: previewTime,
-                  purpose: type === 'meetup' ? purpose : type === 'ticket' ? 'ticket' : 'project',
-                  skills: type === 'project' ? skillsNeeded.split(',').map((s) => s.trim()).filter(Boolean) : [],
-                  onSelectAlternative: handleSelectAlternativePlace,
-                })}
+              <div style={{ fontSize: '11px', color: 'var(--agent-events)', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <AlertTriangle size={12} /> Face-value only · Meet at the public venue gate
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div>
-            <label htmlFor="post-tags" style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Tags (comma-separated)
-            </label>
+          {type === 'project' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '8px' }}>
+              <input
+                type="text"
+                value={skillsNeeded}
+                onChange={(e) => setSkillsNeeded(e.target.value)}
+                placeholder="Skills needed (e.g. React, Python)"
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+              />
+              <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}>
+                <option value="Hybrid (in-person + Discord)">Hybrid</option>
+                <option value="In-person (Public campus/café)">In-person</option>
+                <option value="Remote">Remote</option>
+              </select>
+            </div>
+          )}
+
+          {(type === 'meetup' || type === 'ticket') && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <select
+                aria-label="Area & Public Place"
+                value={venueIdx}
+                onChange={(e) => setVenueIdx(Number(e.target.value))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+              >
+                {BELAGAVI_AREA_VENUES.map((v, i) => (
+                  <option key={`${v.area}-${v.venue}`} value={i}>{v.area} — {v.venue}</option>
+                ))}
+              </select>
+              <input
+                type="datetime-local"
+                aria-label="Date & Time"
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+              />
+            </div>
+          )}
+
+          {/* Compact Tags + Optional Place/Link Toggle */}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               id="post-tags"
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="ml, react, concert, study"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
+              placeholder="Tags (optional, e.g. clubs, study, tech)"
+              style={{ flex: '1 1 200px', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface-raised)', color: 'var(--text-primary)', fontSize: '12px' }}
             />
+            <button
+              type="button"
+              onClick={() => {
+                const next = !showMoreOptions
+                setShowMoreOptions(next)
+                if (next && type !== 'article') setIncludeLocationTime(true)
+              }}
+              style={{
+                padding: '7px 12px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: showMoreOptions ? 'var(--bg-surface-raised)' : 'transparent',
+                color: 'var(--text-secondary)',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <MapPin size={12} color="var(--accent)" />
+              <span>{showMoreOptions ? 'Hide extra options' : '+ Place, time or link'}</span>
+            </button>
           </div>
+
+          {/* Expandable Optional Details */}
+          {showMoreOptions && (
+            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {type === 'article' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <select
+                    value={articleTopic}
+                    onChange={(e) => setArticleTopic(e.target.value)}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  >
+                    <option value="City & Campus Update">City &amp; Campus Update</option>
+                    <option value="Tech & Hackathon Brief">Tech &amp; Hackathon Brief</option>
+                    <option value="Local Guide / Article">Local Guide / Article</option>
+                    <option value="Traffic & Transit Notice">Traffic &amp; Transit Notice</option>
+                    <option value="Student Announcement">Student Announcement</option>
+                  </select>
+                  <input
+                    type="url"
+                    value={sourceLink}
+                    onChange={(e) => setSourceLink(e.target.value)}
+                    placeholder="Reference link (https://...)"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  />
+                </div>
+              )}
+
+              {type !== 'meetup' && type !== 'ticket' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <select
+                    value={venueIdx}
+                    onChange={(e) => setVenueIdx(Number(e.target.value))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  >
+                    {BELAGAVI_AREA_VENUES.map((v, i) => (
+                      <option key={`${v.area}-${v.venue}`} value={i}>{v.area} — {v.venue}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="datetime-local"
+                    value={dateTime}
+                    onChange={(e) => setDateTime(e.target.value)}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+                  />
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={customPublicPlace}
+                onChange={(e) => setCustomPublicPlace(e.target.value)}
+                placeholder="Optional landmark (e.g. Library Cafe, Main Gate)"
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12px' }}
+              />
+
+              {renderComposerCityCheck && (type === 'meetup' || type === 'ticket' || (includeLocationTime && type !== 'article')) && (
+                <div style={{ marginTop: '2px' }}>
+                  {renderComposerCityCheck({
+                    lat: previewLat,
+                    lng: previewLng,
+                    start: previewTime,
+                    purpose: type === 'meetup' ? purpose : type === 'ticket' ? 'ticket' : 'project',
+                    skills: type === 'project' ? skillsNeeded.split(',').map((s) => s.trim()).filter(Boolean) : [],
+                    onSelectAlternative: handleSelectAlternativePlace,
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {error && (
             <div role="alert" style={{ fontSize: '12px', color: '#DC2626', fontWeight: 600 }}>
@@ -571,7 +485,7 @@ export default function PostComposerModal({
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
             <span style={{ fontSize: '11px', color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldCheck size={12} color="var(--status-ok)" /> Meet only in public places
+              <ShieldCheck size={12} color="var(--status-ok)" /> No phone numbers or home addresses
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button type="button" onClick={onClose} style={{ padding: '8px 16px', borderRadius: 'var(--radius-pill)', border: '1px solid var(--border-hairline)', backgroundColor: 'transparent', color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
