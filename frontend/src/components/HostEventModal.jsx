@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { X, CalendarPlus, MapPin, Users, Tag, AlertCircle, CheckCircle } from 'lucide-react'
 import { API_BASE } from '../utils/apiConfig.js'
 import { trainAllAgentsFromActivity } from '../utils/belagaviResponder.js'
+import { dataService } from '../services/dataService.js'
 
 const VENUE_SUGGESTIONS = [
   { name: 'KLE Tech Campus, Belagavi', lat: 15.8655, lng: 74.5122 },
@@ -94,7 +95,8 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
       }
 
       setIsSuccess(true)
-      setStatusMsg('Gathering successfully registered! Event indexed into Belagavi dataset.')
+      setStatusMsg('Gathering published live! Visible immediately in Belagavi Events.')
+      dataService.syncNow?.()
       trainAllAgentsFromActivity({
         category: 'host_event',
         targetAgents: ['events', 'traffic', 'student'],
@@ -118,6 +120,24 @@ export default function HostEventModal({ isOpen, onClose, onEventCreated }) {
         }
         const updated = [localEvent, ...(Array.isArray(existing) ? existing : [])]
         localStorage.setItem('urbanpulse_hosted_events', JSON.stringify(updated))
+        try {
+          dataService.submitEvent({
+            title: payload.title,
+            category: payload.category,
+            start_datetime: payload.start_datetime,
+            end_datetime: payload.end_datetime,
+            area: 'Belagavi',
+            venue: payload.venue,
+            lat: payload.lat,
+            lng: payload.lng,
+            organiser: payload.organizer,
+            description: payload.description,
+            link: payload.link,
+            price_type: payload.is_free ? 'free' : 'paid',
+            source: payload.source || 'Community',
+            expected_attendance: payload.expected_attendance,
+          })
+        } catch {}
 
         setIsSuccess(true)
         setStatusMsg('Gathering published locally & synced to your Data Vault!')

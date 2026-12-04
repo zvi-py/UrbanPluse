@@ -205,14 +205,13 @@ export default function DiscordChatHub({
   }, [typingUsers, me, mode, activeThread?.id, activeRoom?.id, profileMap])
 
   const filteredRooms = useMemo(() => {
-    const q = sidebarSearch.trim().toLowerCase()
-    const base = rooms.slice(0, 6) // Clean essential Discord channels
+    const q = sidebarSearch.trim().toLowerCase().replace(/^#+/, '')
     if (!q) return rooms
     return rooms.filter((r) => `${r.name} ${r.topic || ''}`.toLowerCase().includes(q))
   }, [rooms, sidebarSearch])
 
   const directMessagePeers = useMemo(() => {
-    const q = sidebarSearch.trim().toLowerCase()
+    const q = sidebarSearch.trim().toLowerCase().replace(/^@+/, '')
     const others = allProfiles.filter((p) => p.username !== me)
     const threadByOther = new Map(threads.map((t) => [t.otherUsername, t]))
     const list = others.map((p) => {
@@ -351,9 +350,11 @@ export default function DiscordChatHub({
             <Search size={12} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
             <input
               type="text"
+              aria-label="Search channels or friends by name or @username"
               value={sidebarSearch}
+              onFocus={() => dataService.syncNow?.()}
               onChange={(e) => setSidebarSearch(e.target.value)}
-              placeholder="Jump to #channel or @user"
+              placeholder="Find @friend or #channel"
               style={{
                 width: '100%',
                 boxSizing: 'border-box',
@@ -414,45 +415,84 @@ export default function DiscordChatHub({
           })}
 
           <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', letterSpacing: '0.06em', padding: '12px 8px 4px' }}>
-            DIRECT MESSAGES
+            FRIENDS &amp; DIRECT MESSAGES
           </div>
           {directMessagePeers.map(({ profile, online, unreadCount, lastMessage }) => {
             const isSelected = mode === 'dm' && activeThread?.otherUsername === profile.username
+            const isFollowing = followingSet.has(profile.username)
             return (
-              <button
+              <div
                 key={profile.username}
-                type="button"
-                onClick={() => selectDm(profile.username)}
                 style={{
-                  width: '100%',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '9px',
-                  padding: '6px 8px',
+                  gap: '4px',
+                  padding: '2px 4px',
                   borderRadius: '6px',
-                  border: 'none',
                   backgroundColor: isSelected ? 'var(--agent-student-bg)' : 'transparent',
-                  color: isSelected ? 'var(--agent-student)' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
                   marginBottom: '2px',
                 }}
               >
-                <UserAvatar username={profile.username} size={26} showOnlineDot={online} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: unreadCount > 0 || isSelected ? 700 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {profile.name}
+                <button
+                  type="button"
+                  onClick={() => selectDm(profile.username)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '9px',
+                    padding: '4px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    backgroundColor: 'transparent',
+                    color: isSelected ? 'var(--agent-student)' : 'var(--text-primary)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <UserAvatar username={profile.username} size={26} showOnlineDot={online} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: unreadCount > 0 || isSelected ? 700 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {profile.name}
+                    </div>
+                    <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {lastMessage || `@${profile.username}`}
+                    </div>
                   </div>
-                  <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {lastMessage || `@${profile.username}`}
-                  </div>
-                </div>
-                {unreadCount > 0 && (
-                  <span style={{ fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: 'var(--accent)', color: '#FFFFFF' }}>
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
+                  {unreadCount > 0 && (
+                    <span style={{ fontSize: '10px', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: 'var(--accent)', color: '#FFFFFF' }}>
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  aria-label={isFollowing ? `Unfollow @${profile.username}` : `Follow @${profile.username}`}
+                  title={isFollowing ? 'Following' : 'Follow friend'}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    dataService.toggleFollow(profile.username)
+                  }}
+                  style={{
+                    flexShrink: 0,
+                    padding: '4px 7px',
+                    borderRadius: '999px',
+                    border: `1px solid ${isFollowing ? 'var(--border-hairline)' : 'var(--accent)'}`,
+                    backgroundColor: isFollowing ? 'var(--bg-surface)' : 'var(--accent)',
+                    color: isFollowing ? 'var(--text-primary)' : '#FFFFFF',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                  }}
+                >
+                  {isFollowing ? <UserCheck size={10} /> : <UserPlus size={10} />}
+                  <span>{isFollowing ? 'Following' : 'Follow'}</span>
+                </button>
+              </div>
             )
           })}
         </div>

@@ -153,6 +153,8 @@ function buildSeedSnapshot() {
   return state
 }
 
+let lastProfileResyncAt = 0
+
 function applyServerState(serverState, nextVersion, onlineUsers) {
   if (!serverState || typeof serverState !== 'object') return false
   let changed = false
@@ -168,14 +170,43 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
     }
   }
   const onlineSet = new Set((onlineUsersList || []).map((u) => String(u).toLowerCase()))
+  const activeMe = getTabScopedUsername()
+  const localProfilesBefore = readJson(STORAGE_KEYS.profiles, SEED_PROFILES)
+  const localMeProfile = activeMe
+    ? localProfilesBefore.find((p) => String(p.username || '').toLowerCase() === activeMe.toLowerCase())
+    : null
+
   SHARED_SYNC_KEY_MAP.forEach(([field, storageKey]) => {
     if (serverState[field] !== undefined) {
       let nextVal = serverState[field]
       if (field === 'profiles' && Array.isArray(nextVal)) {
+        const hasMe =
+          localMeProfile &&
+          nextVal.some((p) => String(p.username || '').toLowerCase() === localMeProfile.username.toLowerCase())
+        if (localMeProfile && !hasMe) {
+          nextVal = [localMeProfile, ...nextVal]
+          if (Date.now() - lastProfileResyncAt > 5000) {
+            lastProfileResyncAt = Date.now()
+            pushMutation('create_profile', { profile: localMeProfile, idempotentSync: true }, localMeProfile.username)
+          }
+        }
         nextVal = nextVal.map((p) => ({
           ...p,
           online: onlineSet.has(String(p.username || '').toLowerCase()),
         }))
+      }
+      if (field === 'events' && Array.isArray(nextVal)) {
+        const serverIds = new Set(nextVal.map((e) => e.id))
+        const recentLocalEvents = readJson(STORAGE_KEYS.events, []).filter(
+          (e) =>
+            String(e.id || '').startsWith('EV-USR-') &&
+            !serverIds.has(e.id) &&
+            e.created_at &&
+            Date.now() - new Date(e.created_at).getTime() < 20000
+        )
+        if (recentLocalEvents.length > 0) {
+          nextVal = [...recentLocalEvents, ...nextVal]
+        }
       }
       writeJson(storageKey, nextVal)
     }
@@ -380,9 +411,9 @@ function initRemoteSync() {
 
   setInterval(() => {
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-      if (hasLiveBackend && !wsConnected) pullRemoteState(false)
+      if (hasLiveBackend) pullRemoteState(false)
     }
-  }, 2500)
+  }, 3000)
 
   setInterval(() => {
     const me = getTabScopedUsername()
@@ -464,6 +495,11 @@ export const localStore = {
   },
 
   refreshSync() {
+    ensureSeeded()
+    return pullRemoteState(true)
+  },
+
+  syncNow() {
     ensureSeeded()
     return pullRemoteState(true)
   },
@@ -648,12 +684,12 @@ export const localStore = {
     ensureSeeded()
     const profiles = readJson(STORAGE_KEYS.profiles, SEED_PROFILES)
     const blocked = this.getBlockedUsers()
-    const query = q.trim().toLowerCase()
+    const query = q.trim().toLowerCase().replace(/^@+/, '')
     return profiles
       .filter((p) => !blocked.includes(p.username))
       .filter((p) => {
         if (!query) return true
-        const haystack = `${p.username} ${p.name} ${p.college} ${p.branch} ${(p.skills || []).join(' ')} ${(p.interests || []).join(' ')}`.toLowerCase()
+        const haystack = `${p.username} ${p.name} ${p.college} ${p.branch} ${p.headline || ''} ${(p.interests || []).join(' ')}`.toLowerCase()
         return haystack.includes(query)
       })
   },
@@ -999,7 +1035,9 @@ export const localStore = {
     onlyInterested = false,
   } = {}) {
     ensureSeeded()
-    const events = readJson(STORAGE_KEYS.events, SEED_EVENTS)
+    const rawEvents = readJson(STORAGE_KEYS.events, SEED_EVENTS)
+    // Filter out legacy fictional placeholder seed IDs (EV-101..EV-125) cached in older browsers
+    const events = rawEvents.filter((e) => !/^EV-1(0[1-9]|1[0-9]|2[0-5])$/.test(String(e?.id || '')))
     const me = this.getCurrentUsername()
     const now = new Date()
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -1042,11 +1080,21 @@ export const localStore = {
       .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime))
   },
 
-  toggleInterestedEvent(eventId) {
+  toggleInterestedEvent(eventId, eventSnapshot = null) {
     ensureSeeded()
     const me = this.getCurrentUsername() || 'guest'
     const events = readJson(STORAGE_KEYS.events, SEED_EVENTS)
-    const idx = events.findIndex((e) => e.id === eventId)
+    let idx = events.findIndex((e) => e.id === eventId)
+    if (idx === -1 && eventSnapshot) {
+      const seededEv = {
+        ...eventSnapshot,
+        id: eventId,
+        status: 'approved',
+        interested_users: [],
+      }
+      events.unshift(seededEv)
+      idx = 0
+    }
     if (idx === -1) return false
     const list = events[idx].interested_users || []
     let interested = false
@@ -1080,37 +1128,72 @@ export const localStore = {
     const expectedSize = payload.expected_size || 'medium'
     const expectedAttendance = Number(payload.expected_attendance) || sizeToAttendance[expectedSize] || 200
 
+    const eventPayload = {
+      title,
+      category: payload.category || 'Meetup',
+      start_datetime: payload.start_datetime,
+      end_datetime: payload.end_datetime || new Date(new Date(payload.start_datetime).getTime() + 3 * 3600 * 1000).toISOString(),
+      area: sanitizeText(payload.area || 'Camp', 80),
+      venue: sanitizeText(payload.venue || 'Belagavi Campus', 140),
+      lat: Number(payload.lat) || 15.8497,
+      lng: Number(payload.lng) || 74.4977,
+      organiser: sanitizeText(payload.organiser || 'Community Organiser', 100),
+      description,
+      link: sanitizeUrl(payload.link || ''),
+      image: sanitizeUrl(payload.image || ''),
+      price_type: payload.price_type === 'paid' ? 'paid' : 'free',
+      price_amount: payload.price_type === 'paid' ? Number(payload.price_amount) || 100 : 0,
+      source: payload.source && payload.source !== 'Direct' ? sanitizeText(payload.source, 40) : 'Community',
+      expected_size: expectedSize,
+      expected_attendance: expectedAttendance,
+    }
+
+    const approvedEvent = {
+      id: `EV-USR-${Date.now()}`,
+      ...eventPayload,
+      status: 'approved',
+      verified: true,
+      submitted_by: me,
+      interested_users: [me],
+      created_at: new Date().toISOString(),
+    }
+
     const sub = {
       id: `sub-${Date.now()}`,
       submitted_by: me,
-      status: 'pending',
-      created_at: new Date().toISOString(),
-      payload: {
-        title,
-        category: payload.category || 'Meetup',
-        start_datetime: payload.start_datetime,
-        end_datetime: payload.end_datetime || new Date(new Date(payload.start_datetime).getTime() + 3 * 3600 * 1000).toISOString(),
-        area: sanitizeText(payload.area || 'Camp', 80),
-        venue: sanitizeText(payload.venue || 'Belagavi Campus', 140),
-        lat: Number(payload.lat) || 15.8497,
-        lng: Number(payload.lng) || 74.4977,
-        organiser: sanitizeText(payload.organiser || 'Student Organiser', 100),
-        description,
-        link: sanitizeUrl(payload.link || ''),
-        image: sanitizeUrl(payload.image || ''),
-        price_type: payload.price_type === 'paid' ? 'paid' : 'free',
-        price_amount: payload.price_type === 'paid' ? Number(payload.price_amount) || 100 : 0,
-        source: payload.source || 'Direct',
-        expected_size: expectedSize,
-        expected_attendance: expectedAttendance,
-      },
+      status: 'approved',
+      reviewed_by: 'open-community',
+      reviewed_at: new Date().toISOString(),
+      created_at: approvedEvent.created_at,
+      payload: eventPayload,
     }
+
+    const events = readJson(STORAGE_KEYS.events, SEED_EVENTS)
+    writeJson(STORAGE_KEYS.events, [approvedEvent, ...events])
 
     const subs = readJson(STORAGE_KEYS.eventSubmissions, [])
     writeJson(STORAGE_KEYS.eventSubmissions, [sub, ...subs])
-    pushMutation('submit_event', { submission: sub }, me)
+    pushMutation('submit_event', { submission: sub, approvedEvent }, me)
+
+    if (['large', 'very large'].includes(approvedEvent.expected_size) || approvedEvent.expected_attendance >= 400) {
+      const rooms = readJson(STORAGE_KEYS.rooms, SEED_ROOMS)
+      const slug = approvedEvent.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 26)
+      if (!rooms.some((r) => r.eventId === approvedEvent.id || r.slug === slug)) {
+        const autoRoom = {
+          id: `event-${approvedEvent.id}`,
+          slug,
+          name: `#${slug}`,
+          topic: `Event chat for ${approvedEvent.title} (${approvedEvent.area})`,
+          eventId: approvedEvent.id,
+          isAutoEvent: true,
+        }
+        writeJson(STORAGE_KEYS.rooms, [...rooms, autoRoom])
+        pushMutation('create_room', { room: autoRoom }, me)
+      }
+    }
+
     notifyChange()
-    return sub
+    return { ...sub, event: approvedEvent }
   },
 
   listEventSubmissions() {

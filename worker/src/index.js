@@ -1,6 +1,7 @@
 import {
   buildCorridorsForNow,
   fetchLiveBelagaviTelemetry,
+  fetchLiveRealEvents,
   getIstClock,
 } from './belagaviData.js'
 import {
@@ -213,6 +214,15 @@ export default {
       return jsonResponse({ ok: true, online_users })
     }
 
+    if (path === '/api/community/profiles' && request.method === 'GET') {
+      const q = String(url.searchParams.get('q') || '').trim().replace(/^@/, '').toLowerCase()
+      const dbData = await loadCommunityDb(env.DB, null)
+      const list = (dbData.state?.profiles || []).filter((p) =>
+        !q || `${p.name || ''} ${p.username || ''} ${p.college || ''} ${p.bio || ''}`.toLowerCase().includes(q)
+      )
+      return jsonResponse({ ok: true, profiles: list, online_users: dbData.online_users })
+    }
+
     // --- Traffic & Telemetry Routes ---
     if (path === '/api/traffic/status' && request.method === 'GET') {
       const repRes = await env.DB.prepare('SELECT corridor_name, report_type, note, reporter, created_at FROM traffic_reports ORDER BY created_at DESC LIMIT 10').all().catch(() => ({ results: [] }))
@@ -296,56 +306,110 @@ export default {
       return jsonResponse({ ok: true, id })
     }
 
-    // --- Overview & Events ---
+    // --- Overview & Events (Real Live Unstop + Campus Portals + Community Events in D1) ---
     if (path === '/api/events/nearby' && request.method === 'GET') {
-      const dbData = await loadCommunityDb(env.DB, null)
-      const events = (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      const [dbData, realEvents] = await Promise.all([
+        loadCommunityDb(env.DB, null),
+        fetchLiveRealEvents(),
+      ])
+      const communityEvents = (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      const seen = new Set()
+      const combined = [...communityEvents, ...realEvents].filter((ev) => {
+        const key = String(ev.id || ev.event_id || ev.title || '').toLowerCase()
+        if (!key || seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
       return jsonResponse({
         status: 'ok',
-        source: 'd1_events_hub',
-        count: events.length,
-        data: { events },
+        source: 'live_unstop_and_d1',
+        count: combined.length,
+        data: { events: combined },
       })
+    }
+
+    if (path === '/api/events/import-link' && request.method === 'POST') {
+      const body = await readJsonBody(request)
+      const rawUrl = String(body?.url || '').trim()
+      if (!/^https?:\/\//i.test(rawUrl)) {
+        return jsonResponse({ ok: false, message: 'Only http/https event URLs are supported.' }, 400)
+      }
+      try {
+        const u = new URL(rawUrl)
+        const host = u.hostname.toLowerCase()
+        if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.')) {
+          return jsonResponse({ ok: false, message: 'Private/local URLs are not allowed.' }, 400)
+        }
+        const source = host.includes('instagram') ? 'Instagram'
+          : host.includes('linkedin') ? 'LinkedIn'
+          : host.includes('devfolio') ? 'Devfolio'
+          : host.includes('unstop') ? 'Unstop'
+          : 'Direct'
+        const res = await fetch(rawUrl, { headers: { 'User-Agent': 'UrbanPulse-LinkPreview/1.0' } })
+        const html = res.ok ? await res.text() : ''
+        const pickMeta = (prop) => {
+          const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, 'i'))
+            || html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, 'i'))
+          return m ? m[1].trim() : ''
+        }
+        const titleTag = (html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1]?.trim() || ''
+        const title = pickMeta('og:title') || titleTag
+        const description = pickMeta('og:description') || pickMeta('description')
+        const image = pickMeta('og:image')
+        return jsonResponse({
+          ok: Boolean(title || description),
+          source,
+          title: title.slice(0, 140),
+          description: description.slice(0, 400),
+          image,
+          message: title ? 'Imported event details from link.' : 'Link attached — enter event details below.',
+        })
+      } catch {
+        return jsonResponse({ ok: false, message: 'Could not auto-fetch link preview — enter details manually below.' })
+      }
     }
 
     if (path === '/api/events' && request.method === 'POST') {
       const body = await readJsonBody(request)
       const ev = {
-        id: `ev-${Date.now()}`,
+        id: `EV-${Date.now()}`,
+        event_id: `EV-${Date.now()}`,
         title: String(body.title || 'Belagavi Gathering').trim(),
-        category: body.category || 'meetup',
+        category: body.category || 'Meetup',
         venue: body.venue || body.area || 'Belagavi',
         area: body.area || 'Tilakwadi',
-        start: body.start || body.start_datetime || new Date().toISOString(),
-        end: body.end || body.end_datetime || '',
+        lat: Number(body.lat) || 15.8497,
+        lng: Number(body.lng) || 74.4977,
+        start_datetime: body.start || body.start_datetime || new Date().toISOString(),
+        end_datetime: body.end || body.end_datetime || '',
         description: body.description || '',
-        organizer: body.organizer || 'Community Member',
-        source: 'Community',
+        organiser: body.organizer || body.organiser || 'Community Member',
+        organizer: body.organizer || body.organiser || 'Community Member',
+        link: body.link || '',
+        source: body.source || 'Campus',
         is_free: body.is_free !== false,
+        price_type: body.is_free === false ? 'paid' : 'free',
+        price_amount: Number(body.price_amount || 0),
+        expected_attendance: Number(body.expected_attendance || 100),
         status: 'approved',
         interested_users: [],
       }
-      const res = await mutateCommunityDb(env.DB, 'review_submission', 'system', {
-        subId: `auto-${ev.id}`,
-        decision: 'approved',
-        approvedEvent: ev,
-      })
-      if (!res.ok) {
-        // Insert straight into community_state.events if no pending submission
-        const dbData = await loadCommunityDb(env.DB, null)
-        const state = dbData.state
-        state.events.unshift(ev)
-        await seedCommunityDb(env.DB, state)
+      const res = await mutateCommunityDb(env.DB, 'publish_event', body?.actor || 'community', { event: ev })
+      if (res.ok) {
+        ctx.waitUntil(broadcastHubSync(env, { type: 'sync', version: res.version, online_users: res.online_users, state: res.state }))
       }
       return jsonResponse({ ok: true, event: ev })
     }
 
     if (path === '/api/overview' && request.method === 'GET') {
-      const [dbData, liveTelemetry, tReps] = await Promise.all([
+      const [dbData, liveTelemetry, realEvents, tReps] = await Promise.all([
         loadCommunityDb(env.DB, null),
         fetchLiveBelagaviTelemetry(),
+        fetchLiveRealEvents(),
         env.DB.prepare('SELECT corridor_name, report_type, note, reporter FROM traffic_reports ORDER BY created_at DESC LIMIT 8').all().catch(() => ({ results: [] })),
       ])
+      const communityEvents = (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      const combinedEvents = [...communityEvents, ...realEvents]
       const locations = buildCorridorsForNow(tReps?.results || [])
       const avgScore = Number((locations.reduce((s, l) => s + l.congestion_score, 0) / locations.length).toFixed(2))
       return jsonResponse({
@@ -368,7 +432,7 @@ export default {
             locations,
           },
           events: {
-            events: (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved'),
+            events: combinedEvents,
           },
           student: {
             matches: (dbData.state?.profiles || []).slice(0, 12),

@@ -129,7 +129,7 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
         source,
         expected_size: expectedSize,
       })
-      setSuccessMsg('Submitted to the review queue! A moderator or admin can approve it to publish live.')
+      setSuccessMsg('Published live to Belagavi Events! Everyone in the community can see it right now.')
       if (onSubmitted) onSubmitted(sub)
       setTimeout(() => {
         setSuccessMsg('')
@@ -468,7 +468,7 @@ export default function SubmitEventModal({ isOpen, onClose, onSubmitted }) {
               type="submit"
               style={{ padding: '9px 20px', borderRadius: 'var(--radius-pill)', border: 'none', backgroundColor: 'var(--accent)', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
             >
-              Submit for Review
+              Publish Event Live
             </button>
           </div>
         </form>

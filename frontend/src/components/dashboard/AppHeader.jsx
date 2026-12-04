@@ -40,7 +40,12 @@ export default function AppHeader({
   const [currentTime, setCurrentTime] = useState(() => new Date())
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [communityTick, setCommunityTick] = useState(0)
   const searchWrapRef = useRef(null)
+
+  useEffect(() => {
+    return dataService.subscribe(() => setCommunityTick((t) => t + 1))
+  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -66,11 +71,17 @@ export default function AppHeader({
     }
   }, [])
 
+  const followingSet = useMemo(() => {
+    const me = currentProfile?.username || dataService.getCurrentUsername()
+    return new Set(me ? dataService.getFollowing(me) : [])
+  }, [currentProfile?.username, communityTick])
+
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return { accounts: [], events: [], posts: [], places: [], total: 0 }
 
-    const profiles = dataService.listProfiles({ q }).slice(0, 4)
+    const accountQuery = q.replace(/^@+/, '')
+    const profiles = dataService.listProfiles({ q: accountQuery }).slice(0, 6)
 
     const hubEvents = dataService.listEvents({ q })
     const seenEventTitles = new Set(hubEvents.map((e) => (e.title || '').toLowerCase()))
@@ -106,7 +117,7 @@ export default function AppHeader({
     const places = [...roadMatches, ...wardMatches].slice(0, 4)
     const total = profiles.length + events.length + posts.length + places.length
     return { accounts: profiles, events, posts, places, total }
-  }, [searchQuery, backendEvents, trafficLocations])
+  }, [searchQuery, backendEvents, trafficLocations, communityTick])
 
   const handleSelectItem = (kind, item) => {
     const qText = searchQuery.trim()
@@ -230,7 +241,10 @@ export default function AppHeader({
               type="text"
               aria-label="Global search for events, accounts, posts, and Belagavi areas"
               value={searchQuery}
-              onFocus={() => setSearchOpen(true)}
+              onFocus={() => {
+                setSearchOpen(true)
+                dataService.syncNow?.()
+              }}
               onChange={(e) => {
                 setSearchQuery(e.target.value)
                 setSearchOpen(true)
@@ -289,35 +303,73 @@ export default function AppHeader({
                       <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
                         Accounts
                       </div>
-                      {searchResults.accounts.map((acc) => (
-                        <button
-                          key={acc.username}
-                          type="button"
-                          onClick={() => handleSelectItem('account', acc)}
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '9px',
-                            padding: '7px 8px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <User size={14} color="var(--agent-student, #265B9A)" />
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {acc.name} <span style={{ fontWeight: 500, color: 'var(--text-dim)' }}>@{acc.username}</span>
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {acc.college} · {(acc.skills || []).slice(0, 3).join(', ')}
-                            </div>
+                      {searchResults.accounts.map((acc) => {
+                        const isMe = (currentProfile?.username || dataService.getCurrentUsername()) === acc.username
+                        const isFollowing = followingSet.has(acc.username)
+                        return (
+                          <div
+                            key={acc.username}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '3px 4px',
+                              borderRadius: '8px',
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleSelectItem('account', acc)}
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                textAlign: 'left',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '9px',
+                                padding: '5px 6px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                backgroundColor: 'transparent',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <User size={14} color="var(--agent-student, #265B9A)" />
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {acc.name} <span style={{ fontWeight: 500, color: 'var(--text-dim)' }}>@{acc.username}</span>
+                                </div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {acc.college}{acc.branch ? ` · ${acc.branch}` : ''}
+                                </div>
+                              </div>
+                            </button>
+                            {!isMe && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  dataService.toggleFollow(acc.username)
+                                  setCommunityTick((t) => t + 1)
+                                }}
+                                style={{
+                                  flexShrink: 0,
+                                  padding: '4px 10px',
+                                  borderRadius: 'var(--radius-pill)',
+                                  border: `1px solid ${isFollowing ? 'var(--border-hairline)' : 'var(--accent)'}`,
+                                  backgroundColor: isFollowing ? 'var(--bg-surface-raised)' : 'var(--accent)',
+                                  color: isFollowing ? 'var(--text-primary)' : '#fff',
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {isFollowing ? 'Following' : '+ Follow'}
+                              </button>
+                            )}
                           </div>
-                        </button>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
 

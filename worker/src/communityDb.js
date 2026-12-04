@@ -255,15 +255,37 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
   }
 }
 
+const DEFAULT_ROOMS = [
+  { id: 'general', slug: 'general', name: '#general', topic: 'Campus hangouts, intros & everyday Belagavi chat', eventId: null, isAutoEvent: false },
+  { id: 'hackathons', slug: 'hackathons', name: '#hackathons', topic: 'Find teammates, share Devfolio/Unstop links & prep', eventId: null, isAutoEvent: false },
+  { id: 'tickets', slug: 'tickets', name: '#tickets-and-passes', topic: 'Face-value extra concert & fest passes only', eventId: null, isAutoEvent: false },
+  { id: 'projects', slug: 'projects', name: '#project-partners', topic: 'Team up across SGBIT, KLE Tech, KLS GIT & VTU', eventId: null, isAutoEvent: false },
+  { id: 'study', slug: 'study', name: '#study-spots', topic: 'Quiet Belagavi libraries, cafes & exam notes', eventId: null, isAutoEvent: false },
+]
+
 export async function seedCommunityDb(db, incomingState) {
   const existing = await db.prepare('SELECT version, updated_at, state_json FROM community_state WHERE id = 1').first()
   if (existing && Number(existing.version) > 0) {
     const online_users = await getOnlineUsers(db)
+    const curState = normalizeState(JSON.parse(existing.state_json))
+    let changed = false
+    if (!curState.rooms || curState.rooms.length === 0) {
+      curState.rooms = incomingState?.rooms?.length ? incomingState.rooms : DEFAULT_ROOMS
+      changed = true
+    }
+    if (changed) {
+      const nextV = Number(existing.version) + 1
+      await db
+        .prepare('UPDATE community_state SET version=?, updated_at=?, state_json=? WHERE id=1')
+        .bind(nextV, new Date().toISOString(), JSON.stringify(curState))
+        .run()
+      return { ok: true, version: nextV, online_users, state: curState }
+    }
     return {
       ok: true,
       version: Number(existing.version),
       online_users,
-      state: normalizeState(JSON.parse(existing.state_json)),
+      state: curState,
     }
   }
 
@@ -295,7 +317,15 @@ function applyMutation(state, op, rawActor, payload = {}) {
     const profile = { ...(payload.profile || {}) }
     const uname = String(profile.username || '').trim().toLowerCase()
     if (!uname) return { ok: false, error: 'Missing username' }
-    if (state.profiles.some((p) => String(p.username || '').toLowerCase() === uname)) {
+    if (!state.rooms || state.rooms.length === 0) {
+      state.rooms = [...DEFAULT_ROOMS]
+    }
+    const existingIdx = state.profiles.findIndex((p) => String(p.username || '').toLowerCase() === uname)
+    if (existingIdx >= 0) {
+      // If an idempotent auto-sync re-submits the existing profile, keep existing record cleanly
+      if (payload.idempotentSync) {
+        return { ok: true, profile: state.profiles[existingIdx] }
+      }
       return { ok: false, error: `@${uname} is already taken.` }
     }
     profile.username = uname
@@ -383,10 +413,25 @@ function applyMutation(state, op, rawActor, payload = {}) {
     return { ok: true, interested: true }
   }
 
+  if (op === 'publish_event') {
+    const ev = { ...(payload.event || {}) }
+    if (!ev.id) ev.id = `EV-${Date.now()}`
+    ev.status = 'approved'
+    if (!state.events.some((e) => e.id === ev.id)) {
+      state.events.unshift(ev)
+    }
+    return { ok: true, event: ev }
+  }
+
   if (op === 'submit_event') {
     const sub = { ...(payload.submission || {}) }
     if (!sub.id) return { ok: false, error: 'Missing submission id' }
     if (!state.eventSubmissions.some((s) => s.id === sub.id)) state.eventSubmissions.unshift(sub)
+    if (payload.approvedEvent && typeof payload.approvedEvent === 'object') {
+      if (!state.events.some((e) => e.id === payload.approvedEvent.id)) {
+        state.events.unshift(payload.approvedEvent)
+      }
+    }
     return { ok: true, submission: sub }
   }
 

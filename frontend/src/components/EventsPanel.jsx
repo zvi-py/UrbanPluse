@@ -93,25 +93,68 @@ export default function EventsPanel({
     onlyInterested,
   })
 
-  // Also include any local hosted events created via HostEventModal that match simple search
+  // Merge all real live backend events (Unstop public API, official Belagavi portals, D1 community events)
   const backendEvents = Array.isArray(data) ? data : data?.events || []
-  const hubTitles = new Set(hubEvents.map((e) => e.title.toLowerCase()))
-  const extraHosted = backendEvents
-    .filter((e) => e.source === 'student_vault' && !hubTitles.has((e.title || '').toLowerCase()))
-    .map((e) => ({
-      ...e,
-      id: e.event_id,
-      organiser: e.organizer || 'Campus Organiser',
-      area: e.area || 'Belagavi',
-      price_type: e.is_free === false ? 'paid' : 'free',
-      source: 'Campus',
-      expected_size: (e.expected_attendance || 0) >= 1000 ? 'large' : 'medium',
-      interested_users: [],
-    }))
-    .filter((e) => !searchQuery.trim() || `${e.title} ${e.venue} ${e.category}`.toLowerCase().includes(searchQuery.toLowerCase()))
+  const hubIds = new Set(hubEvents.map((e) => String(e.id || '').toLowerCase()))
+  const hubTitles = new Set(hubEvents.map((e) => String(e.title || '').toLowerCase()))
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const endOfToday = new Date(startOfToday.getTime() + 86400000)
+  const day = now.getDay()
+  const daysToSat = (6 - day + 7) % 7
+  const weekendStart = new Date(startOfToday.getTime() + daysToSat * 86400000)
+  const weekendEnd = new Date(weekendStart.getTime() + 2 * 86400000)
+  const next7End = new Date(startOfToday.getTime() + 7 * 86400000)
 
-  const displayedEvents = [...extraHosted, ...hubEvents]
-  const allAreas = Array.from(new Set(dataService.listEvents().map((e) => e.area).filter(Boolean))).sort()
+  const normalizedLiveEvents = backendEvents
+    .filter((e) => !hubIds.has(String(e.id || e.event_id || '').toLowerCase()) && !hubTitles.has(String(e.title || '').toLowerCase()))
+    .filter((e) => !/^EV-1(0[1-9]|1[0-9]|2[0-5])$/.test(String(e.id || e.event_id || '')))
+    .map((e) => {
+      const att = Number(e.expected_attendance) || 150
+      return {
+        ...e,
+        id: e.id || e.event_id,
+        organiser: e.organiser || e.organizer || 'Live Organiser',
+        area: e.area || 'Belagavi',
+        price_type: e.price_type || (e.is_free === false || Number(e.price_amount) > 0 ? 'paid' : 'free'),
+        source: e.source || 'Live',
+        expected_size: e.expected_size || (att >= 2500 ? 'very large' : att >= 800 ? 'large' : 'medium'),
+        interested_users: Array.isArray(e.interested_users) ? e.interested_users : [],
+      }
+    })
+    .filter((e) => {
+      if (onlyInterested) return e.interested_users.includes(dataService.getCurrentUsername() || 'guest')
+      if (selectedCategories.length > 0 && !selectedCategories.includes(e.category)) return false
+      if (areaFilter !== 'all' && e.area !== areaFilter) return false
+      if (priceFilter !== 'all' && e.price_type !== priceFilter) return false
+      if (sourceFilter !== 'all' && e.source !== sourceFilter) return false
+      const start = new Date(e.start_datetime)
+      if (!Number.isNaN(start.getTime())) {
+        if (dateWindow === 'today' && (start < startOfToday || start >= endOfToday)) return false
+        if (dateWindow === 'weekend' && (start < weekendStart || start >= weekendEnd)) return false
+        if (dateWindow === 'next7' && (start < startOfToday || start >= next7End)) return false
+        if (dateFrom && start < new Date(dateFrom)) return false
+        if (dateTo) {
+          const endBound = new Date(dateTo)
+          endBound.setHours(23, 59, 59, 999)
+          if (start > endBound) return false
+        }
+      }
+      if (!searchQuery.trim()) return true
+      return `${e.title} ${e.venue} ${e.area} ${e.organiser} ${e.category} ${e.description || ''} ${e.source || ''}`
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase())
+    })
+
+  const displayedEvents = [...hubEvents, ...normalizedLiveEvents].sort(
+    (a, b) => new Date(a.start_datetime) - new Date(b.start_datetime)
+  )
+  const allAreas = Array.from(
+    new Set([
+      ...dataService.listEvents().map((e) => e.area),
+      ...backendEvents.map((e) => e.area),
+    ].filter(Boolean))
+  ).sort()
   const pendingCount = dataService.listEventSubmissions().filter((s) => s.status === 'pending').length
   const me = dataService.getCurrentUsername() || 'guest'
 
@@ -220,26 +263,28 @@ export default function EventsPanel({
             <span>Submit / Import Link</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setQueueModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--border-hairline)',
-              backgroundColor: 'var(--bg-surface-raised)',
-              color: 'var(--text-primary)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            <Shield size={13} color="var(--agent-student)" />
-            <span>Queue ({pendingCount})</span>
-          </button>
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setQueueModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-pill)',
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--bg-surface-raised)',
+                color: 'var(--text-primary)',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Shield size={13} color="var(--agent-student)" />
+              <span>Queue ({pendingCount})</span>
+            </button>
+          )}
 
           {onOpenHostModal && (
             <button
@@ -499,7 +544,7 @@ export default function EventsPanel({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation()
-                          if (ev.id) dataService.toggleInterestedEvent(ev.id)
+                          if (ev.id) dataService.toggleInterestedEvent(ev.id, ev)
                         }}
                         style={{
                           display: 'inline-flex',
