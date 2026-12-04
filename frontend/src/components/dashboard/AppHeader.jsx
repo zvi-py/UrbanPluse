@@ -210,9 +210,9 @@ export default function AppHeader({
       </div>
 
       {/* Left: Global Search Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+      <div className="app-header-search-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
         {/* Global Search Bar for Events, Accounts, Posts, Roads & Wards */}
-        <div ref={searchWrapRef} data-tour-id="global-search" style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
+        <div ref={searchWrapRef} className="app-header-search-wrap" data-tour-id="global-search" style={{ position: 'relative', flex: 1, maxWidth: '410px', minWidth: '120px' }}>
           <div
             style={{
               display: 'flex',
@@ -260,13 +260,14 @@ export default function AppHeader({
 
           {searchOpen && searchQuery.trim().length > 0 && (
             <div
+              className="app-header-search-dropdown"
               role="listbox"
               aria-label="Global search results"
               style={{
                 position: 'absolute',
                 top: 'calc(100% + 6px)',
                 left: 0,
-                width: 'min(410px, 88vw)',
+                width: 'min(410px, 100%)',
                 maxHeight: '420px',
                 overflowY: 'auto',
                 backgroundColor: 'var(--bg-surface)',
@@ -442,7 +443,7 @@ export default function AppHeader({
       </div>
 
       {/* Right Controls: Clock, Theme Toggle, Bell, Profile, Lock */}
-      <div data-tour-id="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+      <div className="app-header-actions" data-tour-id="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
         {/* Live Date & Time Clock (Real-time IST) */}
         <div
           className="desktop-only"

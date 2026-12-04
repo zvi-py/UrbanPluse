@@ -5,6 +5,7 @@ import {
   CalendarPlus,
   Navigation,
   MessageSquare,
+  Leaf,
 } from 'lucide-react'
 
 export default function MobileBottomNav({
@@ -23,19 +24,11 @@ export default function MobileBottomNav({
     },
     {
       id: 'student',
-      label: 'Community',
+      label: 'Chat',
       icon: MessageSquare,
       color: 'var(--agent-student)',
       activeColor: 'var(--agent-student)',
       activeBg: 'var(--agent-student-bg)',
-    },
-    {
-      id: 'post',
-      label: 'Post',
-      icon: CalendarPlus,
-      isAction: true,
-      color: '#FFFFFF',
-      bgColor: 'var(--agent-traffic)',
     },
     {
       id: 'events',
@@ -46,12 +39,28 @@ export default function MobileBottomNav({
       activeBg: 'var(--agent-events-bg)',
     },
     {
+      id: 'post',
+      label: 'Post',
+      icon: CalendarPlus,
+      isAction: true,
+      color: '#FFFFFF',
+      bgColor: 'var(--agent-traffic)',
+    },
+    {
       id: 'traffic',
       label: 'Traffic',
       icon: Navigation,
       color: 'var(--agent-traffic)',
       activeColor: 'var(--agent-traffic)',
       activeBg: 'var(--agent-traffic-bg)',
+    },
+    {
+      id: 'environment',
+      label: 'Climate',
+      icon: Leaf,
+      color: 'var(--agent-env, #5D673B)',
+      activeColor: 'var(--agent-env, #5D673B)',
+      activeBg: 'rgba(93, 103, 59, 0.12)',
     },
   ]
 
@@ -85,8 +94,8 @@ export default function MobileBottomNav({
               key={t.id}
               onClick={onOpenHostModal}
               style={{
-                width: '44px',
-                height: '44px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '50%',
                 backgroundColor: t.bgColor,
                 color: t.color,
@@ -96,12 +105,13 @@ export default function MobileBottomNav({
                 justifyContent: 'center',
                 boxShadow: '0 4px 14px rgba(147, 4, 0, 0.35)',
                 cursor: 'pointer',
-                transform: 'translateY(-8px)',
+                transform: 'translateY(-6px)',
                 transition: 'all 0.15s ease',
+                flexShrink: 0,
               }}
               title="Post Campus Event"
             >
-              <IconComponent size={20} />
+              <IconComponent size={18} />
             </button>
           )
         }

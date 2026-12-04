@@ -46,7 +46,19 @@ export default function App() {
     } catch {}
     return 'home'
   }) // 'home' | 'student' | 'events' | 'traffic' | 'environment'
-  const handleSelectTab = useCallback((tab) => setActiveTab(normalizeTab(tab)), [])
+  const handleSelectTab = useCallback((tab) => {
+    setActiveTab(normalizeTab(tab))
+    if (typeof window !== 'undefined') {
+      try {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      } catch {
+        window.scrollTo(0, 0)
+      }
+      document.querySelectorAll('.app-main-column, .app-tab-stage').forEach((el) => {
+        el.scrollTop = 0
+      })
+    }
+  }, [])
   const [isHostModalOpen, setIsHostModalOpen] = useState(false)
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false)
   const [isDataVaultOpen, setIsDataVaultOpen] = useState(false)
@@ -445,7 +457,7 @@ export default function App() {
           )}
 
           {activeTab === 'student' && (
-            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+            <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                   Belagavi Community &amp; Chat
@@ -495,7 +507,7 @@ export default function App() {
           )}
 
           {activeTab === 'events' && (
-            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+            <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                   Belagavi Events &amp; Gatherings
@@ -532,7 +544,7 @@ export default function App() {
           )}
 
           {activeTab === 'traffic' && (
-            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+            <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>Belagavi Live Traffic &amp; Corridors</h2>
                 <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
@@ -551,7 +563,7 @@ export default function App() {
           )}
 
           {activeTab === 'environment' && (
-            <div style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
+            <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                   Belagavi Air Quality, Weather &amp; Quiet Spots

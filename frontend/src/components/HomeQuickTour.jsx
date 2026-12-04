@@ -211,7 +211,8 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
   // Compute safe viewport position for the popover card next to the spotlight
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
-  const cardW = Math.min(370, vw - 32)
+  const isPhone = vw <= 768
+  const cardW = Math.min(370, vw - 24)
   const estCardH = 265
 
   let cardStyle = {
@@ -220,24 +221,29 @@ export default function HomeQuickTour({ isOpen, onClose, userName = '' }) {
     left: '50%',
     transform: 'translate(-50%, -50%)',
     width: `${cardW}px`,
+    maxHeight: 'calc(100vh - 28px)',
+    overflowY: 'auto',
   }
 
   if (targetRect) {
-    const spaceBelow = vh - (targetRect.top + targetRect.height)
-    const spaceAbove = targetRect.top
+    const bottomSafe = isPhone ? 84 : 16
+    const spaceBelow = vh - (targetRect.top + targetRect.height) - bottomSafe
+    const spaceAbove = targetRect.top - 12
     let topPos
-    if (spaceBelow >= estCardH + 22 || spaceBelow >= spaceAbove) {
-      topPos = Math.min(vh - estCardH - 16, targetRect.top + targetRect.height + 14)
+    if (spaceBelow >= estCardH + 14 || spaceBelow >= spaceAbove) {
+      topPos = Math.min(vh - estCardH - bottomSafe, targetRect.top + targetRect.height + 12)
     } else {
-      topPos = Math.max(16, targetRect.top - estCardH - 14)
+      topPos = Math.max(12, targetRect.top - estCardH - 12)
     }
     const idealLeft = targetRect.left + targetRect.width / 2 - cardW / 2
-    const leftPos = Math.max(16, Math.min(vw - cardW - 16, idealLeft))
+    const leftPos = Math.max(12, Math.min(vw - cardW - 12, idealLeft))
     cardStyle = {
       position: 'fixed',
-      top: `${Math.round(topPos)}px`,
+      top: `${Math.max(12, Math.round(topPos))}px`,
       left: `${Math.round(leftPos)}px`,
       width: `${cardW}px`,
+      maxHeight: 'calc(100vh - 28px)',
+      overflowY: 'auto',
       transition: 'top 0.24s ease, left 0.24s ease',
     }
   }

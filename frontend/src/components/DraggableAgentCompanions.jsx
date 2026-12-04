@@ -873,7 +873,62 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  if (isMobile) return null
+  if (isMobile) {
+    return (
+      <div
+        aria-label="Belagavi AI Guides"
+        style={{
+          position: 'fixed',
+          bottom: '70px',
+          right: '12px',
+          zIndex: 9985,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '5px 8px',
+          borderRadius: '999px',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-hairline)',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14)',
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        {MASCOT_CONFIGS.map((agent, idx) => (
+          <button
+            key={agent.id}
+            type="button"
+            onClick={() => {
+              if (onOpenChat) onOpenChat(agent.id)
+            }}
+            title={agent.name}
+            aria-label={`Chat with ${agent.name}`}
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              border: `1.5px solid ${agent.colorCode}44`,
+              backgroundColor: agent.lightBg,
+              padding: '2px',
+              cursor: 'pointer',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <div className="upm-bob" style={{ width: '28px', height: '28px', '--blink-delay': `${-(idx * 1.15).toFixed(2)}s` }}>
+              <img src={agent.bodyImg || agent.img} alt={agent.name} className="upm-img-body" draggable={false} />
+              {agent.eyesImg && (
+                <div className="upm-eye-blink-layer">
+                  <img src={agent.eyesImg} alt="" aria-hidden="true" className="upm-img-eyes" draggable={false} />
+                </div>
+              )}
+            </div>
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   if (!isVisible) {
     return (

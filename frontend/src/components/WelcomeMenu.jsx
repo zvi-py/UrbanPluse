@@ -106,6 +106,7 @@ export default function WelcomeMenu({
 
   return (
     <div
+      className="welcome-menu-wrap"
       style={{
         flex: 1,
         overflowY: 'auto',
@@ -172,6 +173,7 @@ export default function WelcomeMenu({
 
         {/* 3x2 Centered Action Tiles Grid */}
         <div
+          className="welcome-cards-grid"
           style={{
             width: '100%',
             display: 'grid',
@@ -186,6 +188,7 @@ export default function WelcomeMenu({
               <button
                 key={card.id}
                 type="button"
+                className="welcome-card-btn"
                 data-tour-id={`card-${card.id}`}
                 onClick={card.onClick}
                 onMouseEnter={() => setHoveredId(card.id)}
@@ -247,6 +250,7 @@ export default function WelcomeMenu({
                 </div>
 
                 <div
+                  className="welcome-card-title"
                   style={{
                     fontSize: '16px',
                     fontWeight: 700,
@@ -258,6 +262,7 @@ export default function WelcomeMenu({
                 </div>
 
                 <div
+                  className="welcome-card-desc"
                   style={{
                     fontSize: '12.5px',
                     color: 'var(--text-dim)',
@@ -276,6 +281,7 @@ export default function WelcomeMenu({
       {/* Subtle Bottom Welcome Toast Card */}
       {showWelcomeToast && (
         <div
+          className="welcome-toast-card"
           style={{
             position: 'fixed',
             bottom: '70px',
