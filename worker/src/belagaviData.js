@@ -159,15 +159,20 @@ export async function fetchLiveBelagaviTelemetry() {
     humidity_percent: 58,
     wind_speed_kmh: 9.2,
     weather_condition: 'Partly Cloudy',
+    uv_index: 4,
+    precipitation_probability: 5,
+    pressure_hpa: 1014,
+    hourly_aqi: [],
+    forecast_hours: [],
   }
   try {
     const [aqRes, wRes] = await Promise.all([
       fetch(
-        'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=15.8497&longitude=74.4977&current=pm10,pm2_5,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide&timezone=Asia%2FKolkata',
+        'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=15.8497&longitude=74.4977&current=pm10,pm2_5,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide&hourly=pm10,pm2_5&forecast_days=1&timezone=Asia%2FKolkata',
         { cf: { cacheTtl: 180, cacheEverything: true } }
       ),
       fetch(
-        'https://api.open-meteo.com/v1/forecast?latitude=15.8497&longitude=74.4977&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation&timezone=Asia%2FKolkata',
+        'https://api.open-meteo.com/v1/forecast?latitude=15.8497&longitude=74.4977&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,pressure_msl&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,uv_index&forecast_days=1&timezone=Asia%2FKolkata',
         { cf: { cacheTtl: 180, cacheEverything: true } }
       ),
     ])
@@ -187,6 +192,19 @@ export async function fetchLiveBelagaviTelemetry() {
       out.aqi = aqi
       out.aqi_category = category
       out.dominant_pollutant = pm25 * 1.6 >= pm10 ? 'PM2.5' : 'PM10'
+      const hTimes = aq?.hourly?.time || []
+      const hP25 = aq?.hourly?.pm2_5 || []
+      const hP10 = aq?.hourly?.pm10 || []
+      const hourlyAqi = []
+      for (let i = 0; i < Math.min(24, hTimes.length); i += 3) {
+        if (hP25[i] == null || hP10[i] == null) continue
+        const tStr = String(hTimes[i])
+        hourlyAqi.push({
+          time: tStr.includes('T') ? tStr.split('T')[1].slice(0, 5) : `${String(i).padStart(2, '0')}:00`,
+          aqi: computeCpcbNaqi(Number(hP25[i]), Number(hP10[i])).aqi,
+        })
+      }
+      out.hourly_aqi = hourlyAqi
     }
     if (wRes.ok) {
       const w = await wRes.json()
@@ -204,6 +222,26 @@ export async function fetchLiveBelagaviTelemetry() {
       out.wind_speed_kmh = Number((wc.wind_speed_10m ?? fallback.wind_speed_kmh).toFixed(1))
       out.weather_condition = condition
       out.precipitation_mm = Number((wc.precipitation ?? 0).toFixed(1))
+      out.pressure_hpa = Math.round(wc.pressure_msl ?? fallback.pressure_hpa)
+
+      const wTimes = w?.hourly?.time || []
+      const wTemps = w?.hourly?.temperature_2m || []
+      const wHums = w?.hourly?.relative_humidity_2m || []
+      const wRain = w?.hourly?.precipitation_probability || []
+      const wUv = w?.hourly?.uv_index || []
+      const currentHourIdx = Math.min(wTimes.length - 1, Math.max(0, getIstClock().hour))
+      if (wRain[currentHourIdx] != null) out.precipitation_probability = Math.round(Number(wRain[currentHourIdx]))
+      if (wUv[currentHourIdx] != null) out.uv_index = Number(Number(wUv[currentHourIdx]).toFixed(1))
+      const forecastHours = []
+      for (let i = 0; i < Math.min(24, wTimes.length); i += 3) {
+        const tStr = String(wTimes[i])
+        forecastHours.push({
+          time: tStr.includes('T') ? tStr.split('T')[1].slice(0, 5) : `${String(i).padStart(2, '0')}:00`,
+          temp: Number((Number(wTemps[i]) || out.temperature_celsius).toFixed(1)),
+          humidity: Math.round(Number(wHums[i]) || out.humidity_percent),
+        })
+      }
+      out.forecast_hours = forecastHours
     }
     return out
   } catch {

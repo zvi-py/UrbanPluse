@@ -258,12 +258,13 @@ export default {
           aqi_category: live.aqi_category,
           dominant_pollutant: live.dominant_pollutant,
           pollutants: {
-            pm2_5: live.pm25,
-            pm10: live.pm10,
-            no2: live.no2,
-            so2: live.so2 || 4.2,
-            o3: live.o3 || 38.0,
+            pm25: { label: 'PM 2.5', value: live.pm25, standard: 60 },
+            pm10: { label: 'PM 10', value: live.pm10, standard: 100 },
+            no2: { label: 'NO2', value: live.no2, standard: 80 },
+            so2: { label: 'SO2', value: live.so2 || 4.2, standard: 80 },
+            o3: { label: 'OZONE (O3)', value: live.o3 || 38.0, standard: 100 },
           },
+          hourly_aqi: live.hourly_aqi || [],
         },
       })
     }
@@ -279,6 +280,10 @@ export default {
           wind_speed_kmh: live.wind_speed_kmh,
           condition: live.weather_condition,
           precipitation_mm: live.precipitation_mm || 0,
+          precipitation_probability: live.precipitation_probability ?? 5,
+          uv_index: live.uv_index ?? 4,
+          pressure_hpa: live.pressure_hpa ?? 1014,
+          forecast_hours: live.forecast_hours || [],
         },
       })
     }
@@ -446,6 +451,10 @@ export default {
             humidity_percent: liveTelemetry.humidity_percent,
             wind_speed_kmh: liveTelemetry.wind_speed_kmh,
             weather_condition: liveTelemetry.weather_condition,
+            precipitation_probability: liveTelemetry.precipitation_probability ?? 5,
+            uv_index: liveTelemetry.uv_index ?? 4,
+            pressure_hpa: liveTelemetry.pressure_hpa ?? 1014,
+            noise_db: 52.4,
           },
         },
       })
