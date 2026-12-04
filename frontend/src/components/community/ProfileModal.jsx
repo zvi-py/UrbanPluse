@@ -110,7 +110,6 @@ export default function ProfileModal({
       headline: profile.headline || '',
       bio: profile.bio || '',
       avatarUrl: profile.avatarUrl || '',
-      skills: (profile.skills || []).join(', '),
       interests: (profile.interests || []).join(', '),
       achievements: (profile.achievements || []).join(', '),
       openToCollaborate: Boolean(profile.openToCollaborate),
@@ -149,7 +148,6 @@ export default function ProfileModal({
         headline: editForm.headline,
         bio: editForm.bio,
         avatarUrl: editForm.avatarUrl,
-        skills: editForm.skills.split(',').map((s) => s.trim()).filter(Boolean),
         interests: editForm.interests.split(',').map((s) => s.trim()).filter(Boolean),
         achievements: editForm.achievements.split(',').map((s) => s.trim()).filter(Boolean),
         openToCollaborate: editForm.openToCollaborate,
@@ -888,22 +886,13 @@ export default function ProfileModal({
                 placeholder="Bio (no phone numbers or home addresses)"
                 style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px', fontFamily: 'inherit' }}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input
-                  type="text"
-                  value={editForm.skills}
-                  onChange={(e) => setEditForm({ ...editForm, skills: e.target.value })}
-                  placeholder="Skills (comma-separated)"
-                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
-                />
-                <input
-                  type="text"
-                  value={editForm.interests}
-                  onChange={(e) => setEditForm({ ...editForm, interests: e.target.value })}
-                  placeholder="Interests (comma-separated)"
-                  style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
-                />
-              </div>
+              <input
+                type="text"
+                value={editForm.interests}
+                onChange={(e) => setEditForm({ ...editForm, interests: e.target.value })}
+                placeholder="Interests (comma-separated)"
+                style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
+              />
               <input
                 type="text"
                 value={editForm.achievements}
@@ -923,25 +912,9 @@ export default function ProfileModal({
             </form>
           )}
 
-          {/* Highlights: Skills & Interests pills */}
-          {(profile.skills?.length > 0 || profile.interests?.length > 0 || profile.achievements?.length > 0) && (
+          {/* Highlights: Interests & Achievements pills */}
+          {(profile.interests?.length > 0 || profile.achievements?.length > 0) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px', alignItems: 'center' }}>
-              {(profile.skills || []).map((s) => (
-                <span
-                  key={s}
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    padding: '3px 9px',
-                    borderRadius: 'var(--radius-pill)',
-                    backgroundColor: 'var(--agent-student-bg)',
-                    color: 'var(--agent-student)',
-                    border: '1px solid var(--agent-student-border)',
-                  }}
-                >
-                  {s}
-                </span>
-              ))}
               {(profile.interests || []).map((it) => (
                 <span
                   key={it}

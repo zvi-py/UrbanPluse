@@ -121,7 +121,7 @@ const HOME_TOUR_STEPS = [
     whatItIs:
       'Live IST clock, light/dark mode switch, activity notifications, your @profile page, Log out, and Lock screen.',
     howToUse:
-      'Click your @username pill anytime to view/edit your bio and skills, or click Log out to switch accounts cleanly.',
+      'Click your @username pill anytime to view/edit your bio and profile, or click Log out to switch accounts cleanly.',
   },
 ]
 

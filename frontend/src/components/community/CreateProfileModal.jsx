@@ -20,7 +20,6 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
   const [showMore, setShowMore] = useState(false)
   const [branch, setBranch] = useState('Computer Science & Engineering')
   const [year, setYear] = useState('3rd Year')
-  const [skills, setSkills] = useState('')
   const [interests, setInterests] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
@@ -53,7 +52,6 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
         college,
         branch,
         year,
-        skills,
         interests,
         bio,
         avatarUrl,
@@ -224,7 +222,7 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 padding: '4px 6px',
               }}
             >
-              <span>{showMore ? 'Hide details' : 'Add campus & skills'}</span>
+              <span>{showMore ? 'Hide details' : 'Add campus & interests'}</span>
               {showMore ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           </div>
@@ -253,24 +251,14 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                   <option value="PG / Alumni">PG / Alumni</option>
                 </select>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <input
-                  id="cp-skills"
-                  type="text"
-                  value={skills}
-                  onChange={(e) => setSkills(e.target.value)}
-                  placeholder="Skills (React, Python...)"
-                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
-                />
-                <input
-                  id="cp-interests"
-                  type="text"
-                  value={interests}
-                  onChange={(e) => setInterests(e.target.value)}
-                  placeholder="Interests (Music, Sports...)"
-                  style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
-                />
-              </div>
+              <input
+                id="cp-interests"
+                type="text"
+                value={interests}
+                onChange={(e) => setInterests(e.target.value)}
+                placeholder="Interests (Music, Sports...)"
+                style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
+              />
               <select
                 id="cp-college"
                 value={college}
