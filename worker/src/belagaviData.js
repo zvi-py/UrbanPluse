@@ -284,6 +284,18 @@ function stripHtml(raw) {
     .trim()
 }
 
+function istScheduleFromNow(daysAhead, istHour = 10, istMinute = 0, durationHours = 3) {
+  const istOffsetMs = 330 * 60 * 1000
+  const istNow = new Date(Date.now() + istOffsetMs)
+  const utcMs =
+    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() + daysAhead, istHour, istMinute, 0, 0) -
+    istOffsetMs
+  return {
+    start_datetime: new Date(utcMs).toISOString(),
+    end_datetime: new Date(utcMs + durationHours * 3600 * 1000).toISOString(),
+  }
+}
+
 export async function fetchLiveRealEvents() {
   const endpoints = [
     { url: 'https://unstop.com/api/public/opportunity/search-result?opportunity=all&per_page=4&searchTerm=Belagavi&oppstatus=open', fallbackCat: 'Competition', defaultArea: 'Belagavi' },
@@ -342,7 +354,8 @@ export async function fetchLiveRealEvents() {
           const place = inferCityAndArea(`${item?.title || ''} ${orgName} ${item?.public_url || ''}`, ep.defaultArea)
           const rawFee = item?.regnRequirements?.payment_amount || item?.fee || 0
           const isPaid = Number(rawFee) > 0
-          const startIso = item?.start_date || item?.regnRequirements?.start_regn_dt || new Date().toISOString()
+          const fallbackTiming = istScheduleFromNow(1, 10, 0, 8)
+          const startIso = item?.start_date || item?.regnRequirements?.start_regn_dt || fallbackTiming.start_datetime
           const endIso = item?.end_date || item?.regnRequirements?.end_regn_dt || startIso
           const cleanDesc = stripHtml(item?.details || item?.seo_details?.[0]?.description || '').slice(0, 220)
           const titleSlug = String(item.title || '')
@@ -409,8 +422,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-KLETECH-PORTAL',
       title: 'KLE Tech Belagavi — Campus Events & Fests Feed',
       category: 'Fest',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 10, 0, 8),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLE Technological University, Belagavi',
@@ -434,8 +446,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-KLSGIT-PORTAL',
       title: 'KLS GIT Belagavi — AURA Fest & Student Chapters',
       category: 'Fest',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 9, 30, 8),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT Campus, Udyambag, Belagavi',
@@ -459,8 +470,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-VTU-PORTAL',
       title: 'VTU Jnana Sangama Belagavi — Workshops, Conferences & FDPs',
       category: 'Talk/Seminar',
-      start_datetime: new Date(Date.now() + 1 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(1, 10, 0, 7),
       city: 'Belagavi',
       area: 'Machhe',
       venue: 'VTU Jnana Sangama Campus, Belagavi',
@@ -484,8 +494,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-SGBIT-PORTAL',
       title: 'SGBIT Belagavi — Samveekshana & Campus Events',
       category: 'Hackathon',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 10, 0, 7),
       city: 'Belagavi',
       area: 'Shivabasava Nagar',
       venue: 'S.G. Balekundri Institute of Technology, Belagavi',
@@ -509,8 +518,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-CIRQLEIN',
       title: 'Cirq.lein Social — Creative Circle & City Meetups',
       category: 'Club',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 17, 30, 3),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'Camp & Club Road Social Spots',
@@ -537,8 +545,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-IXGRUN',
       title: 'IXG Run Club — Morning 5K & Community Runs',
       category: 'Club',
-      start_datetime: new Date(Date.now() + 1 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(1, 6, 0, 2),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'District Stadium & Club Road',
@@ -565,8 +572,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-BOOKCLUB',
       title: 'Belagavi Book Club — Reading Circles & Literary Meets',
       category: 'Club',
-      start_datetime: new Date(Date.now() + 4 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(4, 16, 30, 2.5),
       city: 'Belagavi',
       area: 'Tilakwadi',
       venue: 'Tilakwadi & Community Reading Rooms',
@@ -593,8 +599,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-ROSTRUM',
       title: 'Rostrum Diaries — Open Mics & Youth Community',
       category: 'Club',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 17, 0, 3),
       city: 'Belagavi',
       area: 'College Road',
       venue: 'College Road & Camp Creative Cafes',
@@ -621,8 +626,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-CLUB-VCC',
       title: 'Venugram Cycling Club — Endurance & Weekend Rides',
       category: 'Club',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 6, 0, 3.5),
       city: 'Belagavi',
       area: 'Camp',
       venue: 'Chennamma Circle / Club Road Start',
@@ -649,8 +653,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'DHARWAD-IITDH-PORTAL',
       title: 'IIT Dharwad — Campus Symposiums, Workshops & Events',
       category: 'Talk/Seminar',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 10, 30, 6),
       city: 'Hubballi-Dharwad',
       area: 'Hubballi-Dharwad',
       venue: 'IIT Dharwad Campus (~75 km from Belagavi)',
@@ -674,8 +677,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-GDG',
       title: 'GDG Belagavi (@gdg_belgaum_) — DevFest, Build with AI & Tech Meetups',
       category: 'Workshop',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 10, 30, 5),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT / VTU Tech Halls',
@@ -701,8 +703,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BLR-IG-GDG',
       title: 'GDG Bengaluru (@gdg_bangalore) — DevFest, AI & Cloud Community Meetups',
       category: 'Meetup',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 11, 0, 5),
       city: 'Bengaluru',
       area: 'Bengaluru',
       venue: 'Bengaluru Developer Hubs',
@@ -728,8 +729,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-TOASTMASTERS',
       title: 'Belagavi Toastmasters & Speaking Meetups — Weekly Sessions',
       category: 'Meetup',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 18, 30, 2),
       city: 'Belagavi',
       area: 'Nehru Nagar',
       venue: 'Nehru Nagar & KLS IMER Halls',
@@ -753,8 +753,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'BELAGAVI-IG-PHOTOWALK',
       title: 'Heritage Photowalk & Street Creators Meet',
       category: 'Cultural',
-      start_datetime: new Date(Date.now() + 4 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 6, 30, 2.5),
       city: 'Belagavi',
       area: 'Fort Area',
       venue: 'Fort Lake & Camp Heritage Streets',
@@ -778,8 +777,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-GDG-BELAGAVI',
       title: 'GDG Belagavi — Cloud, AI & Developer Meetups (LinkedIn)',
       category: 'Talk/Seminar',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 15, 0, 3),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT / VTU Tech Auditoriums',
@@ -803,8 +801,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-KLSGIT-IEEE',
       title: 'KLS GIT & IEEE Student Chapters — Industry Tech Series (LinkedIn)',
       category: 'Workshop',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 14, 0, 3),
       city: 'Belagavi',
       area: 'Udyambag',
       venue: 'KLS GIT Campus, Udyambag',
@@ -828,8 +825,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-KLETECH-ALUMNI',
       title: 'KLE Technological University — Sandbox & Innovation Talks (LinkedIn)',
       category: 'Talk/Seminar',
-      start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(3, 16, 0, 2.5),
       city: 'Hubballi-Dharwad',
       area: 'Hubballi-Dharwad',
       venue: 'KLE Tech Campus & Sandbox Hubballi',
@@ -853,8 +849,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-BLR-AI',
       title: 'Bengaluru AI, Startup & Product Mixers (LinkedIn Events)',
       category: 'Meetup',
-      start_datetime: new Date(Date.now() + 2 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(2, 18, 30, 2.5),
       city: 'Bengaluru',
       area: 'Bengaluru',
       venue: 'Indiranagar & Koramangala Startup Hubs',
@@ -878,8 +873,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-PUNE-DEV',
       title: 'Pune SaaS, Dev & Founder Roundtables (LinkedIn Events)',
       category: 'Meetup',
-      start_datetime: new Date(Date.now() + 4 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(4, 17, 30, 2.5),
       city: 'Pune',
       area: 'Pune',
       venue: 'Baner & Hinjewadi Tech Parks',
@@ -903,8 +897,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'LINKEDIN-GOA-STARTUPS',
       title: 'Goa Indie Founders & Tech Community Meetups (LinkedIn Events)',
       category: 'Talk/Seminar',
-      start_datetime: new Date(Date.now() + 5 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(5, 18, 0, 2.5),
       city: 'Goa',
       area: 'Goa',
       venue: 'Panaji Innovation & Startup Spaces',
@@ -928,8 +921,7 @@ export async function fetchLiveRealEvents() {
       event_id: 'GOA-UNIGOA-PORTAL',
       title: 'Goa University — Upcoming Campus Notices, Talks & Fests',
       category: 'Cultural',
-      start_datetime: new Date(Date.now() + 4 * 86400000).toISOString(),
-      end_datetime: new Date(Date.now() + 30 * 86400000).toISOString(),
+      ...istScheduleFromNow(4, 11, 0, 6),
       city: 'Goa',
       area: 'Goa',
       venue: 'Goa University, Taleigao (~115 km from Belagavi)',
