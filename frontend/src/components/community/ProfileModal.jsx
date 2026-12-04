@@ -1209,7 +1209,7 @@ export default function ProfileModal({
             </div>
           )}
 
-          {/* Account Switcher & Delete Account on Own Profile */}
+          {/* Account Actions & Delete Account on Own Profile */}
           {isOwn && (
             <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {confirmDelete && (
@@ -1278,32 +1278,6 @@ export default function ProfileModal({
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span>Switch account:</span>
-                  {allProfiles
-                    .filter((p) => p.username !== profile.username)
-                    .slice(0, 6)
-                    .map((u) => (
-                      <button
-                        key={u.username}
-                        type="button"
-                        onClick={() => {
-                          dataService.switchCurrentUser(u.username)
-                          onOpenProfile(u.username)
-                        }}
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: 'var(--radius-pill)',
-                          border: '1px solid var(--border-hairline)',
-                          backgroundColor: 'var(--bg-surface-raised)',
-                          color: 'var(--text-secondary)',
-                          fontSize: '10.5px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        @{u.username}
-                      </button>
-                    ))}
                   <button
                     type="button"
                     onClick={() => {
