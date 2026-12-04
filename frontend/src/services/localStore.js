@@ -91,6 +91,7 @@ let broadcastChannel = null
 let wsSocket = null
 let wsConnected = false
 let wsReconnectTimer = null
+let hasLiveBackend = false
 
 function getTabScopedUsername() {
   if (typeof window === 'undefined') return ''
@@ -192,6 +193,13 @@ async function pullRemoteState(force = false) {
     if (!res.ok || !ct.includes('application/json')) return
     const data = await res.json()
     if (!data?.ok) return
+
+    if (!hasLiveBackend) {
+      hasLiveBackend = true
+      connectCommunityWebSocket()
+      const activeMe = getTabScopedUsername()
+      if (activeMe) sendWsPresence(activeMe)
+    }
 
     if (data.version === 0) {
       const seedRes = await fetch(`${API_BASE}/community/seed`, {
@@ -362,22 +370,21 @@ function initRemoteSync() {
   window.addEventListener('storage', (e) => {
     if (e.key && e.key.startsWith('up_')) notifyChange(false)
   })
-  window.addEventListener('focus', () => pullRemoteState(false))
+  window.addEventListener('focus', () => {
+    if (hasLiveBackend) pullRemoteState(false)
+  })
 
   pullRemoteState(true)
-  connectCommunityWebSocket()
-  const activeMe = getTabScopedUsername()
-  if (activeMe) sendPresencePing(activeMe)
 
   setInterval(() => {
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-      if (!wsConnected) pullRemoteState(false)
+      if (hasLiveBackend && !wsConnected) pullRemoteState(false)
     }
   }, 2500)
 
   setInterval(() => {
     const me = getTabScopedUsername()
-    if (me && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) {
+    if (hasLiveBackend && me && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) {
       sendPresencePing(me)
     }
   }, 15000)
