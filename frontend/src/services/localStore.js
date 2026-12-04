@@ -1371,10 +1371,12 @@ export const localStore = {
       .filter((ev) => (onlyInterested && me ? (ev.interested_users || []).includes(me) : true))
       .filter((ev) => {
         const dt = new Date(ev.start_datetime)
-        if (dateWindow === 'today') return dt >= startOfToday && dt < endOfToday
-        if (dateWindow === 'weekend') return dt >= weekendStart && dt < weekendEnd
-        if (dateWindow === 'next7') return dt >= now && dt <= next7End
-        if (dateFrom && dt < new Date(dateFrom)) return false
+        const rawEnd = ev.end_datetime ? new Date(ev.end_datetime) : dt
+        const endDt = !Number.isNaN(rawEnd.getTime()) && rawEnd >= dt ? rawEnd : dt
+        if (dateWindow === 'today') return dt < endOfToday && endDt >= startOfToday
+        if (dateWindow === 'weekend') return dt < weekendEnd && endDt >= weekendStart
+        if (dateWindow === 'next7') return dt <= next7End && endDt >= now
+        if (dateFrom && endDt < new Date(dateFrom)) return false
         if (dateTo && dt > new Date(dateTo + 'T23:59:59')) return false
         return true
       })

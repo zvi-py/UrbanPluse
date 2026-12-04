@@ -149,11 +149,13 @@ export default function EventsPanel({
       if (priceFilter !== 'all' && e.price_type !== priceFilter) return false
       if (sourceFilter !== 'all' && e.source !== sourceFilter) return false
       const start = new Date(e.start_datetime)
+      const rawEnd = e.end_datetime ? new Date(e.end_datetime) : start
+      const end = !Number.isNaN(rawEnd.getTime()) && rawEnd >= start ? rawEnd : start
       if (!Number.isNaN(start.getTime())) {
-        if (dateWindow === 'today' && (start < startOfToday || start >= endOfToday)) return false
-        if (dateWindow === 'weekend' && (start < weekendStart || start >= weekendEnd)) return false
-        if (dateWindow === 'next7' && (start < startOfToday || start >= next7End)) return false
-        if (dateFrom && start < new Date(dateFrom)) return false
+        if (dateWindow === 'today' && (start >= endOfToday || end < startOfToday)) return false
+        if (dateWindow === 'weekend' && (start >= weekendEnd || end < weekendStart)) return false
+        if (dateWindow === 'next7' && (start >= next7End || end < startOfToday)) return false
+        if (dateFrom && end < new Date(dateFrom)) return false
         if (dateTo) {
           const endBound = new Date(dateTo)
           endBound.setHours(23, 59, 59, 999)
@@ -730,30 +732,29 @@ export default function EventsPanel({
                         </a>
                       )}
 
-                      <a
-                        href={getEventPostUrl(ev)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        title={`Open ${getEventPostUrl(ev)}`}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedEvent(ev)
+                        }}
+                        title="View upcoming & recent event details"
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
-                          padding: '5px 9px',
+                          padding: '5px 10px',
                           borderRadius: 'var(--radius-pill)',
                           border: '1px solid var(--border-hairline)',
                           backgroundColor: 'var(--bg-surface-raised)',
                           color: 'var(--accent)',
                           fontSize: '11px',
                           fontWeight: 700,
-                          textDecoration: 'none',
                           cursor: 'pointer',
                         }}
                       >
-                        <span>View Post</span>
-                        <ExternalLink size={11} />
-                      </a>
+                        <span>View Event Info</span>
+                      </button>
                     </div>
 
                     {ev.submitted_by && (

@@ -553,6 +553,50 @@ export default function EventPostModal({
             {event.description || meta.caption}
           </div>
 
+          {/* Recent & Upcoming Event Details Panel */}
+          {(event.recent_event_info || (Array.isArray(event.event_highlights) && event.event_highlights.length > 0)) && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: '12px',
+                backgroundColor: accentBg,
+                border: `1px solid ${accentColor}28`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: accentColor }}>
+                Recent &amp; Upcoming Event Info
+              </div>
+              {event.recent_event_info && (
+                <p style={{ margin: 0, fontSize: '12.5px', lineHeight: 1.55, color: 'var(--text-primary)' }}>
+                  {event.recent_event_info}
+                </p>
+              )}
+              {Array.isArray(event.event_highlights) && event.event_highlights.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {event.event_highlights.map((item) => (
+                    <span
+                      key={item}
+                      style={{
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--text-primary)',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Clickable Instagram Hashtags */}
           {hashtags.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
@@ -696,7 +740,7 @@ export default function EventPostModal({
                   ? 'Open Exact Insta Post'
                   : isLinkedIn
                   ? 'Open Exact LinkedIn Post'
-                  : 'Open Specific Event Post'}
+                  : 'Open Official Portal'}
               </span>
               <ExternalLink size={14} />
             </button>
