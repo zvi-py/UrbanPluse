@@ -138,21 +138,24 @@ export function getEventClubUrl(ev) {
 }
 
 const CLUB_LOGO_MAP = {
-  'BELAGAVI-CLUB-IXGRUN': '/clubs/ixg_runclub.svg',
-  'BELAGAVI-CLUB-CIRQLEIN': '/clubs/cirq_lein.svg',
-  'BELAGAVI-CLUB-BOOKCLUB': '/clubs/belagavi_bookclub.svg',
-  'BELAGAVI-CLUB-ROSTRUM': '/clubs/rostrum_diaries.svg',
-  'BELAGAVI-CLUB-VCC': '/clubs/venugram_cycling.svg',
-  '@ixg_runclub': '/clubs/ixg_runclub.svg',
-  '@cirq.lein': '/clubs/cirq_lein.svg',
-  '@belagavibookclub': '/clubs/belagavi_bookclub.svg',
-  '@rostrumdiaries': '/clubs/rostrum_diaries.svg',
-  '@venugramcycling': '/clubs/venugram_cycling.svg',
+  'BELAGAVI-KLETECH-PORTAL': '/clubs/kletech.png',
+  'BELAGAVI-KLSGIT-PORTAL': '/clubs/kls_git.webp',
+  'LINKEDIN-KLSGIT-IEEE': '/clubs/kls_git.webp',
+  'BELAGAVI-VTU-PORTAL': '/clubs/vtu.png',
+  'BELAGAVI-SGBIT-PORTAL': '/clubs/sgbit.png',
+  'BELAGAVI-HACK-SGBIT': '/clubs/sgbit.png',
+  'BELAGAVI-HACK-GENESIS': '/clubs/hackgenesis_ieee.png',
+  'BELAGAVI-CLUB-BOOKCLUB': '/clubs/belagavi_bookclub.png',
+  'BELAGAVI-CLUB-VCC': '/clubs/venugram_cycling.jpg',
+  'BELAGAVI-SPORTS-DUATHLON': '/clubs/venugram_cycling.jpg',
+  '@belagavibookclub': '/clubs/belagavi_bookclub.png',
+  '@venugramcycling': '/clubs/venugram_cycling.jpg',
 }
 
 export function getEventClubLogo(ev) {
   if (!ev) return ''
-  if (typeof ev.logo === 'string' && ev.logo.trim()) return ev.logo.trim()
+  const rawLogo = typeof ev.logo === 'string' ? ev.logo.trim() : ''
+  if (rawLogo && !/\/clubs\/[^/]+\.svg$/i.test(rawLogo)) return rawLogo
   return CLUB_LOGO_MAP[ev.id] || CLUB_LOGO_MAP[ev.event_id] || CLUB_LOGO_MAP[String(ev.handle || '').toLowerCase()] || ''
 }
 
@@ -387,7 +390,14 @@ export default function EventPostModal({
               }}
             >
               {clubLogo ? (
-                <img src={clubLogo} alt={meta.author} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img
+                  src={clubLogo}
+                  alt={meta.author}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#FFFFFF', padding: '2px' }}
+                />
               ) : (
                 meta.author.charAt(0).toUpperCase()
               )}

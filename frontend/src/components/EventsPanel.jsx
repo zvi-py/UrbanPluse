@@ -622,11 +622,16 @@ export default function EventsPanel({
                         <img
                           src={getEventClubLogo(ev)}
                           alt={ev.organiser || ev.title}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
                           style={{
                             width: '44px',
                             height: '44px',
                             borderRadius: '11px',
-                            objectFit: 'cover',
+                            objectFit: 'contain',
+                            backgroundColor: '#FFFFFF',
+                            padding: '3px',
                             flexShrink: 0,
                             border: '1px solid var(--border-hairline)',
                           }}
