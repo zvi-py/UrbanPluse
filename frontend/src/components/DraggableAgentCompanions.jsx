@@ -41,7 +41,7 @@ import '../mascots.css'
 
 const STORAGE_KEY = 'urbanpulse_companion_positions_v10'
 const LEGACY_STORAGE_KEYS = ['urbanpulse_companion_positions_v9']
-const MASCOT_SIZE = 63
+const MASCOT_SIZE = 60
 const MARGIN = 14
 const TOP_OFFSET = 68 // Keep clear of top navigation bar
 
@@ -115,15 +115,16 @@ function findClosestLedge(targetX, targetY, mascotSize = MASCOT_SIZE) {
       }
 
       // 2. Bottom border snap
+      const ledgeName = el.getAttribute('data-snap-ledge') || 'border-bottom'
       const bottomDiff = Math.abs(mascotBottom - rect.bottom)
-      if (bottomDiff < minDiff && bottomDiff < 20) {
+      if (bottomDiff < minDiff && bottomDiff < 22) {
         minDiff = bottomDiff
         closest = {
-          y: Math.round(rect.bottom - mascotSize + 6),
+          y: Math.round(rect.bottom - mascotSize + (ledgeName === 'header' ? 2 : 6)),
           lineY: rect.bottom,
           left: Math.max(0, rect.left),
           right: Math.min(window.innerWidth || 1200, rect.right),
-          name: 'border-bottom',
+          name: ledgeName,
         }
       }
     }
@@ -514,7 +515,8 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
           const cur = next[k]
           if (cur) {
             const clampedX = Math.max(MARGIN, Math.min(maxX, cur.x))
-            const clampedY = Math.max(TOP_OFFSET, Math.min(maxY, cur.y))
+            const minClampY = cur.anchored ? -2 : TOP_OFFSET
+            const clampedY = Math.max(minClampY, Math.min(maxY, cur.y))
             if (clampedX !== cur.x || clampedY !== cur.y) {
               next[k] = { ...cur, x: clampedX, y: clampedY }
               changed = true
@@ -703,7 +705,7 @@ export default function DraggableAgentCompanions({ onOpenChat, signals = {}, onS
       const H = window.innerHeight || 800
       const minX = 6
       const maxX = Math.max(minX, W - MASCOT_SIZE - 6)
-      const minY = 6
+      const minY = -2
       const maxY = Math.max(minY, H - MASCOT_SIZE - 8)
 
       const rawX = dragRef.current.startPosX + dx

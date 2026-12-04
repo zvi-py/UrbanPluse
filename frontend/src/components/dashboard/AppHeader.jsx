@@ -219,6 +219,7 @@ export default function AppHeader({
   return (
     <header
       className="app-header-container"
+      data-snap-ledge="header"
       style={{
         height: '56px',
         borderBottom: '1px solid var(--border-hairline)',
