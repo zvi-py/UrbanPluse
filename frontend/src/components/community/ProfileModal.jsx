@@ -93,8 +93,8 @@ export default function ProfileModal({
   const filteredDiscoverPeople = (discoverSearch.trim()
     ? allProfiles.filter((p) => {
         if (p.username === currentUsername) return false
-        const q = discoverSearch.toLowerCase()
-        return `${p.name} ${p.username} ${p.college} ${p.branch} ${(p.skills || []).join(' ')}`
+        const q = discoverSearch.trim().toLowerCase().replace(/^@+/, '')
+        return `${p.name} ${p.username} ${p.college} ${p.branch} ${p.headline || ''} ${(p.interests || []).join(' ')}`
           .toLowerCase()
           .includes(q)
       })
@@ -1157,7 +1157,7 @@ export default function ProfileModal({
                   type="text"
                   value={discoverSearch}
                   onChange={(e) => setDiscoverSearch(e.target.value)}
-                  placeholder="Search Belagavi people by name, @username, college, or skill..."
+                  placeholder="Search Belagavi people by name, @username, college, or interest..."
                   style={{
                     width: '100%',
                     padding: '8px 12px 8px 30px',

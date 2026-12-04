@@ -454,17 +454,19 @@ export default {
     // --- Area Check API ---
     if (path === '/api/insights/area-check' && request.method === 'POST') {
       const body = await readJsonBody(request)
-      const [dbData, liveTelemetry] = await Promise.all([
+      const [dbData, liveTelemetry, realEvents] = await Promise.all([
         loadCommunityDb(env.DB, null),
         fetchLiveBelagaviTelemetry(),
+        fetchLiveRealEvents().catch(() => []),
       ])
-      const events = (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      const communityEvents = (dbData.state?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      const events = [...communityEvents, ...(realEvents || [])]
       return jsonResponse({
         ok: true,
         verdict: liveTelemetry.aqi > 150 ? 'caution' : 'good',
         data_quality: { aqi: liveTelemetry.source === 'open_meteo_live' ? 'live' : 'baseline' },
         agents: {
-          events: { nearby: events.slice(0, 6) },
+          events: { nearby: events.slice(0, 8) },
           environment: { aqi: liveTelemetry.aqi, category: liveTelemetry.aqi_category },
           traffic: { note: 'Check NH-48 bypass or Club Road around event hours.' },
           student: { matching_peers: (dbData.state?.profiles || []).length },

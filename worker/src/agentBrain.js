@@ -2,6 +2,7 @@ import {
   BELAGAVI_KNOWLEDGE_BASE,
   buildCorridorsForNow,
   fetchLiveBelagaviTelemetry,
+  fetchLiveRealEvents,
   getIstClock,
 } from './belagaviData.js'
 
@@ -55,18 +56,28 @@ async function gatherLiveCityContext(db, agent, prompt) {
     db.prepare('SELECT username FROM presence WHERE last_seen >= ?').bind(Date.now() / 1000 - 45).all().catch(() => ({ results: [] })),
   ])
 
-  const liveTelemetry = await fetchLiveBelagaviTelemetry()
+  const [liveTelemetry, liveRealEvents] = await Promise.all([
+    fetchLiveBelagaviTelemetry(),
+    fetchLiveRealEvents().catch(() => []),
+  ])
   const trafficReports = tReportsRes?.results || []
   const corridors = buildCorridorsForNow(trafficReports)
   const clock = getIstClock()
 
-  let events = []
+  let communityEvents = []
   try {
     if (stateRow?.state_json) {
       const parsed = JSON.parse(stateRow.state_json)
-      events = (parsed?.events || []).filter((e) => (e.status || 'approved') === 'approved')
+      communityEvents = (parsed?.events || []).filter((e) => (e.status || 'approved') === 'approved')
     }
   } catch {}
+  const seenEv = new Set()
+  const events = [...communityEvents, ...(liveRealEvents || [])].filter((ev) => {
+    const key = String(ev.id || ev.event_id || ev.title || '').toLowerCase()
+    if (!key || seenEv.has(key)) return false
+    seenEv.add(key)
+    return true
+  })
 
   const profiles = profilesRes?.results || []
   const posts = postsRes?.results || []
@@ -110,8 +121,15 @@ function buildPersonaSystemPrompt(agent, ctx, firstName) {
     .join('\n')
 
   const eventLines = events.length
-    ? events.slice(0, 8).map((e) => `- ${e.title} at ${e.venue || e.area} (${e.category || 'event'}, ${e.start || e.start_datetime || 'upcoming'}, ${e.is_free ? 'Free' : `Paid`})`).join('\n')
-    : '- Active community fests and hackathons available inside Belagavi Events hub.'
+    ? events
+        .slice(0, 12)
+        .map((e) => {
+          const tags = Array.isArray(e.hashtags) && e.hashtags.length ? ` (#${e.hashtags.slice(0, 2).join(' #')})` : ''
+          const linkPart = e.link ? ` · Post: ${e.link}` : ''
+          return `- ${e.title} at ${e.venue || e.area} (${e.category || 'event'}, ${e.price_type === 'paid' ? `Rs ${e.price_amount || 100}` : 'Free'})${tags}${linkPart}`
+        })
+        .join('\n')
+    : '- Live Unstop and Belagavi campus events are browsable inside Belagavi Events.'
 
   const peerLines = profiles.length
     ? profiles.slice(0, 10).map((p) => `- ${p.name} (@${p.username}, ${p.college || 'Belagavi'})${p.bio ? `: "${p.bio.slice(0, 70)}"` : ''}`).join('\n')
@@ -134,7 +152,7 @@ function buildPersonaSystemPrompt(agent, ctx, firstName) {
     traffic:
       'You are Traffic Rover, the alert, practical, human-sounding Belagavi commute & routing navigator. You know every Belagavi junction, railway gate (Tilakwadi 1st/2nd Gate, Kapileshwar ROB), bus hub (CBT/KSRTC), auto route, NH-48 bypass, Club Road, College Road, and Khanapur Road.',
     events:
-      'You are Gathering Scout, the lively, plugged-in Belagavi events & campus fests insider. You know about SGBIT HackFest, KLE Tech Prahar, KLS GIT Aura/Avalanche, VTU Jnana Sangama conferences, workshops, concerts, and local meetups.',
+      'You are Gathering Scout, the lively, plugged-in Belagavi events & campus fests insider. You track live Unstop hackathons/competitions alongside real Belagavi college fests like KLE Tech Pleiades, KLS GIT AURA, SGBIT Samveekshana, and VTU Jnana Sangama conferences, workshops, and local meetups.',
     student:
       'You are Scholar Matcher, the warm, street-smart Belagavi peer & community connector. You help students find hackathon partners, study buddies, concert/fest pass swaps, campus advice across KLE Tech, KLS GIT, SGBIT, VTU, JCE, JNMC, and real-time community chats.',
     environment:

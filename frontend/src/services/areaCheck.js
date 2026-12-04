@@ -63,7 +63,7 @@ export async function runAreaCheck({
     username: p.username,
     name: p.name,
     area: p.area || '',
-    skills: p.skills || [],
+    skills: p.interests?.length ? p.interests : p.skills || [],
   }))
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null

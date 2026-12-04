@@ -17,7 +17,7 @@ export default function PeopleDirectory({ onOpenProfile, onStartDm }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Suggested People (shared skills & interests) */}
+      {/* Suggested People (shared campus & interests) */}
       {!query.trim() && suggested.length > 0 && (
         <div
           style={{
@@ -33,7 +33,7 @@ export default function PeopleDirectory({ onOpenProfile, onStartDm }) {
               Suggested People for You
             </div>
             <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-              Matched by skills &amp; interests
+              Matched by campus &amp; interests
             </span>
           </div>
 
@@ -141,7 +141,7 @@ export default function PeopleDirectory({ onOpenProfile, onStartDm }) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, @username, skill, college..."
+              placeholder="Search by name, @username, college, branch..."
               style={{
                 width: '100%',
                 padding: '8px 12px 8px 34px',
@@ -195,24 +195,26 @@ export default function PeopleDirectory({ onOpenProfile, onStartDm }) {
                     <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '8px' }}>
                       {person.college} · {person.branch}
                     </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
-                      {(person.skills || []).slice(0, 4).map((s) => (
-                        <span
-                          key={s}
-                          style={{
-                            fontSize: '10px',
-                            padding: '2px 7px',
-                            borderRadius: 'var(--radius-pill)',
-                            backgroundColor: 'var(--bg-surface)',
-                            border: '1px solid var(--border-hairline)',
-                            color: 'var(--text-secondary)',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {s}
-                        </span>
-                      ))}
-                    </div>
+                    {(person.interests || []).length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
+                        {(person.interests || []).slice(0, 4).map((s) => (
+                          <span
+                            key={s}
+                            style={{
+                              fontSize: '10px',
+                              padding: '2px 7px',
+                              borderRadius: 'var(--radius-pill)',
+                              backgroundColor: 'var(--bg-surface)',
+                              border: '1px solid var(--border-hairline)',
+                              color: 'var(--text-secondary)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px' }}>
