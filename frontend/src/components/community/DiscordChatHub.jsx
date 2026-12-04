@@ -5,6 +5,7 @@ import {
   CornerUpLeft,
   Flag,
   Hash,
+  Plus,
   Search,
   Send,
   Smile,
@@ -74,6 +75,8 @@ export default function DiscordChatHub({
   const [showMembersDrawer, setShowMembersDrawer] = useState(false)
 
   const [sidebarSearch, setSidebarSearch] = useState('')
+  const [showNewChannel, setShowNewChannel] = useState(false)
+  const [newChannelName, setNewChannelName] = useState('')
   const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState(null)
   const [pickerForMsg, setPickerForMsg] = useState(null)
@@ -86,6 +89,7 @@ export default function DiscordChatHub({
   const lastTypingSentAt = useRef(0)
 
   useEffect(() => {
+    dataService.syncNow?.()
     const sync = () => setTick((t) => t + 1)
     const unsub = dataService.subscribe(sync)
     window.addEventListener('up_data_changed', sync)
@@ -295,7 +299,20 @@ export default function DiscordChatHub({
     }
   }
 
-  const displayRooms = sidebarSearch.trim() ? filteredRooms : filteredRooms.slice(0, 6)
+  const displayRooms = filteredRooms
+
+  const handleCreateChannel = (e) => {
+    if (e) e.preventDefault()
+    if (!newChannelName.trim()) return
+    try {
+      const created = dataService.createRoom({ name: newChannelName })
+      setNewChannelName('')
+      setShowNewChannel(false)
+      selectChannel(created.id)
+    } catch (err) {
+      setSendError(err?.message || 'Unable to create channel.')
+    }
+  }
 
   return (
     <div
@@ -372,9 +389,67 @@ export default function DiscordChatHub({
 
         {/* Scrollable Channels + DMs */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '6px 8px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', letterSpacing: '0.06em', padding: '6px 8px 4px' }}>
-            TEXT CHANNELS
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px 4px' }}>
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', letterSpacing: '0.06em' }}>
+              TEXT CHANNELS
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowNewChannel((v) => !v)}
+              title="Create a new channel"
+              aria-label="Create new channel"
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--text-dim)',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                borderRadius: '4px',
+              }}
+            >
+              <Plus size={13} />
+            </button>
           </div>
+
+          {showNewChannel && (
+            <form onSubmit={handleCreateChannel} style={{ display: 'flex', gap: '4px', padding: '2px 4px 6px' }}>
+              <input
+                type="text"
+                value={newChannelName}
+                onChange={(e) => setNewChannelName(e.target.value)}
+                placeholder="#channel-name"
+                autoFocus
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '5px 8px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--accent)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  fontSize: '11.5px',
+                  outline: 'none',
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  padding: '5px 9px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  backgroundColor: 'var(--accent)',
+                  color: '#FFFFFF',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Add
+              </button>
+            </form>
+          )}
           {displayRooms.map((room) => {
             const active = mode === 'room' && activeRoom?.id === room.id
             const unread = roomUnread[room.id] || 0

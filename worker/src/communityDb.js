@@ -201,6 +201,17 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
           )
           .run()
       }
+    } else if (op === 'delete_profile') {
+      const target = String(payload?.username || '').trim().toLowerCase()
+      if (target) {
+        await db.batch([
+          db.prepare('DELETE FROM profiles WHERE lower(username) = ?').bind(target),
+          db.prepare('DELETE FROM posts WHERE lower(author_username) = ?').bind(target),
+          db.prepare('DELETE FROM room_messages WHERE lower(sender_username) = ?').bind(target),
+          db.prepare('DELETE FROM dm_messages WHERE lower(sender_username) = ? OR lower(recipient_username) = ?').bind(target, target),
+          db.prepare('DELETE FROM presence WHERE lower(username) = ?').bind(target),
+        ])
+      }
     } else if (op === 'create_post' || op === 'update_post') {
       const pid = op === 'create_post' ? payload?.post?.id : payload?.postId
       const post = state.posts.find((x) => x.id === pid)
@@ -224,11 +235,12 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
     } else if (op === 'send_room_message') {
       const msg = payload?.message
       if (msg?.id) {
+        const sender = msg.author_username || msg.sender_username || ''
         await db
           .prepare(
             'INSERT OR IGNORE INTO room_messages (id, room_id, sender_username, body, created_at, data_json) VALUES (?, ?, ?, ?, ?, ?)'
           )
-          .bind(msg.id, msg.room_id || 'general', msg.sender_username || '', msg.body || '', msg.created_at || nowIso, JSON.stringify(msg))
+          .bind(msg.id, msg.room_id || 'general', sender, msg.body || '', msg.created_at || nowIso, JSON.stringify(msg))
           .run()
       }
     } else if (op === 'send_dm_message') {
@@ -256,11 +268,10 @@ async function syncRelationalTables(db, state, op = null, payload = null) {
 }
 
 const DEFAULT_ROOMS = [
-  { id: 'general', slug: 'general', name: '#general', topic: 'Campus hangouts, intros & everyday Belagavi chat', eventId: null, isAutoEvent: false },
-  { id: 'hackathons', slug: 'hackathons', name: '#hackathons', topic: 'Find teammates, share Devfolio/Unstop links & prep', eventId: null, isAutoEvent: false },
-  { id: 'tickets', slug: 'tickets', name: '#tickets-and-passes', topic: 'Face-value extra concert & fest passes only', eventId: null, isAutoEvent: false },
-  { id: 'projects', slug: 'projects', name: '#project-partners', topic: 'Team up across SGBIT, KLE Tech, KLS GIT & VTU', eventId: null, isAutoEvent: false },
-  { id: 'study', slug: 'study', name: '#study-spots', topic: 'Quiet Belagavi libraries, cafes & exam notes', eventId: null, isAutoEvent: false },
+  { id: 'general', slug: 'general', name: '#general', topic: 'Campus life, intros & everyday Belagavi chat', eventId: null, isAutoEvent: false },
+  { id: 'hackathons', slug: 'hackathons', name: '#hackathons', topic: 'Find teammates, share Unstop/Devfolio links & prep', eventId: null, isAutoEvent: false },
+  { id: 'study-groups', slug: 'study-groups', name: '#study-groups', topic: 'Quiet Belagavi libraries, cafes & exam circles', eventId: null, isAutoEvent: false },
+  { id: 'belagavi-hangouts', slug: 'belagavi-hangouts', name: '#belagavi-hangouts', topic: 'Coffee walks, fort trails & weekend meetups', eventId: null, isAutoEvent: false },
 ]
 
 export async function seedCommunityDb(db, incomingState) {
@@ -341,6 +352,69 @@ function applyMutation(state, op, rawActor, payload = {}) {
     const updated = { ...state.profiles[idx], ...patch, username: state.profiles[idx].username }
     state.profiles[idx] = updated
     return { ok: true, profile: updated }
+  }
+
+  if (op === 'delete_profile') {
+    const uname = String(payload.username || actor).trim().toLowerCase()
+    if (!uname) return { ok: false, error: 'Missing username' }
+    state.profiles = state.profiles.filter((p) => String(p.username || '').toLowerCase() !== uname)
+    state.follows = state.follows.filter(
+      (f) => String(f.follower || '').toLowerCase() !== uname && String(f.following || '').toLowerCase() !== uname
+    )
+    const removedPostIds = new Set(
+      state.posts.filter((p) => String(p.author_username || '').toLowerCase() === uname).map((p) => p.id)
+    )
+    state.posts = state.posts.filter((p) => String(p.author_username || '').toLowerCase() !== uname)
+    state.comments = state.comments.filter(
+      (c) => String(c.author_username || '').toLowerCase() !== uname && !removedPostIds.has(c.post_id)
+    )
+    state.likes = state.likes.filter(
+      (l) => String(l.username || '').toLowerCase() !== uname && !removedPostIds.has(l.post_id)
+    )
+    state.roomMessages = state.roomMessages.filter(
+      (m) => String(m.author_username || m.sender_username || '').toLowerCase() !== uname
+    )
+    const removedThreadIds = new Set(
+      state.dmThreads
+        .filter((t) => (t.participants || []).some((u) => String(u || '').toLowerCase() === uname))
+        .map((t) => t.id)
+    )
+    state.dmThreads = state.dmThreads.filter((t) => !removedThreadIds.has(t.id))
+    state.dmMessages = state.dmMessages.filter(
+      (m) =>
+        !removedThreadIds.has(m.thread_id) &&
+        String(m.sender_username || '').toLowerCase() !== uname &&
+        String(m.recipient_username || '').toLowerCase() !== uname
+    )
+    state.notifications = state.notifications.filter(
+      (n) => String(n.recipient_username || '').toLowerCase() !== uname
+    )
+    return { ok: true, deleted: uname }
+  }
+
+  if (op === 'create_room') {
+    const room = { ...(payload.room || {}) }
+    const slug = String(room.slug || room.name || '')
+      .toLowerCase()
+      .replace(/^#+/, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 28)
+    if (!slug) return { ok: false, error: 'Channel name required' }
+    if (!state.rooms || state.rooms.length === 0) state.rooms = [...DEFAULT_ROOMS]
+    if (state.rooms.some((r) => r.id === slug || r.slug === slug)) {
+      return { ok: true, room: state.rooms.find((r) => r.id === slug || r.slug === slug) }
+    }
+    const created = {
+      id: room.id || slug,
+      slug,
+      name: `#${slug}`,
+      topic: String(room.topic || `Live channel #${slug}`).slice(0, 120),
+      eventId: room.eventId || null,
+      isAutoEvent: Boolean(room.isAutoEvent),
+    }
+    state.rooms.push(created)
+    return { ok: true, room: created }
   }
 
   if (op === 'toggle_follow') {
@@ -595,7 +669,7 @@ export async function mutateCommunityDb(db, op, actor, payload) {
     .bind(nextVersion, nowIso, JSON.stringify(state))
     .run()
 
-  if (actor) {
+  if (actor && op !== 'delete_profile') {
     await db
       .prepare('INSERT INTO presence (username, last_seen) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET last_seen=excluded.last_seen')
       .bind(String(actor).trim().toLowerCase(), Date.now() / 1000)

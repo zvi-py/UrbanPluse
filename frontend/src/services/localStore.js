@@ -154,6 +154,17 @@ function buildSeedSnapshot() {
 }
 
 let lastProfileResyncAt = 0
+const deletedLocally = new Set()
+const LEGACY_DEMO_USERNAMES = new Set([
+  'aarav_k',
+  'diya_deshpande',
+  'rohan_patil',
+  'meera_joshi',
+  'karthik_naik',
+  'ananya_kamat',
+  'siddharth_c',
+  'kavya_angadi',
+])
 
 function applyServerState(serverState, nextVersion, onlineUsers) {
   if (!serverState || typeof serverState !== 'object') return false
@@ -172,14 +183,20 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
   const onlineSet = new Set((onlineUsersList || []).map((u) => String(u).toLowerCase()))
   const activeMe = getTabScopedUsername()
   const localProfilesBefore = readJson(STORAGE_KEYS.profiles, SEED_PROFILES)
-  const localMeProfile = activeMe
-    ? localProfilesBefore.find((p) => String(p.username || '').toLowerCase() === activeMe.toLowerCase())
-    : null
+  const localMeProfile =
+    activeMe && !deletedLocally.has(activeMe.toLowerCase())
+      ? localProfilesBefore.find((p) => String(p.username || '').toLowerCase() === activeMe.toLowerCase())
+      : null
 
   SHARED_SYNC_KEY_MAP.forEach(([field, storageKey]) => {
     if (serverState[field] !== undefined) {
       let nextVal = serverState[field]
       if (field === 'profiles' && Array.isArray(nextVal)) {
+        nextVal = nextVal.filter(
+          (p) =>
+            !deletedLocally.has(String(p.username || '').toLowerCase()) &&
+            !LEGACY_DEMO_USERNAMES.has(String(p.username || '').toLowerCase())
+        )
         const hasMe =
           localMeProfile &&
           nextVal.some((p) => String(p.username || '').toLowerCase() === localMeProfile.username.toLowerCase())
@@ -195,6 +212,9 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
           online: onlineSet.has(String(p.username || '').toLowerCase()),
         }))
       }
+      if (field === 'rooms' && Array.isArray(nextVal)) {
+        nextVal = nextVal.filter((r) => !['event-EV-101', 'event-EV-104'].includes(r.id))
+      }
       if (field === 'events' && Array.isArray(nextVal)) {
         const serverIds = new Set(nextVal.map((e) => e.id))
         const recentLocalEvents = readJson(STORAGE_KEYS.events, []).filter(
@@ -207,6 +227,10 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
         if (recentLocalEvents.length > 0) {
           nextVal = [...recentLocalEvents, ...nextVal]
         }
+      }
+      const prevRaw = readJson(storageKey, null)
+      if (JSON.stringify(prevRaw) !== JSON.stringify(nextVal)) {
+        changed = true
       }
       writeJson(storageKey, nextVal)
     }
@@ -342,6 +366,9 @@ function connectCommunityWebSocket() {
 }
 
 function sendWsPresence(username) {
+  if (!wsSocket || wsSocket.readyState !== WebSocket.OPEN) {
+    connectCommunityWebSocket()
+  }
   if (!username) return
   if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
     try {
@@ -501,6 +528,9 @@ export const localStore = {
 
   syncNow() {
     ensureSeeded()
+    if (!wsSocket || wsSocket.readyState !== WebSocket.OPEN) {
+      connectCommunityWebSocket()
+    }
     return pullRemoteState(true)
   },
 
@@ -678,6 +708,94 @@ export const localStore = {
     pushMutation('update_profile', { username: target, patch: updated }, me)
     notifyChange()
     return updated
+  },
+
+  deleteProfile(username) {
+    ensureSeeded()
+    const target = sanitizeUsername(username)
+    const me = this.getCurrentUsername()
+    if (!target || target !== me) {
+      throw new Error('You can only delete your own active account.')
+    }
+    deletedLocally.add(target.toLowerCase())
+
+    const profiles = readJson(STORAGE_KEYS.profiles, SEED_PROFILES).filter(
+      (p) => String(p.username || '').toLowerCase() !== target.toLowerCase()
+    )
+    writeJson(STORAGE_KEYS.profiles, profiles)
+
+    const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS).filter(
+      (f) =>
+        String(f.follower || '').toLowerCase() !== target.toLowerCase() &&
+        String(f.following || '').toLowerCase() !== target.toLowerCase()
+    )
+    writeJson(STORAGE_KEYS.follows, follows)
+
+    const posts = readJson(STORAGE_KEYS.posts, SEED_POSTS)
+    const removedIds = new Set(
+      posts.filter((p) => String(p.author_username || '').toLowerCase() === target.toLowerCase()).map((p) => p.id)
+    )
+    writeJson(
+      STORAGE_KEYS.posts,
+      posts.filter((p) => String(p.author_username || '').toLowerCase() !== target.toLowerCase())
+    )
+    writeJson(
+      STORAGE_KEYS.comments,
+      readJson(STORAGE_KEYS.comments, SEED_COMMENTS).filter(
+        (c) => String(c.author_username || '').toLowerCase() !== target.toLowerCase() && !removedIds.has(c.post_id)
+      )
+    )
+    writeJson(
+      STORAGE_KEYS.likes,
+      readJson(STORAGE_KEYS.likes, SEED_LIKES).filter(
+        (l) => String(l.username || '').toLowerCase() !== target.toLowerCase() && !removedIds.has(l.post_id)
+      )
+    )
+    writeJson(
+      STORAGE_KEYS.roomMessages,
+      readJson(STORAGE_KEYS.roomMessages, SEED_ROOM_MESSAGES).filter(
+        (m) => String(m.author_username || '').toLowerCase() !== target.toLowerCase()
+      )
+    )
+    const dmThreads = readJson(STORAGE_KEYS.dmThreads, SEED_DM_THREADS)
+    const removedThreadIds = new Set(
+      dmThreads
+        .filter((t) => (t.participants || []).some((u) => String(u || '').toLowerCase() === target.toLowerCase()))
+        .map((t) => t.id)
+    )
+    writeJson(STORAGE_KEYS.dmThreads, dmThreads.filter((t) => !removedThreadIds.has(t.id)))
+    writeJson(
+      STORAGE_KEYS.dmMessages,
+      readJson(STORAGE_KEYS.dmMessages, SEED_DM_MESSAGES).filter(
+        (m) =>
+          !removedThreadIds.has(m.thread_id) &&
+          String(m.sender_username || '').toLowerCase() !== target.toLowerCase() &&
+          String(m.recipient_username || '').toLowerCase() !== target.toLowerCase()
+      )
+    )
+    writeJson(
+      STORAGE_KEYS.notifications,
+      readJson(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS).filter(
+        (n) => String(n.recipient_username || '').toLowerCase() !== target.toLowerCase()
+      )
+    )
+
+    setTabScopedUsername('')
+    try {
+      localStorage.removeItem(STORAGE_KEYS.currentUser)
+    } catch {}
+    onlineUsersList = (onlineUsersList || []).filter((u) => String(u).toLowerCase() !== target.toLowerCase())
+
+    pushMutation('delete_profile', { username: target }, target)
+    if (typeof fetch !== 'undefined' && hasBackendApi()) {
+      fetch(`${API_BASE}/community/offline`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: target }),
+      }).catch(() => {})
+    }
+    notifyChange()
+    return true
   },
 
   listProfiles({ q = '' } = {}) {
@@ -1338,7 +1456,36 @@ export const localStore = {
   // ------------------------------------------------------------------
   listRooms() {
     ensureSeeded()
-    return readJson(STORAGE_KEYS.rooms, SEED_ROOMS)
+    return readJson(STORAGE_KEYS.rooms, SEED_ROOMS).filter((r) => !['event-EV-101', 'event-EV-104'].includes(r.id))
+  },
+
+  createRoom({ name, topic = '' } = {}) {
+    ensureSeeded()
+    const me = this.getCurrentUsername()
+    if (!me) throw new Error('Create a profile before creating channels.')
+    const slug = sanitizeText(String(name || ''), 28)
+      .toLowerCase()
+      .replace(/^#+/, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-|-$/g, '')
+    if (!slug || slug.length < 2) {
+      throw new Error('Channel name must be at least 2 characters.')
+    }
+    const rooms = this.listRooms()
+    const existing = rooms.find((r) => r.id === slug || r.slug === slug)
+    if (existing) return existing
+    const newRoom = {
+      id: slug,
+      slug,
+      name: `#${slug}`,
+      topic: sanitizeText(topic || `Live community channel #${slug}`, 120),
+      eventId: null,
+      isAutoEvent: false,
+    }
+    writeJson(STORAGE_KEYS.rooms, [...rooms, newRoom])
+    pushMutation('create_room', { room: newRoom }, me)
+    notifyChange()
+    return newRoom
   },
 
   listRoomMessages(roomId) {

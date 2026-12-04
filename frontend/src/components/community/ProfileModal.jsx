@@ -21,6 +21,7 @@ import {
   Search,
   MapPin,
   Shield,
+  Trash2,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
 import UserAvatar from './UserAvatar.jsx'
@@ -39,8 +40,13 @@ export default function ProfileModal({
   const [listSearch, setListSearch] = useState('')
   const [discoverSearch, setDiscoverSearch] = useState('')
   const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const photoInputRef = useRef(null)
+
+  useEffect(() => {
+    setConfirmDelete(false)
+  }, [isOpen, username])
 
   const [editForm, setEditForm] = useState({})
   const [newProjTitle, setNewProjTitle] = useState('')
@@ -901,7 +907,27 @@ export default function ProfileModal({
                 style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: '12.5px' }}
               />
               {editError && <div style={{ color: '#DC2626', fontSize: '12px', fontWeight: 600 }}>{editError}</div>}
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '7px 13px',
+                    borderRadius: 'var(--radius-pill)',
+                    border: '1px solid rgba(220, 38, 38, 0.35)',
+                    backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                    color: '#DC2626',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Trash2 size={12} />
+                  <span>Delete Account</span>
+                </button>
                 <button
                   type="submit"
                   style={{ padding: '8px 18px', borderRadius: 'var(--radius-pill)', border: 'none', backgroundColor: 'var(--accent)', color: '#FFFFFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
@@ -1183,55 +1209,144 @@ export default function ProfileModal({
             </div>
           )}
 
-          {/* Account Switcher on Own Profile for multi-user testing */}
+          {/* Account Switcher & Delete Account on Own Profile */}
           {isOwn && (
-            <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
-              <span>Switch account:</span>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                {allProfiles
-                  .filter((p) => p.username !== profile.username)
-                  .slice(0, 6)
-                  .map((u) => (
+            <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {confirmDelete && (
+                <div
+                  role="alertdialog"
+                  aria-label="Confirm delete account"
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(220, 38, 38, 0.45)',
+                    backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#B91C1C' }}>
+                    Permanently delete @{profile.username} &amp; all your posts, chats, and follows?
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <button
-                      key={u.username}
                       type="button"
-                      onClick={() => {
-                        dataService.switchCurrentUser(u.username)
-                        onOpenProfile(u.username)
-                      }}
+                      onClick={() => setConfirmDelete(false)}
                       style={{
-                        padding: '3px 8px',
+                        padding: '6px 12px',
                         borderRadius: 'var(--radius-pill)',
                         border: '1px solid var(--border-hairline)',
-                        backgroundColor: 'var(--bg-surface-raised)',
-                        color: 'var(--text-secondary)',
-                        fontSize: '10.5px',
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                        fontSize: '11.5px',
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
                     >
-                      @{u.username}
+                      Cancel
                     </button>
-                  ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose()
-                    dataService.signOutCurrentUser()
-                  }}
-                  style={{
-                    padding: '3px 9px',
-                    borderRadius: 'var(--radius-pill)',
-                    border: '1px solid var(--accent)',
-                    backgroundColor: 'var(--accent-light)',
-                    color: 'var(--accent)',
-                    fontSize: '10.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  + New User
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          dataService.deleteProfile(profile.username)
+                          setConfirmDelete(false)
+                          onClose()
+                        } catch (err) {
+                          setEditError(err?.message || 'Unable to delete account.')
+                        }
+                      }}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 'var(--radius-pill)',
+                        border: 'none',
+                        backgroundColor: '#DC2626',
+                        color: '#FFFFFF',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Confirm Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-dim)' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span>Switch account:</span>
+                  {allProfiles
+                    .filter((p) => p.username !== profile.username)
+                    .slice(0, 6)
+                    .map((u) => (
+                      <button
+                        key={u.username}
+                        type="button"
+                        onClick={() => {
+                          dataService.switchCurrentUser(u.username)
+                          onOpenProfile(u.username)
+                        }}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1px solid var(--border-hairline)',
+                          backgroundColor: 'var(--bg-surface-raised)',
+                          color: 'var(--text-secondary)',
+                          fontSize: '10.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        @{u.username}
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      dataService.signOutCurrentUser()
+                    }}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid var(--accent)',
+                      backgroundColor: 'var(--accent-light)',
+                      color: 'var(--accent)',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    + New User
+                  </button>
+                </div>
+
+                {!confirmDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '4px 10px',
+                      borderRadius: 'var(--radius-pill)',
+                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                      backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                      color: '#DC2626',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Trash2 size={11} />
+                    <span>Delete Account</span>
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -144,7 +144,7 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="diya_k"
+                placeholder="alex_r"
                 style={inputStyle}
               />
             </div>
@@ -159,7 +159,7 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Diya Kulkarni"
+                placeholder="Alex Rivera"
                 style={inputStyle}
               />
             </div>
