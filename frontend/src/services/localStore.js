@@ -1386,7 +1386,15 @@ export const localStore = {
         const hay = `${ev.title} ${ev.category} ${ev.venue} ${ev.area} ${ev.organiser} ${ev.description} ${ev.source}`.toLowerCase()
         return hay.includes(needle)
       })
-      .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime))
+      .sort((a, b) => {
+        const aStart = new Date(a.start_datetime).getTime()
+        const bStart = new Date(b.start_datetime).getTime()
+        const todayMs = startOfToday.getTime()
+        const aOngoing = Number.isFinite(aStart) && aStart < todayMs
+        const bOngoing = Number.isFinite(bStart) && bStart < todayMs
+        if (aOngoing !== bOngoing) return aOngoing ? 1 : -1
+        return aStart - bStart
+      })
   },
 
   toggleInterestedEvent(eventId, eventSnapshot = null) {

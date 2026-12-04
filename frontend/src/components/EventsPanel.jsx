@@ -102,8 +102,10 @@ export default function EventsPanel({
 
   // Merge all real live backend events (Unstop public API, official Belagavi portals, D1 community events)
   const backendEvents = Array.isArray(data) ? data : data?.events || []
-  const hubIds = new Set(hubEvents.map((e) => String(e.id || '').toLowerCase()))
-  const hubTitles = new Set(hubEvents.map((e) => String(e.title || '').toLowerCase()))
+  const allHubEvents = dataService.listEvents({ includePending: false })
+  const hubById = new Map(allHubEvents.map((e) => [String(e.id || '').toLowerCase(), e]))
+  const liveIds = new Set(backendEvents.map((e) => String(e.id || e.event_id || '').toLowerCase()).filter(Boolean))
+  const liveTitles = new Set(backendEvents.map((e) => String(e.title || '').toLowerCase()).filter(Boolean))
   const now = new Date()
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const endOfToday = new Date(startOfToday.getTime() + 86400000)
@@ -125,25 +127,32 @@ export default function EventsPanel({
   }
 
   const normalizedLiveEvents = backendEvents
-    .filter((e) => !hubIds.has(String(e.id || e.event_id || '').toLowerCase()) && !hubTitles.has(String(e.title || '').toLowerCase()))
     .filter((e) => !/^EV-1(0[1-9]|1[0-9]|2[0-5])$/.test(String(e.id || e.event_id || '')))
     .map((e) => {
       const att = Number(e.expected_attendance) || 150
+      const eid = String(e.id || e.event_id || '')
+      const localMatch = hubById.get(eid.toLowerCase())
+      const interestedUsers = Array.from(
+        new Set([
+          ...(Array.isArray(e.interested_users) ? e.interested_users : []),
+          ...(Array.isArray(localMatch?.interested_users) ? localMatch.interested_users : []),
+        ])
+      )
       return {
         ...e,
-        id: e.id || e.event_id,
+        id: eid,
         city: getEventCity(e),
         organiser: e.organiser || e.organizer || 'Live Organiser',
         area: e.area || 'Belagavi',
         price_type: e.price_type || (e.is_free === false || Number(e.price_amount) > 0 ? 'paid' : 'free'),
         source: e.source || 'Live',
         expected_size: e.expected_size || (att >= 2500 ? 'very large' : att >= 800 ? 'large' : 'medium'),
-        interested_users: Array.isArray(e.interested_users) ? e.interested_users : [],
+        interested_users: interestedUsers,
       }
     })
     .filter((e) => {
       if (cityFilter !== 'all' && e.city !== cityFilter) return false
-      if (onlyInterested) return e.interested_users.includes(dataService.getCurrentUsername() || 'guest')
+      if (onlyInterested && !e.interested_users.includes(dataService.getCurrentUsername() || 'guest')) return false
       if (selectedCategories.length > 0 && !selectedCategories.includes(e.category)) return false
       if (areaFilter !== 'all' && e.area !== areaFilter) return false
       if (priceFilter !== 'all' && e.price_type !== priceFilter) return false
@@ -169,11 +178,22 @@ export default function EventsPanel({
         .includes(searchQuery.toLowerCase())
     })
 
-  const filteredHubEvents = hubEvents.filter((e) => cityFilter === 'all' || getEventCity(e) === cityFilter)
+  const filteredHubEvents = hubEvents.filter((e) => {
+    const eid = String(e.id || e.event_id || '').toLowerCase()
+    const etitle = String(e.title || '').toLowerCase()
+    if (liveIds.has(eid) || liveTitles.has(etitle)) return false
+    return cityFilter === 'all' || getEventCity(e) === cityFilter
+  })
 
-  const displayedEvents = [...filteredHubEvents, ...normalizedLiveEvents].sort(
-    (a, b) => new Date(a.start_datetime) - new Date(b.start_datetime)
-  )
+  const todayStartMs = startOfToday.getTime()
+  const displayedEvents = [...filteredHubEvents, ...normalizedLiveEvents].sort((a, b) => {
+    const aStart = new Date(a.start_datetime).getTime()
+    const bStart = new Date(b.start_datetime).getTime()
+    const aOngoing = Number.isFinite(aStart) && aStart < todayStartMs
+    const bOngoing = Number.isFinite(bStart) && bStart < todayStartMs
+    if (aOngoing !== bOngoing) return aOngoing ? 1 : -1
+    return aStart - bStart
+  })
   const allAreas = Array.from(
     new Set([
       ...dataService.listEvents().map((e) => e.area),
