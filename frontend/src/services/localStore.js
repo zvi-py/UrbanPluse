@@ -154,6 +154,7 @@ function buildSeedSnapshot() {
 }
 
 let lastProfileResyncAt = 0
+let pendingProfileRename = null // { from, to }
 const deletedLocally = new Set()
 const pendingFollowOverrides = new Map() // key: `${follower}::${following}` -> boolean
 const keyedMutationQueues = new Map()
@@ -194,6 +195,10 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
     if (serverState[field] !== undefined) {
       let nextVal = serverState[field]
       if (field === 'profiles' && Array.isArray(nextVal)) {
+        if (pendingProfileRename) {
+          const { from, to } = pendingProfileRename
+          nextVal = nextVal.map((p) => (sanitizeUsername(p?.username) === from ? { ...p, username: to } : p))
+        }
         nextVal = nextVal.filter(
           (p) =>
             !deletedLocally.has(String(p.username || '').toLowerCase()) &&
@@ -204,7 +209,7 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
           nextVal.some((p) => String(p.username || '').toLowerCase() === localMeProfile.username.toLowerCase())
         if (localMeProfile && !hasMe) {
           nextVal = [localMeProfile, ...nextVal]
-          if (Date.now() - lastProfileResyncAt > 5000) {
+          if (!pendingProfileRename && Date.now() - lastProfileResyncAt > 5000) {
             lastProfileResyncAt = Date.now()
             pushMutation('create_profile', { profile: localMeProfile, idempotentSync: true }, localMeProfile.username)
           }
@@ -416,12 +421,14 @@ function pushMutation(op, payload = {}, explicitActor = null, onSettled = null) 
     return Promise.resolve()
   }
   const actor = explicitActor !== null ? explicitActor : getTabScopedUsername()
-  const queueKey =
-    op === 'toggle_follow' && payload?.target
-      ? `follow::${actor}::${payload.target}`
-      : op === 'update_profile'
-      ? `profile::${actor}`
-      : 'default'
+  const isRename = op === 'update_profile' && payload?.nextUsername && payload?.username && payload.nextUsername !== payload.username
+  const queueKey = isRename
+    ? `rename::${actor}`
+    : op === 'toggle_follow' && payload?.target
+    ? `follow::${actor}::${payload.target}`
+    : op === 'update_profile'
+    ? `profile::${actor}`
+    : 'default'
 
   const bodyStr = JSON.stringify({ op, actor: actor || '', payload })
   const run = async () => {
@@ -444,7 +451,9 @@ function pushMutation(op, payload = {}, explicitActor = null, onSettled = null) 
       if (typeof onSettled === 'function') onSettled()
     }
   }
-  const prev = keyedMutationQueues.get(queueKey) || Promise.resolve()
+  const prev = isRename
+    ? Promise.all(Array.from(keyedMutationQueues.values()).map((p) => p.catch(() => {})))
+    : keyedMutationQueues.get(queueKey) || Promise.resolve()
   const next = prev.then(run, run)
   keyedMutationQueues.set(queueKey, next)
   return next
@@ -845,7 +854,20 @@ export const localStore = {
       sendWsPresence(nextUsername)
     }
 
-    pushMutation('update_profile', { username: target, nextUsername, patch: updated }, target)
+    if (nextUsername !== target) {
+      pendingProfileRename = { from: target, to: nextUsername }
+      lastProfileResyncAt = Date.now()
+    }
+    pushMutation(
+      'update_profile',
+      { username: target, nextUsername, patch: updated },
+      target,
+      nextUsername !== target
+        ? () => {
+            pendingProfileRename = null
+          }
+        : null
+    )
     notifyChange()
     return updated
   },
