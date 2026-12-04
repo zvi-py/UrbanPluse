@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Users, MessageSquare, Bot } from 'lucide-react'
+import { Users, MessageSquare } from 'lucide-react'
 import { dataService } from '../services/dataService.js'
 import CommunityFeed from './community/CommunityFeed.jsx'
 import DiscordChatHub from './community/DiscordChatHub.jsx'
@@ -190,28 +190,6 @@ export default function StudentPanel({
             </div>
           </div>
 
-          {onOpenChat && (
-            <button
-              type="button"
-              onClick={() => onOpenChat('student')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 12px',
-                borderRadius: 'var(--radius-pill)',
-                border: '1px solid var(--border-hairline)',
-                backgroundColor: 'transparent',
-                color: 'var(--agent-student)',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Bot size={14} />
-              <span>Ask Scholar</span>
-            </button>
-          )}
         </div>
       </div>
 
