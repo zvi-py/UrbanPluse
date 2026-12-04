@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import WardMap from './environment/WardMap.jsx'
 import { BELAGAVI_58_WARDS } from '../data/belagavi58Wards.js'
-import { API_BASE } from '../utils/apiConfig.js'
+import { API_BASE, hasBackendApi } from '../utils/apiConfig.js'
 import { trainAllAgentsFromActivity } from '../utils/belagaviResponder.js'
 
 const ENV_REPORTS_STORAGE_KEY = 'up_user_env_reports_v1'
@@ -160,34 +160,36 @@ export default function EnvironmentPanel({
     async function loadRealTelemetry() {
       let gotBackendAq = false
       let gotBackendWeather = false
-      try {
-        const [aqRes, weatherRes, noiseRes] = await Promise.all([
-          fetch(`${API_BASE}/environment/air-quality`).catch(() => null),
-          fetch(`${API_BASE}/environment/weather`).catch(() => null),
-          fetch(`${API_BASE}/environment/noise`).catch(() => null),
-        ])
-        if (cancelled) return
-        if (aqRes?.ok && (aqRes.headers.get('content-type') || '').includes('application/json')) {
-          const aqJson = await aqRes.json()
-          if (aqJson?.data?.pollutants) {
-            setLiveAq(aqJson.data)
-            gotBackendAq = true
+      if (hasBackendApi()) {
+        try {
+          const [aqRes, weatherRes, noiseRes] = await Promise.all([
+            fetch(`${API_BASE}/environment/air-quality`).catch(() => null),
+            fetch(`${API_BASE}/environment/weather`).catch(() => null),
+            fetch(`${API_BASE}/environment/noise`).catch(() => null),
+          ])
+          if (cancelled) return
+          if (aqRes?.ok && (aqRes.headers.get('content-type') || '').includes('application/json')) {
+            const aqJson = await aqRes.json()
+            if (aqJson?.data?.pollutants) {
+              setLiveAq(aqJson.data)
+              gotBackendAq = true
+            }
           }
-        }
-        if (weatherRes?.ok && (weatherRes.headers.get('content-type') || '').includes('application/json')) {
-          const wJson = await weatherRes.json()
-          if (wJson?.data && typeof wJson.data.temperature_celsius === 'number') {
-            setLiveWeather(wJson.data)
-            gotBackendWeather = true
+          if (weatherRes?.ok && (weatherRes.headers.get('content-type') || '').includes('application/json')) {
+            const wJson = await weatherRes.json()
+            if (wJson?.data && typeof wJson.data.temperature_celsius === 'number') {
+              setLiveWeather(wJson.data)
+              gotBackendWeather = true
+            }
           }
-        }
-        if (noiseRes?.ok && (noiseRes.headers.get('content-type') || '').includes('application/json')) {
-          const nJson = await noiseRes.json()
-          if (Array.isArray(nJson?.data?.reports)) {
-            setBackendNoiseReports(nJson.data.reports)
+          if (noiseRes?.ok && (noiseRes.headers.get('content-type') || '').includes('application/json')) {
+            const nJson = await noiseRes.json()
+            if (Array.isArray(nJson?.data?.reports)) {
+              setBackendNoiseReports(nJson.data.reports)
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
 
       // Direct Open-Meteo browser fetch fallback when static-hosted (e.g. Cloudflare Workers) without Python API
       if (!gotBackendAq && !cancelled) {
@@ -327,18 +329,20 @@ export default function EnvironmentPanel({
       note: `User reported ${reportIssue} in ${reportArea}: ${trimmed}`,
     })
 
-    try {
-      await fetch(`${API_BASE}/environment/noise/report`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ward_id: areaObj.wardId,
-          ward_name: reportArea,
-          category: issueObj.category,
-          description: trimmed,
-        }),
-      })
-    } catch {}
+    if (hasBackendApi()) {
+      try {
+        await fetch(`${API_BASE}/environment/noise/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ward_id: areaObj.wardId,
+            ward_name: reportArea,
+            category: issueObj.category,
+            description: trimmed,
+          }),
+        })
+      } catch {}
+    }
   }
 
   const handleVoteEnvReport = (id) => {

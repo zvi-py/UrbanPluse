@@ -4,7 +4,7 @@
  * for Belagavi UrbanPulse (works both offline/Cloudflare static and alongside FastAPI).
  */
 import { dataService } from '../services/dataService.js'
-import { API_BASE } from '../utils/apiConfig.js'
+import { API_BASE, hasBackendApi } from '../utils/apiConfig.js'
 
 const TRAINING_KEY = 'up_agent_training_v1'
 const TRAFFIC_REPORTS_KEY = 'up_belagavi_traffic_reports_v1'
@@ -110,7 +110,7 @@ export function trainAllAgentsFromActivity({
     }
   } catch {}
 
-  if (typeof fetch !== 'undefined' && API_BASE) {
+  if (hasBackendApi() && typeof fetch !== 'undefined' && API_BASE) {
     for (const ag of agents) {
       fetch(`${API_BASE}/gemini/feedback`, {
         method: 'POST',

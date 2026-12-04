@@ -21,7 +21,7 @@ import {
   sanitizeUrl,
   containsPhoneOrPrivateAddress,
 } from '../utils/sanitize.js'
-import { API_BASE } from '../utils/apiConfig.js'
+import { API_BASE, hasBackendApi } from '../utils/apiConfig.js'
 
 const STORAGE_KEYS = {
   initialized: 'up_community_seeded_v1',
@@ -184,7 +184,7 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
 }
 
 async function pullRemoteState(force = false) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined' || syncInFlight) return
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !hasBackendApi() || syncInFlight) return
   syncInFlight = true
   try {
     const qs = !force && serverVersion > 0 ? `?since_version=${serverVersion}` : ''
@@ -320,7 +320,7 @@ function sendWsPresence(username) {
 }
 
 async function pushMutation(op, payload = {}, explicitActor = null) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') return
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !hasBackendApi()) return
   const actor = explicitActor !== null ? explicitActor : getTabScopedUsername()
   try {
     const res = await fetch(`${API_BASE}/community/mutate`, {
@@ -338,7 +338,7 @@ async function pushMutation(op, payload = {}, explicitActor = null) {
 }
 
 async function sendPresencePing(username) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !username) return
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !username || !hasBackendApi()) return
   sendWsPresence(username)
   try {
     const res = await fetch(`${API_BASE}/community/presence`, {
@@ -373,6 +373,8 @@ function initRemoteSync() {
   window.addEventListener('focus', () => {
     if (hasLiveBackend) pullRemoteState(false)
   })
+
+  if (!hasBackendApi()) return
 
   pullRemoteState(true)
 
@@ -501,7 +503,7 @@ export const localStore = {
     try {
       localStorage.removeItem(STORAGE_KEYS.currentUser)
     } catch {}
-    if (prev && typeof fetch !== 'undefined') {
+    if (prev && typeof fetch !== 'undefined' && hasBackendApi()) {
       fetch(`${API_BASE}/community/offline`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

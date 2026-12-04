@@ -22,7 +22,7 @@ import NotificationsModal from './components/community/NotificationsModal.jsx'
 import CityCheckPanel from './components/community/CityCheckPanel.jsx'
 import { dataService } from './services/dataService.js'
 import { MOCK_OVERVIEW_DATA } from './mockData.js'
-import { API_BASE } from './utils/apiConfig.js'
+import { API_BASE, hasBackendApi } from './utils/apiConfig.js'
 
 import './dashboard-video.css'
 
@@ -226,6 +226,15 @@ export default function App() {
     setError(null)
 
     try {
+      if (!hasBackendApi()) {
+        setOverview(MOCK_OVERVIEW_DATA)
+        setEventsData(MOCK_OVERVIEW_DATA.data.events)
+        setTrafficData(MOCK_OVERVIEW_DATA.data.traffic)
+        setIsMock(true)
+        setLoading(false)
+        setEventRefreshTick((t) => t + 1)
+        return
+      }
       // 1. Fetch main /overview
       const res = await fetch(`${API_BASE}/overview`)
       const ct = res.headers.get('content-type') || ''

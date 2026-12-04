@@ -7,7 +7,7 @@ import {
   getAgentTrainingStats,
   trainAllAgentsFromActivity,
 } from '../utils/belagaviResponder.js'
-import { API_BASE } from '../utils/apiConfig.js'
+import { API_BASE, hasBackendApi } from '../utils/apiConfig.js'
 
 const AGENT_CONFIGS = {
   traffic: {
@@ -244,13 +244,15 @@ export default function AgentChatbotModal({
         m.id === msgId ? { ...m, rated: helpful ? 'helpful' : 'improve' } : m
       ),
     }))
-    try {
-      await fetch(`${API_BASE}/gemini/feedback`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agent: currentKey, query: queryText || '', response: respText || '', helpful }),
-      })
-    } catch {}
+    if (hasBackendApi()) {
+      try {
+        await fetch(`${API_BASE}/gemini/feedback`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agent: currentKey, query: queryText || '', response: respText || '', helpful }),
+        })
+      } catch {}
+    }
   }
 
   const handleSend = async (userPrompt) => {
@@ -280,30 +282,32 @@ export default function AgentChatbotModal({
           targetAgents: [currentKey],
           query: promptToSend,
         })
-        try {
-          const res = await fetch(`${API_BASE}/gemini/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: promptToSend, agent: currentKey, user_name: firstName }),
-          })
-          const ct = res.headers.get('content-type') || ''
-          if (res.ok && ct.includes('application/json')) {
-            const data = await res.json()
-            if (data?.response) {
-              setMessagesByAgent((prev) => ({
-                ...prev,
-                [currentKey]: [
-                  ...(prev[currentKey] || []),
-                  { id: `a-${Date.now()}`, role: 'assistant', content: data.response, queryText: promptToSend },
-                ],
-              }))
-              setTrainingStats(getAgentTrainingStats(currentKey))
-              setLoading(false)
-              return
+        if (hasBackendApi()) {
+          try {
+            const res = await fetch(`${API_BASE}/gemini/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: promptToSend, agent: currentKey, user_name: firstName }),
+            })
+            const ct = res.headers.get('content-type') || ''
+            if (res.ok && ct.includes('application/json')) {
+              const data = await res.json()
+              if (data?.response) {
+                setMessagesByAgent((prev) => ({
+                  ...prev,
+                  [currentKey]: [
+                    ...(prev[currentKey] || []),
+                    { id: `a-${Date.now()}`, role: 'assistant', content: data.response, queryText: promptToSend },
+                  ],
+                }))
+                setTrainingStats(getAgentTrainingStats(currentKey))
+                setLoading(false)
+                return
+              }
             }
-          }
-        } catch {}
-      } else {
+          } catch {}
+        }
+      } else if (hasBackendApi()) {
         // Also persist taught note to backend before next query if online
         try {
           await fetch(`${API_BASE}/gemini/feedback`, {

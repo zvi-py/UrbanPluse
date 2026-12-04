@@ -19,4 +19,16 @@ export function getApiBase() {
   return '/api'
 }
 
+export function hasBackendApi() {
+  const override = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.VITE_API_BASE_URL : ''
+  if (override) return true
+  if (typeof window === 'undefined') return false
+  const { hostname, port } = window.location
+  if (port === '5173' || port === '4173' || hostname === 'localhost' || hostname === '127.0.0.1') {
+    return true
+  }
+  // Static Cloudflare Workers deployment serves frontend assets only unless VITE_API_BASE_URL is set
+  return !/\.workers\.dev$/i.test(hostname)
+}
+
 export const API_BASE = getApiBase()
