@@ -577,7 +577,7 @@ export default function TrafficPanel({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
         <div className="glass-card" style={{ padding: '18px 20px' }}>
           <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Belagavi City Saturation
+            City Corridor Saturation
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginTop: '6px' }}>
             <span className="numeral-serif" style={{ fontSize: '30px', fontWeight: 700, color: cityMeta.color }}>
@@ -642,7 +642,7 @@ export default function TrafficPanel({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Route size={17} color="var(--accent)" />
               <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                Belagavi Route &amp; ETA Planner
+                Route &amp; ETA Planner
               </h3>
             </div>
             <div style={{ display: 'flex', gap: '4px' }}>
@@ -675,7 +675,7 @@ export default function TrafficPanel({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
-                From (Belagavi)
+                From
               </label>
               <select
                 aria-label="Route origin"
@@ -690,7 +690,7 @@ export default function TrafficPanel({
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
-                To (Belagavi)
+                To
               </label>
               <select
                 aria-label="Route destination"
@@ -781,7 +781,7 @@ export default function TrafficPanel({
           {/* Hourly Belagavi Peak Pattern */}
           <div style={{ paddingTop: '6px', borderTop: '1px solid var(--border-hairline)' }}>
             <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '8px' }}>
-              Typical Hourly Belagavi Peak Load (6 AM – 11 PM)
+              Typical Hourly Peak Load (6 AM – 11 PM)
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${HOURLY_PROFILE.length}, 1fr)`, gap: '6px', alignItems: 'end', height: '58px' }}>
               {HOURLY_PROFILE.map((slot) => {
@@ -803,7 +803,7 @@ export default function TrafficPanel({
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Compass size={15} color="var(--accent)" />
               <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Belagavi Corridor Map — {selectedCorridor.area}
+                Live Corridor Map — {selectedCorridor.area}
               </span>
             </div>
             <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>

@@ -1,7 +1,9 @@
 import React from 'react'
 import {
+  Home,
   Compass,
   CalendarPlus,
+  Leaf,
   MessageSquare,
   Navigation,
   LogOut,
@@ -22,8 +24,11 @@ export default function AppSidebar({
   unreadDms = 0,
 }) {
   const navItems = [
-    { id: 'events', label: 'Belagavi Events', icon: Compass },
-    { id: 'traffic', label: 'Belagavi Traffic', icon: Navigation },
+    { id: 'student', label: 'Community & Chat', icon: MessageSquare, unread: unreadDms },
+    { id: 'events', label: 'Events & Clubs', icon: Compass },
+    { id: 'traffic', label: 'Traffic & Routes', icon: Navigation },
+    { id: 'environment', label: 'Climate & AQI', icon: Leaf },
+    { id: 'home', label: 'Home', icon: Home },
   ]
 
   return (
@@ -46,19 +51,19 @@ export default function AppSidebar({
       }}
     >
       <div>
-        {/* Brand Header (click to return to Community & Chat first page) */}
+        {/* Brand Header */}
         <div
           style={{
-            padding: '18px 16px 12px',
+            padding: '15px 16px 12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: '8px',
             borderBottom: '1px solid var(--border-hairline)',
           }}
         >
           <div
             onClick={() => onSelectTab('student')}
-            title="Return to Belagavi Community & Chat"
+            title="Return to Community & Chat"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -87,7 +92,7 @@ export default function AppSidebar({
                   fontWeight: 700,
                 }}
               >
-                Belagavi
+                City Hub · Belagavi
               </div>
             </div>
 
@@ -95,8 +100,8 @@ export default function AppSidebar({
             <div
               title="UrbanPulse"
               style={{
-                width: '36px',
-                height: '36px',
+                width: '34px',
+                height: '34px',
                 borderRadius: '10px',
                 overflow: 'hidden',
                 border: '1px solid var(--border-hairline)',
@@ -110,53 +115,10 @@ export default function AppSidebar({
               <img src="/app-icon.png" alt="UrbanPulse Icon" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onSelectTab('student')}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-pill)',
-              border: activeTab === 'student' ? '1px solid var(--agent-student-border)' : '1px solid var(--border-hairline)',
-              backgroundColor: activeTab === 'student' ? 'var(--agent-student-bg)' : 'var(--bg-surface-raised)',
-              color: activeTab === 'student' ? 'var(--agent-student)' : 'var(--text-secondary)',
-              fontSize: '11px',
-              fontWeight: activeTab === 'student' ? 700 : 600,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <MessageSquare size={12} />
-              <span>Feed &amp; Live Chat</span>
-            </span>
-            {unreadDms > 0 && (
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  fontWeight: 800,
-                  padding: '1px 6px',
-                  borderRadius: '999px',
-                  backgroundColor: 'var(--accent)',
-                  color: '#FFFFFF',
-                }}
-              >
-                {unreadDms}
-              </span>
-            )}
-          </button>
         </div>
 
-        {/* Focused City Navigation (Events & Traffic only) */}
-        <div style={{ padding: '10px 16px 2px', fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-dim)' }}>
-          City Live
-        </div>
-        <nav aria-label="Sidebar Navigation" style={{ padding: '4px 10px 8px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+        {/* Full Navigation */}
+        <nav aria-label="Sidebar Navigation" style={{ padding: '8px 10px 6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = activeTab === item.id
@@ -172,7 +134,7 @@ export default function AppSidebar({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '9px 14px',
+                  padding: '8px 13px',
                   borderRadius: 'var(--radius-pill)',
                   color: itemColor,
                   backgroundColor: itemBg,
@@ -184,14 +146,28 @@ export default function AppSidebar({
               >
                 <Icon size={15} color={isActive ? 'var(--accent)' : 'var(--text-dim)'} />
                 <span style={{ flex: 1 }}>{item.label}</span>
+                {item.unread > 0 && (
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 800,
+                      padding: '1px 7px',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--accent)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    {item.unread}
+                  </span>
+                )}
               </div>
             )
           })}
         </nav>
 
         {/* Publish & Post Actions (Article / Update / Gathering) */}
-        <div style={{ padding: '8px 14px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '7px' }}>
-          <div style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-dim)', padding: '2px 2px 0' }}>
+        <div style={{ padding: '7px 14px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ fontSize: '9.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-dim)', padding: '1px 2px 0' }}>
             Publish
           </div>
           {onOpenPostModal && (
@@ -204,7 +180,7 @@ export default function AppSidebar({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
-                padding: '9px 14px',
+                padding: '8px 12px',
                 borderRadius: 'var(--radius-pill)',
                 backgroundColor: 'var(--accent)',
                 border: 'none',
@@ -230,7 +206,7 @@ export default function AppSidebar({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
-              padding: '8px 12px',
+              padding: '7px 12px',
               borderRadius: 'var(--radius-pill)',
               backgroundColor: 'var(--bg-surface-raised)',
               border: '1px solid var(--border-hairline)',
@@ -247,8 +223,8 @@ export default function AppSidebar({
         </div>
 
         {/* Profile & Settings Navigation */}
-        <div style={{ padding: '8px 10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <div style={{ padding: '2px 6px 4px', fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-dim)' }}>
+        <div style={{ padding: '6px 10px', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <div style={{ padding: '1px 6px 2px', fontSize: '9.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-dim)' }}>
             Account
           </div>
 
@@ -261,7 +237,7 @@ export default function AppSidebar({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '9px 14px',
+                padding: '7.5px 13px',
                 borderRadius: 'var(--radius-pill)',
                 border: 'none',
                 backgroundColor: 'transparent',
@@ -291,7 +267,7 @@ export default function AppSidebar({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '9px 14px',
+                padding: '7.5px 13px',
                 borderRadius: 'var(--radius-pill)',
                 border: 'none',
                 backgroundColor: 'transparent',

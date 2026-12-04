@@ -4,14 +4,13 @@ import {
   Navigation,
   MessageSquare,
   FileText,
-  Settings,
+  Leaf,
 } from 'lucide-react'
 
 export default function MobileBottomNav({
   activeTab,
   onSelectTab,
   onOpenPostModal,
-  onOpenSettings,
 }) {
   const tabs = [
     {
@@ -47,13 +46,12 @@ export default function MobileBottomNav({
       activeBg: 'var(--agent-traffic-bg)',
     },
     {
-      id: 'settings',
-      label: 'Settings',
-      icon: Settings,
-      isSettings: true,
-      color: 'var(--text-secondary)',
-      activeColor: 'var(--accent)',
-      activeBg: 'var(--accent-light)',
+      id: 'environment',
+      label: 'Climate',
+      icon: Leaf,
+      color: 'var(--agent-env, #5D673B)',
+      activeColor: 'var(--agent-env, #5D673B)',
+      activeBg: 'rgba(93, 103, 59, 0.12)',
     },
   ]
 

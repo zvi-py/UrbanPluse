@@ -493,7 +493,7 @@ export default function EnvironmentPanel({
     { id: 'overview', label: 'Campus Air & AQI', icon: Wind },
     { id: 'spots', label: 'Quiet Study Spots (Libraries)', icon: Volume2 },
     { id: 'weather', label: 'Weather & Micro-Climate', icon: CloudSun },
-    { id: 'map', label: 'Belagavi 58 Wards Map', icon: MapPin },
+    { id: 'map', label: '58 Wards Map', icon: MapPin },
     { id: 'telemetry', label: 'Environmental AI Telemetry', icon: AlertTriangle },
   ]
 
@@ -576,7 +576,7 @@ export default function EnvironmentPanel({
                   ATMOSPHERIC &amp; CAMPUS TELEMETRY
                 </div>
                 <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', margin: 0, color: 'var(--text-primary)' }}>
-                  Belagavi Basin &amp; Campus Air Vitals
+                  Basin &amp; Campus Air Vitals
                 </h3>
                 <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: '3px' }}>
                   Source: {liveProvider} &bull; {wardStats.monitored.length} monitored Belagavi wards
@@ -749,7 +749,7 @@ export default function EnvironmentPanel({
           <div className="glass-card" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '24px', margin: 0, color: 'var(--text-primary)' }}>
-                Belagavi Campus Weather &amp; Micro-Climate
+                Campus Weather &amp; Micro-Climate
               </h3>
               <p style={{ fontSize: '12.5px', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
                 Live meteorological parameters across SGBIT, KLE Tech, GIT and the Western Ghats basin
@@ -876,7 +876,7 @@ export default function EnvironmentPanel({
             <div className="glass-card" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', margin: 0, color: 'var(--text-primary)' }}>
-                  Belagavi Area Readings
+                  Ward Area Readings
                 </h4>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   {[
@@ -1278,7 +1278,7 @@ export default function EnvironmentPanel({
         <div className="glass-card" style={{ padding: '20px', overflow: 'hidden' }}>
           <div style={{ marginBottom: '12px' }}>
             <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', margin: 0, color: 'var(--text-primary)' }}>
-              Belagavi 58 Wards Geospatial Environmental Atlas
+              58 Wards Geospatial Environmental Atlas
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--text-dim)', margin: '2px 0 0 0' }}>
               Select any municipal ward polygon to inspect air quality, microclimate, and station telemetry

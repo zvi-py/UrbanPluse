@@ -61,8 +61,8 @@ export default function WelcomeMenu({
     },
     {
       id: 'events',
-      title: 'Belagavi Events',
-      description: 'Browse hackathons, fests, concerts & original event posts.',
+      title: 'Events & Clubs',
+      description: 'Browse hackathons, fests, concerts & local community clubs.',
       icon: Compass,
       accent: '#930400',
       tint: 'rgba(147, 4, 0, 0.11)',
@@ -71,7 +71,7 @@ export default function WelcomeMenu({
     },
     {
       id: 'traffic',
-      title: 'Belagavi Traffic',
+      title: 'Traffic & Routes',
       description: 'Check corridor congestion, railway gates & faster detours.',
       icon: Navigation,
       accent: '#B45309',
@@ -143,7 +143,7 @@ export default function WelcomeMenu({
             textAlign: 'center',
           }}
         >
-          What would you like to do in Belagavi today?
+          What would you like to do today?
         </p>
 
         {onStartHomeTour && (

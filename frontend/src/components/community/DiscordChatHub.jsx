@@ -352,7 +352,7 @@ export default function DiscordChatHub({
         >
           <div>
             <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
-              Belagavi Server
+              Community Channels
             </div>
             <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#16A34A' }} />

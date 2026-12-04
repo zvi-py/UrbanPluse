@@ -376,7 +376,7 @@ export default function AppHeader({
                   {searchResults.events.length > 0 && (
                     <div>
                       <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 8px' }}>
-                        Belagavi Events
+                        Events &amp; Clubs
                       </div>
                       {searchResults.events.map((ev) => (
                         <button

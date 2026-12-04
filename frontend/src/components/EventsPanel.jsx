@@ -221,7 +221,7 @@ export default function EventsPanel({
       >
         <div>
           <span className="editorial-label" style={{ color: 'var(--text-dim)', display: 'block', marginBottom: '2px' }}>
-            BELAGAVI EVENTS HUB
+            EVENTS &amp; CLUBS HUB
           </span>
           <span className="numeral-serif" style={{ fontSize: '1.65rem', color: 'var(--text-primary)' }}>
             {displayedEvents.length} Upcoming Gatherings

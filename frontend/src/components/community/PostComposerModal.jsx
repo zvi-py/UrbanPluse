@@ -501,7 +501,7 @@ export default function PostComposerModal({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '4px' }}>
-                  Belagavi Area &amp; Public Place
+                  Area &amp; Public Place
                 </label>
                 <select
                   value={venueIdx}
