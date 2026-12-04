@@ -43,15 +43,15 @@ export default function CityTownBackdrop({ theme = 'light' }) {
     window.addEventListener('resize', resize)
 
     // Drifting watercolor sakura cherry-blossom petals synced to the left & right sakura trees
-    const petals = Array.from({ length: 30 }, (_, i) => ({
+    const petals = Array.from({ length: 48 }, (_, i) => ({
       xSeed: (i * 0.6180339) % 1,
       ySeed: (i * 0.381966) % 1,
-      fallSpeed: 13 + (i % 6) * 3.4,
-      driftSpeed: 10 + (i % 5) * 3.0,
-      swayAmp: 9 + (i % 4) * 4.5,
+      fallSpeed: 15 + (i % 6) * 3.6,
+      driftSpeed: 12 + (i % 5) * 3.2,
+      swayAmp: 12 + (i % 4) * 5.0,
       swayFreq: 0.85 + (i % 5) * 0.24,
       spinFreq: 1.3 + (i % 4) * 0.45,
-      size: 3.0 + (i % 3) * 1.25,
+      size: 5.0 + (i % 4) * 1.25,
       hueShift: i % 3,
     }))
 
@@ -141,20 +141,28 @@ export default function CityTownBackdrop({ theme = 'light' }) {
         ctx.save()
         ctx.translate(px, py)
         ctx.rotate(rot)
-        ctx.scale(1, Math.max(0.35, Math.abs(tilt)))
+        ctx.scale(1, Math.max(0.38, Math.abs(tilt)))
 
         ctx.fillStyle =
           p.hueShift === 0
-            ? 'rgba(255, 204, 216, 0.78)'
+            ? 'rgba(244, 134, 174, 0.92)'
             : p.hueShift === 1
-            ? 'rgba(255, 228, 236, 0.74)'
-            : 'rgba(242, 180, 198, 0.70)'
+            ? 'rgba(255, 178, 206, 0.90)'
+            : 'rgba(232, 108, 152, 0.86)'
+        ctx.strokeStyle = isDark ? 'rgba(255, 224, 236, 0.42)' : 'rgba(196, 72, 118, 0.28)'
+        ctx.lineWidth = 0.7
 
+        // Notched sakura petal silhouette
+        const s = p.size
         ctx.beginPath()
-        ctx.moveTo(0, -p.size)
-        ctx.bezierCurveTo(p.size, -p.size * 0.55, p.size, p.size * 0.65, 0, p.size)
-        ctx.bezierCurveTo(-p.size, p.size * 0.65, -p.size, -p.size * 0.55, 0, -p.size)
+        ctx.moveTo(0, s * 0.95)
+        ctx.bezierCurveTo(s * 1.15, s * 0.45, s * 1.05, -s * 0.72, s * 0.28, -s * 0.92)
+        ctx.lineTo(0, -s * 0.56)
+        ctx.lineTo(-s * 0.28, -s * 0.92)
+        ctx.bezierCurveTo(-s * 1.05, -s * 0.72, -s * 1.15, s * 0.45, 0, s * 0.95)
+        ctx.closePath()
         ctx.fill()
+        ctx.stroke()
         ctx.restore()
       })
 
@@ -215,15 +223,15 @@ export default function CityTownBackdrop({ theme = 'light' }) {
         style={{
           position: 'absolute',
           inset: '-2%',
-          opacity: isDark ? 0.24 : 0.36,
+          opacity: isDark ? 0.42 : 0.66,
           mixBlendMode: isDark ? 'normal' : 'multiply',
           filter: isDark
-            ? 'brightness(0.64) contrast(1.08) saturate(1.1)'
-            : 'brightness(1.05) saturate(0.95)',
+            ? 'brightness(0.76) contrast(1.08) saturate(1.22)'
+            : 'brightness(1.02) saturate(1.24)',
           WebkitMaskImage:
-            'radial-gradient(ellipse 92% 84% at 50% 42%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.8) 54%, rgba(0,0,0,1) 100%)',
+            'radial-gradient(ellipse 95% 88% at 50% 42%, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.92) 52%, rgba(0,0,0,1) 100%)',
           maskImage:
-            'radial-gradient(ellipse 92% 84% at 50% 42%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.8) 54%, rgba(0,0,0,1) 100%)',
+            'radial-gradient(ellipse 95% 88% at 50% 42%, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.92) 52%, rgba(0,0,0,1) 100%)',
           willChange: 'transform',
           animation: 'up-anime-kenburns 44s ease-in-out infinite',
         }}
@@ -236,7 +244,7 @@ export default function CityTownBackdrop({ theme = 'light' }) {
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            objectPosition: '50% 62%',
+            objectPosition: '50% 24%',
             display: 'block',
           }}
         />
@@ -251,7 +259,7 @@ export default function CityTownBackdrop({ theme = 'light' }) {
           width: '100%',
           height: '100%',
           display: 'block',
-          opacity: isDark ? 0.65 : 0.58,
+          opacity: isDark ? 0.85 : 0.92,
         }}
       />
     </div>
