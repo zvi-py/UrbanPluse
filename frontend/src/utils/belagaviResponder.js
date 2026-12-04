@@ -341,16 +341,22 @@ export function synthesizeBelagaviReply(prompt = '', agent = 'all', userName = '
     try {
       liveEvents = dataService.listEvents() || []
     } catch {}
-    const filtered = /free/.test(p) ? liveEvents.filter((e) => e.is_free) : liveEvents
-    const offset = (turnIdx * 2) % Math.max(1, filtered.length)
-    const topEvents = [...filtered.slice(offset), ...filtered.slice(0, offset)]
+    const wantHack = /hack/.test(p)
+    const filtered = liveEvents.filter((e) => {
+      if (/free/.test(p) && !e.is_free) return false
+      if (wantHack) return String(e.category || '').toLowerCase() === 'hackathon' || /hack/i.test(e.title || '')
+      return true
+    })
+    const pool = filtered.length ? filtered : liveEvents
+    const offset = (turnIdx * 2) % Math.max(1, pool.length)
+    const topEvents = [...pool.slice(offset), ...pool.slice(0, offset)]
       .slice(0, 3)
-      .map((ev) => `* **${ev.title}** — ${ev.venue || ev.area} (${ev.source || 'Hub'})`)
+      .map((ev) => `* **${ev.title}** — ${ev.venue || ev.area} [View Event Poster](/?tab=events&event=${encodeURIComponent(ev.id || ev.event_id || '')})`)
     const listText = topEvents.length
       ? topEvents.join('\n')
-      : '* **KLE Tech Fest** & **SGBIT HackFest** are featured in Belagavi Events.'
+      : '* **Hack Genesis** & **SGBIT Mini-Hackathon** are featured in Belagavi Events.'
     return (
-      `${hiPrefix}highlighting ${filtered.length || 'upcoming'} ${/free/.test(p) ? 'free ' : ''}Belagavi events:\n\n` +
+      `${hiPrefix}highlighting ${filtered.length || 'upcoming'} ${wantHack ? 'hackathon ' : /free/.test(p) ? 'free ' : ''}Belagavi events:\n\n` +
       listText +
       '\n* **Explore & RSVP:** [Browse Belagavi Events](/?tab=events)' +
       learnedLine

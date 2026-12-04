@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react'
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import 'leaflet/dist/leaflet.css'
 import AppSidebar from './components/dashboard/AppSidebar.jsx'
 import AppHeader from './components/dashboard/AppHeader.jsx'
@@ -79,6 +79,7 @@ export default function App() {
   const [globalFeedSearch, setGlobalFeedSearch] = useState('')
   const [globalWardId, setGlobalWardId] = useState(null)
   const [communityTick, setCommunityTick] = useState(0)
+  const latestEventsRef = useRef([])
 
   useEffect(() => {
     return dataService.subscribe(() => setCommunityTick((t) => t + 1))
@@ -224,6 +225,18 @@ export default function App() {
       const url = new URL(href, window.location.origin)
       const tab = url.searchParams.get('tab')
       const sub = url.searchParams.get('sub')
+      const eventParam = url.searchParams.get('event')
+      if (eventParam) {
+        const needle = decodeURIComponent(eventParam).trim().toLowerCase()
+        const pool = [
+          ...(Array.isArray(latestEventsRef.current) ? latestEventsRef.current : []),
+          ...(dataService.listEvents({ includePending: false }) || []),
+        ]
+        const found =
+          pool.find((ev) => String(ev?.id || ev?.event_id || '').toLowerCase() === needle) ||
+          pool.find((ev) => String(ev?.title || '').toLowerCase().includes(needle))
+        if (found) setGlobalSelectedEvent(found)
+      }
       if (tab) {
         const normalized = normalizeTab(tab)
         if (normalized === 'student' && sub === 'chat') {
@@ -235,6 +248,7 @@ export default function App() {
           setGlobalWardId(1)
         }
         setActiveTab(normalized)
+        setActiveChatAgent(null)
       }
     } catch {}
   }, [])
@@ -352,6 +366,11 @@ export default function App() {
     const list = Array.isArray(base?.events) ? base.events : []
     return { ...(base || {}), events: [...localHosted, ...list] }
   }, [eventsData, overview, eventRefreshTick])
+  latestEventsRef.current = Array.isArray(resolvedEvents)
+    ? resolvedEvents
+    : Array.isArray(resolvedEvents?.events)
+    ? resolvedEvents.events
+    : []
   const alerts = overview?.alerts || []
 
   // Derive per-agent signal alerts from live telemetry

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   X,
   ExternalLink,
@@ -82,6 +82,32 @@ export function extractEventHashtags(ev) {
   return out.slice(0, 4)
 }
 
+export function isExactPostUrl(raw) {
+  if (typeof raw !== 'string') return false
+  let trimmed = raw.trim()
+  if (!trimmed) return false
+  if (/^(www\.)?(instagram\.com|linkedin\.com|devfolio\.co|unstop\.com)/i.test(trimmed)) {
+    trimmed = `https://${trimmed}`
+  }
+  if (!/^https?:\/\//i.test(trimmed)) return false
+  if (/example\.(org|com)/i.test(trimmed)) return false
+  try {
+    const u = new URL(trimmed)
+    const host = u.hostname.toLowerCase()
+    const path = u.pathname || '/'
+    if (host.includes('instagram.com')) {
+      return /^\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+/i.test(path)
+    }
+    if (host.includes('linkedin.com')) {
+      return /^\/(posts|events|feed\/update|pulse)\/[A-Za-z0-9_.%:?=&-]+/i.test(path)
+    }
+    if (/\/(explore\/tags|search\/results)\b/i.test(path)) return false
+    return (path && path !== '/' && path.length > 1) || host === 'hackgenesis.klescet.ac.in'
+  } catch {
+    return false
+  }
+}
+
 export function getInstagramHashtagSearchUrl(ev, specificTag = null) {
   const tags = extractEventHashtags(ev)
   const tag = String(specificTag || tags[0] || 'belagavievents')
@@ -92,42 +118,16 @@ export function getInstagramHashtagSearchUrl(ev, specificTag = null) {
 }
 
 export function getEventPostUrl(ev) {
-  if (!ev) return 'https://www.instagram.com/explore/tags/belagavievents/'
-  const candidates = [ev.link, ev.post_url, ev.source_url, ev.url]
+  if (!ev) return ''
+  const candidates = [ev.post_url, ev.link, ev.source_url, ev.url]
   for (const raw of candidates) {
-    if (typeof raw !== 'string') continue
-    let trimmed = raw.trim()
-    if (!trimmed) continue
-    if (/^(www\.)?(instagram\.com|linkedin\.com|devfolio\.co|unstop\.com)/i.test(trimmed)) {
-      trimmed = `https://${trimmed}`
-    }
-    if (!/^https?:\/\//i.test(trimmed)) continue
-    if (/example\.(org|com)/i.test(trimmed)) continue
-    try {
-      const u = new URL(trimmed)
-      const host = u.hostname.toLowerCase()
-      const path = u.pathname || '/'
-
-      // For Instagram: accept ONLY specific post/reel/tv/tag URLs, never whole profile pages
-      if (host.includes('instagram.com')) {
-        if (/^\/(p|reel|reels|tv|explore\/tags)\//i.test(path)) {
-          return trimmed
-        }
-        // Whole profile URL like instagram.com/username/ -> fall through to hashtag search
-        continue
-      }
-
-      // Direct non-root event post / circular / registration page
-      if ((path && path !== '/' && path.length > 1) || u.search || u.hash) {
-        return trimmed
-      }
-    } catch {
-      return trimmed
-    }
+    if (!isExactPostUrl(raw)) continue
+    const trimmed = String(raw).trim()
+    return /^(www\.)?(instagram\.com|linkedin\.com|devfolio\.co|unstop\.com)/i.test(trimmed)
+      ? `https://${trimmed}`
+      : trimmed
   }
-
-  // Return hashtag search when no direct post URL exists
-  return getInstagramHashtagSearchUrl(ev)
+  return ''
 }
 
 export function getEventClubUrl(ev) {
@@ -229,7 +229,16 @@ export default function EventPostModal({
   cityCheckSlot = null,
 }) {
   const [reportOpen, setReportOpen] = useState(false)
+  const [attachedPostUrl, setAttachedPostUrl] = useState('')
+  const [draftPostUrl, setDraftPostUrl] = useState('')
+  const [postUrlError, setPostUrlError] = useState('')
   const [, setTick] = useState(0)
+
+  useEffect(() => {
+    setAttachedPostUrl('')
+    setDraftPostUrl('')
+    setPostUrlError('')
+  }, [event?.id, event?.event_id])
 
   if (!isOpen || !event) return null
 
@@ -249,12 +258,11 @@ export default function EventPostModal({
     }
   }
 
-  const postUrl = getEventPostUrl(event)
+  const resolvedPostUrl = attachedPostUrl || getEventPostUrl(event)
+  const postUrl = resolvedPostUrl
   const clubUrl = getEventClubUrl(event)
   const clubLogo = getEventClubLogo(event)
   const hashtags = extractEventHashtags(event)
-  const instaHashtagUrl = getInstagramHashtagSearchUrl(event, hashtags[0])
-  const isPostAlreadyInstaTag = postUrl === instaHashtagUrl
   const meta = getEventSocialMeta(event)
 
   const isInsta = meta.isInsta
@@ -280,7 +288,26 @@ export default function EventPostModal({
   }
 
   const handleOpenPostDirectly = () => {
+    if (!postUrl) return
     window.open(postUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const handleAttachPostUrl = (e) => {
+    e.preventDefault()
+    const candidate = draftPostUrl.trim()
+    if (!isExactPostUrl(candidate)) {
+      setPostUrlError('Enter an exact post permalink (instagram.com/p/..., instagram.com/reel/..., linkedin.com/posts/..., or official event URL).')
+      return
+    }
+    const normalized = /^(www\.)?(instagram\.com|linkedin\.com|devfolio\.co|unstop\.com)/i.test(candidate)
+      ? `https://${candidate}`
+      : candidate
+    setPostUrlError('')
+    setAttachedPostUrl(normalized)
+    setDraftPostUrl('')
+    if (evId) {
+      dataService.attachEventPostUrl(evId, normalized, event)
+    }
   }
 
   const handleWhatsAppShare = () => {
@@ -288,7 +315,8 @@ export default function EventPostModal({
       onShareWhatsApp(event)
       return
     }
-    const text = `Check out "${event.title}" in ${event.area || event.venue || 'Belagavi'} (${formatDate(event.start || event.start_datetime)}) — ${postUrl}`
+    const shareTarget = postUrl || `${window.location.origin}/?tab=events&event=${encodeURIComponent(evId || '')}`
+    const text = `Check out "${event.title}" in ${event.area || event.venue || 'Belagavi'} (${formatDate(event.start || event.start_datetime)}) — ${shareTarget}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -597,20 +625,16 @@ export default function EventPostModal({
             </div>
           )}
 
-          {/* Clickable Instagram Hashtags */}
+          {/* AI Discovery & Model Training Hashtags (informational only — never redirects to tag pages) */}
           {hashtags.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                 <Hash size={12} color="var(--agent-events)" />
-                Instagram search:
+                AI discovery tags:
               </span>
               {hashtags.map((tag) => (
-                <a
+                <span
                   key={tag}
-                  href={getInstagramHashtagSearchUrl(event, tag)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={`Search #${tag} on Instagram`}
                   style={{
                     padding: '3px 9px',
                     borderRadius: '999px',
@@ -619,11 +643,10 @@ export default function EventPostModal({
                     color: 'var(--agent-events)',
                     fontSize: '11px',
                     fontWeight: 700,
-                    textDecoration: 'none',
                   }}
                 >
                   #{tag}
-                </a>
+                </span>
               ))}
             </div>
           )}
@@ -657,41 +680,96 @@ export default function EventPostModal({
             </span>
           </div>
 
-          {/* Direct Post URL Display Box */}
-          <div
-            style={{
-              padding: '10px 14px',
-              borderRadius: 'var(--radius-md, 8px)',
-              backgroundColor: 'var(--bg-surface-raised, #F8FAFC)',
-              border: '1px dashed var(--border-hairline)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              fontSize: '11.5px',
-            }}
-          >
-            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-dim)' }}>
-              <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{postUrl}</span>
-            </div>
-            <button
-              onClick={handleOpenPostDirectly}
+          {/* Direct Original Post URL Display Box or Exact Post Permalink Attacher */}
+          {postUrl ? (
+            <div
               style={{
-                background: 'transparent',
-                border: 'none',
-                color: accentColor,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
+                padding: '10px 14px',
+                borderRadius: 'var(--radius-md, 8px)',
+                backgroundColor: 'var(--bg-surface-raised, #F8FAFC)',
+                border: '1px dashed var(--border-hairline)',
+                display: 'flex',
                 alignItems: 'center',
-                gap: '4px',
-                flexShrink: 0,
+                justifyContent: 'space-between',
+                gap: '10px',
+                fontSize: '11.5px',
               }}
             >
-              <span>Visit Link</span>
-              <ExternalLink size={12} />
-            </button>
-          </div>
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-dim)' }}>
+                <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>{postUrl}</span>
+              </div>
+              <button
+                onClick={handleOpenPostDirectly}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: accentColor,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  flexShrink: 0,
+                }}
+              >
+                <span>Open Original Post</span>
+                <ExternalLink size={12} />
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleAttachPostUrl}
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md, 8px)',
+                backgroundColor: 'var(--bg-surface-raised, #F8FAFC)',
+                border: '1px dashed var(--border-hairline)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                Have the exact Insta / LinkedIn post link? Attach it directly to this card:
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <input
+                  type="url"
+                  value={draftPostUrl}
+                  onChange={(e) => setDraftPostUrl(e.target.value)}
+                  placeholder="https://www.instagram.com/p/... or https://www.linkedin.com/posts/..."
+                  style={{
+                    flex: 1,
+                    minWidth: '210px',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-hairline)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '11.5px',
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: accentColor,
+                    color: '#FFFFFF',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Attach Post
+                </button>
+              </div>
+              {postUrlError && (
+                <div style={{ fontSize: '11px', color: 'var(--status-critical)' }}>{postUrlError}</div>
+              )}
+            </form>
+          )}
         </div>
 
         {/* Footer Actions Bar */}
@@ -707,43 +785,43 @@ export default function EventPostModal({
             gap: '10px',
           }}
         >
-          {/* Primary Action: Direct Go To Post Button */}
+          {/* Primary Action: Direct Go To Original Post Button (shown only when an exact post permalink exists) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              onClick={handleOpenPostDirectly}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '10px 18px',
-                borderRadius: 'var(--radius-pill)',
-                backgroundColor: accentColor,
-                color: '#FFFFFF',
-                border: 'none',
-                fontSize: '12.5px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                boxShadow: `0 4px 14px ${accentColor}44`,
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-            >
-              <span>
-                {isPostAlreadyInstaTag
-                  ? `Search #${hashtags[0]} on Insta`
-                  : meta.platform === 'Devfolio'
-                  ? 'Open on Devfolio'
-                  : meta.platform === 'Unstop'
-                  ? 'Open Exact Unstop Post'
-                  : isInsta
-                  ? 'Open Exact Insta Post'
-                  : isLinkedIn
-                  ? 'Open Exact LinkedIn Post'
-                  : 'Open Official Portal'}
-              </span>
-              <ExternalLink size={14} />
-            </button>
+            {postUrl && (
+              <button
+                onClick={handleOpenPostDirectly}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 18px',
+                  borderRadius: 'var(--radius-pill)',
+                  backgroundColor: accentColor,
+                  color: '#FFFFFF',
+                  border: 'none',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  boxShadow: `0 4px 14px ${accentColor}44`,
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+              >
+                <span>
+                  {meta.platform === 'Devfolio'
+                    ? 'Open on Devfolio'
+                    : meta.platform === 'Unstop'
+                    ? 'Open Exact Unstop Post'
+                    : isInsta
+                    ? 'Open Original Insta Post'
+                    : isLinkedIn
+                    ? 'Open Original LinkedIn Post'
+                    : 'Open Exact Event Link'}
+                </span>
+                <ExternalLink size={14} />
+              </button>
+            )}
 
             {clubUrl && (
               <a
@@ -766,30 +844,6 @@ export default function EventPostModal({
               >
                 <ExternalLink size={13} />
                 <span>{meta.handle ? `Club ${meta.handle}` : 'Open Club Page'}</span>
-              </a>
-            )}
-
-            {!isPostAlreadyInstaTag && (
-              <a
-                href={instaHashtagUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '9px 14px',
-                  borderRadius: 'var(--radius-pill)',
-                  border: '1px solid var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface-raised)',
-                  color: 'var(--agent-events)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                }}
-              >
-                <Hash size={13} />
-                <span>Insta #{hashtags[0]}</span>
               </a>
             )}
           </div>

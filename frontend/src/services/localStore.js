@@ -1427,6 +1427,30 @@ export const localStore = {
     return interested
   },
 
+  attachEventPostUrl(eventId, postUrl, eventSnapshot = null) {
+    ensureSeeded()
+    const me = this.getCurrentUsername() || 'guest'
+    const cleanUrl = sanitizeUrl(postUrl)
+    if (!eventId || !cleanUrl) return null
+    const events = readJson(STORAGE_KEYS.events, SEED_EVENTS)
+    let idx = events.findIndex((e) => e.id === eventId || e.event_id === eventId)
+    if (idx === -1 && eventSnapshot) {
+      events.unshift({
+        ...eventSnapshot,
+        id: eventId,
+        status: 'approved',
+        interested_users: Array.isArray(eventSnapshot.interested_users) ? eventSnapshot.interested_users : [],
+      })
+      idx = 0
+    }
+    if (idx === -1) return null
+    events[idx] = { ...events[idx], post_url: cleanUrl, link: cleanUrl }
+    writeJson(STORAGE_KEYS.events, events)
+    pushMutation('attach_event_post_url', { eventId, postUrl: cleanUrl, snapshot: eventSnapshot }, me)
+    notifyChange()
+    return events[idx]
+  },
+
   submitEvent(payload) {
     ensureSeeded()
     const me = this.getCurrentUsername() || 'guest'

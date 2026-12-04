@@ -597,6 +597,27 @@ function applyMutation(state, op, rawActor, payload = {}) {
     return { ok: true, event: ev }
   }
 
+  if (op === 'attach_event_post_url') {
+    const eventId = String(payload.eventId || '').trim()
+    const postUrl = String(payload.postUrl || '').trim()
+    if (!eventId || !postUrl) return { ok: false, error: 'Missing eventId or postUrl' }
+    let idx = state.events.findIndex((e) => e.id === eventId || e.event_id === eventId)
+    if (idx === -1 && payload.snapshot && typeof payload.snapshot === 'object') {
+      state.events.unshift({
+        ...payload.snapshot,
+        id: eventId,
+        status: 'approved',
+        interested_users: Array.isArray(payload.snapshot.interested_users) ? payload.snapshot.interested_users : [],
+      })
+      idx = 0
+    }
+    if (idx >= 0) {
+      state.events[idx] = { ...state.events[idx], post_url: postUrl, link: postUrl }
+      return { ok: true, event: state.events[idx] }
+    }
+    return { ok: false, error: 'Event not found' }
+  }
+
   if (op === 'submit_event') {
     const sub = { ...(payload.submission || {}) }
     if (!sub.id) return { ok: false, error: 'Missing submission id' }

@@ -4,6 +4,7 @@ import {
   fetchLiveBelagaviTelemetry,
   fetchLiveRealEvents,
   getIstClock,
+  isExactPostUrl,
 } from './belagaviData.js'
 
 const STOP_WORDS = new Set([
@@ -122,14 +123,19 @@ function buildPersonaSystemPrompt(agent, ctx, firstName) {
 
   const eventLines = events.length
     ? events
-        .slice(0, 12)
+        .slice(0, 14)
         .map((e) => {
-          const tags = Array.isArray(e.hashtags) && e.hashtags.length ? ` (#${e.hashtags.slice(0, 2).join(' #')})` : ''
-          const linkPart = e.link ? ` · Post: ${e.link}` : ''
-          return `- ${e.title} at ${e.venue || e.area} (${e.category || 'event'}, ${e.price_type === 'paid' ? `Rs ${e.price_amount || 100}` : 'Free'})${tags}${linkPart}`
+          const eid = encodeURIComponent(e.id || e.event_id || '')
+          const inAppUrl = `/?tab=events&event=${eid}`
+          const exactPost = isExactPostUrl(e.post_url) ? e.post_url : isExactPostUrl(e.link) ? e.link : ''
+          const tags = Array.isArray(e.hashtags) && e.hashtags.length ? ` [AI discovery tags: #${e.hashtags.slice(0, 2).join(' #')}]` : ''
+          const preferredLink = exactPost
+            ? `[Open Original Post](${exactPost}) or [View Event Poster](${inAppUrl})`
+            : `[View Event Poster](${inAppUrl})`
+          return `- ${e.title} at ${e.venue || e.area} (${e.category || 'event'}, ${e.price_type === 'paid' ? `Rs ${e.price_amount || 100}` : 'Free'})${tags} · Link using exact markdown: ${preferredLink}`
         })
         .join('\n')
-    : '- Live Unstop and Belagavi campus events are browsable inside Belagavi Events.'
+    : '- Live Unstop and Belagavi campus events are browsable inside [Belagavi Events](/?tab=events).'
 
   const peerLines = profiles.length
     ? profiles.slice(0, 10).map((p) => `- ${p.name} (@${p.username}, ${p.college || 'Belagavi'})${p.bio ? `: "${p.bio.slice(0, 70)}"` : ''}`).join('\n')
@@ -189,8 +195,8 @@ CRITICAL RESPONSE RULES:
 1. Answer the user's EXACT question directly and specifically — never reply with a generic recycled summary! Look at the conversation history and NEVER repeat the same opening sentence or bullets you already sent earlier in this chat.
 2. Quote real specific numbers, corridor names, posts, peers, venues, or live AQI/temperature from the snapshot above when relevant.
 3. Sound genuinely human, natural, concise (roughly 60-130 words unless asked for details), and easy to scan with crisp bullets. Do NOT use emojis.
-4. Include 1-2 clickable UrbanPulse markdown links when helpful: [Open Belagavi Traffic](/?tab=traffic), [Browse Belagavi Events](/?tab=events), [Open Community & Chat](/?tab=student), [Open Climate & Quiet Spots](/?tab=environment).
-`
+4. Include 1-2 clickable UrbanPulse or exact post markdown links when helpful: [Open Belagavi Traffic](/?tab=traffic), [Browse Belagavi Events](/?tab=events), [Open Community & Chat](/?tab=student), [Open Climate & Quiet Spots](/?tab=environment).
+5. STRICT EVENT LINK RULE: NEVER generate Instagram hashtag links (/explore/tags/...), LinkedIn search links (/search/results/...), Instagram/LinkedIn profile homepages, or generic college homepages as an event link! Hashtags are ONLY for AI model context. When linking any specific hackathon, club, or event, link ONLY the exact OriginalPost permalink (e.g., Unstop hackathon post, Instagram /p/ or /reel/, LinkedIn /posts/ or /events/, dedicated hackathon link) OR its EventPoster link (/?tab=events&event=...) so the user lands directly on that specific post or poster.`
 }
 
 function smartRuleFallback(prompt, agent, ctx, firstName, history = []) {
@@ -215,12 +221,23 @@ function smartRuleFallback(prompt, agent, ctx, firstName, history = []) {
 
   if (agent === 'events' || /event|fest|hack|workshop|concert|seminar|weekend|today|free|pass|ticket/.test(p)) {
     const wantFree = /free/.test(p)
-    const filtered = events.filter((e) => !wantFree || e.is_free)
-    const picked = filtered.slice(prevAssistantCount % 2, (prevAssistantCount % 2) + 3)
+    const wantHack = /hack/.test(p)
+    const filtered = events.filter((e) => {
+      if (wantFree && !e.is_free) return false
+      if (wantHack) return String(e.category || '').toLowerCase() === 'hackathon' || /hack/i.test(e.title || '')
+      return true
+    })
+    const pool = filtered.length ? filtered : events
+    const picked = pool.slice(prevAssistantCount % Math.max(1, pool.length), (prevAssistantCount % Math.max(1, pool.length)) + 3)
     const bullets = picked.length
-      ? picked.map((e) => `* **${e.title}** — ${e.venue || e.area} (${e.is_free ? 'Free' : 'Paid'})`).join('\n')
-      : '* **KLE Tech Fest** and **SGBIT AI & DS HackFest** have active schedules open now.'
-    return `${hi}${wantFree ? 'free Belagavi gatherings' : 'top Belagavi happenings'} right now:\n\n${bullets}\n* **Full Calendar & Map:** [Browse Belagavi Events](/?tab=events)${learnedNote}`
+      ? picked
+          .map((e) => {
+            const href = isExactPostUrl(e.link) ? e.link : `/?tab=events&event=${encodeURIComponent(e.id || e.event_id || '')}`
+            return `* **${e.title}** — ${e.venue || e.area} (${e.is_free ? 'Free' : 'Paid'}) [${isExactPostUrl(e.link) ? 'Original Post' : 'View Event Poster'}](${href})`
+          })
+          .join('\n')
+      : '* **Hack Genesis** and **SGBIT Mini-Hackathon** are open now ([Browse Belagavi Events](/?tab=events)).'
+    return `${hi}${wantHack ? 'specific hackathons around Belagavi' : wantFree ? 'free Belagavi gatherings' : 'top Belagavi happenings'} right now:\n\n${bullets}\n* **Full Calendar & Map:** [Browse Belagavi Events](/?tab=events)${learnedNote}`
   }
 
   if (agent === 'student' || /peer|friend|chat|post|partner|team|student|college|project|swap|ticket|dm/.test(p)) {

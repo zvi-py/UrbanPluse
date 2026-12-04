@@ -66,9 +66,12 @@ function parseInlineLinks(text, keyPrefix, onNavigateLink, accentColor) {
   return parts.map((part, i) => {
     const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
     if (match) {
-      const label = match[1]
+      let label = match[1].trim()
       const href = match[2]
       const isInternal = href.startsWith('/') || href.startsWith('?')
+      if (/^(OriginalPost|EventPoster):\s*/i.test(label) || /^https?:\/\//i.test(label) || label.startsWith('/?')) {
+        label = isInternal ? 'View Event Poster' : 'Open Original Post'
+      }
       return (
         <a
           key={`${keyPrefix}-lnk-${i}`}

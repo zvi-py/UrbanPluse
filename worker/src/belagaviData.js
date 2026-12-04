@@ -284,6 +284,27 @@ function stripHtml(raw) {
     .trim()
 }
 
+export function isExactPostUrl(raw) {
+  if (!raw || typeof raw !== 'string') return false
+  const trimmed = raw.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return false
+  try {
+    const u = new URL(trimmed)
+    const host = u.hostname.toLowerCase()
+    const path = u.pathname || '/'
+    if (host.includes('instagram.com')) {
+      return /^\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+/i.test(path)
+    }
+    if (host.includes('linkedin.com')) {
+      return /^\/(posts|events|feed\/update|pulse)\/[A-Za-z0-9_.%:?=&-]+/i.test(path)
+    }
+    if (/\/(explore\/tags|search\/results)\b/i.test(path)) return false
+    return (path && path !== '/' && path.length > 1) || host === 'hackgenesis.klescet.ac.in'
+  } catch {
+    return false
+  }
+}
+
 function istScheduleFromNow(daysAhead, istHour = 10, istMinute = 0, durationHours = 3) {
   const istOffsetMs = 330 * 60 * 1000
   const istNow = new Date(Date.now() + istOffsetMs)
@@ -545,7 +566,7 @@ export async function fetchLiveRealEvents() {
       description: '24-hour flagship Software & Hardware hackathon covering AI, IoT, robotics & smart civic builds (#hackgenesis #kletech).',
       recent_event_info: 'Hack Genesis features dual Software and Hardware/IoT problem tracks over 24 hours, mentor check-ins from industry engineers, prototype pitching, and cash prize pools for winning student teams of 2–4 members.',
       event_highlights: ['24-Hr Software & Hardware Tracks', 'AI, IoT & Robotics Themes', 'Teams of 2–4 Builders', 'Mentor Reviews & Prize Pool'],
-      link: 'https://www.instagram.com/explore/tags/hackgenesis/',
+      link: 'https://hackgenesis.klescet.ac.in/',
       hashtags: ['hackgenesis', 'belagavihackathon', 'kletech'],
       price_type: 'free',
       price_amount: 0,
@@ -571,7 +592,7 @@ export async function fetchLiveRealEvents() {
       description: 'Departmental 24-hour coding & AI application hackathon hosted at SGBIT Innovation Lab (#sgbithackathon #belagavihackathon).',
       recent_event_info: 'Hands-on student coding sprint and SIH prep bootcamp hosted by SGBIT CSE & AI/DS departments: teams build working full-stack or ML prototypes from problem statements on campus and pitch to jury mentors.',
       event_highlights: ['Full-Stack & AI Problem Tracks', 'SIH Prep & Prototyping', 'On-Campus Mentor Jury', 'Team Size: 2–4'],
-      link: 'https://www.instagram.com/explore/tags/sgbit/',
+      link: '',
       hashtags: ['sgbithackathon', 'sgbit', 'belagavihackathon'],
       price_type: 'free',
       price_amount: 0,
@@ -598,7 +619,7 @@ export async function fetchLiveRealEvents() {
       description: 'Open-source & Gemini/AI builder hackathon sprint for regional college teams (#buildwithai #gdgbelgaum).',
       recent_event_info: 'Build with AI hackathon sprint brings developer teams together for rapid prototyping with Gemini APIs, Cloud tooling, and open-source web stacks followed by live lightning demos.',
       event_highlights: ['Gemini & Cloud AI Track', 'Live Demo Day Pitching', 'Open-Source Starter Kits', 'Certificates & Mentorship'],
-      link: 'https://www.instagram.com/gdg_belgaum_/',
+      link: '',
       club_url: 'https://www.instagram.com/gdg_belgaum_/',
       hashtags: ['buildwithai', 'gdgbelgaum', 'belagavihackathon'],
       price_type: 'free',
@@ -627,7 +648,7 @@ export async function fetchLiveRealEvents() {
       description: 'Weekend acoustic bands, indie vocals & open-stage music night (#belagaviconcert #belagavimusic).',
       recent_event_info: 'Evening live music & acoustic stage showcase featuring local college bands, solo vocalists, and spoken-word interludes under open lights.',
       event_highlights: ['Live Acoustic & Indie Sets', 'College Band Performances', 'Open Jam Segment', '6:30 PM Doors Open'],
-      link: 'https://www.instagram.com/rostrumdiaries/',
+      link: '',
       club_url: 'https://www.instagram.com/rostrumdiaries/',
       hashtags: ['belagaviconcert', 'rostrumdiaries', 'belagavievents'],
       price_type: 'free',
@@ -656,7 +677,7 @@ export async function fetchLiveRealEvents() {
       description: 'Weekend community 5K track run, relay sprints, 5-a-side campus football & fitness warm-up (#belagavisports #ixgrunclub).',
       recent_event_info: 'Open Sunday morning athletics and 5K timed run hosted by IXG Run Club at District Stadium, featuring paced beginner/intermediate groups, agility drills, and friendly inter-college relay heats.',
       event_highlights: ['5K Paced Community Run', 'Relay Sprints & 5-a-Side Warmups', 'All Fitness Levels Welcome', '6:30 AM Reporting Time'],
-      link: 'https://www.instagram.com/ixg_runclub/',
+      link: '',
       club_url: 'https://www.instagram.com/ixg_runclub/',
       hashtags: ['belagavisports', 'ixgrunclub', 'belagavievents'],
       price_type: 'free',
@@ -712,7 +733,7 @@ export async function fetchLiveRealEvents() {
       description: 'Timed algorithmic programming, debugging relay & case-study competition open to all Belagavi college students (#codeclash #belagavicompetition).',
       recent_event_info: 'Multi-round campus competitive programming & debugging cup testing DSA speed, SQL optimization, and UI bug-fix challenges for solo participants and pairs.',
       event_highlights: ['3 Timed Coding & Debugging Rounds', 'Solo or Pair Entries', 'Algorithmic + Web Challenge Track', 'E-Certificates & Chapter Prizes'],
-      link: 'https://www.instagram.com/explore/tags/belagavitech/',
+      link: '',
       hashtags: ['codeclash', 'belagavicompetition', 'belagavievents'],
       price_type: 'free',
       price_amount: 0,
@@ -738,7 +759,7 @@ export async function fetchLiveRealEvents() {
       description: 'Inter-college line-follower robotics, Figma UI/UX sprint & 5-minute product pitch competition (#roboticsexpo #productpitch).',
       recent_event_info: 'Hands-on regional hardware and product design finals where student teams race autonomous bots, prototype Figma interfaces, and pitch to industry jury reviewers.',
       event_highlights: ['Autonomous Bot Track & UI Sprint', 'Live 5-Min Jury Pitch', 'Open to Engineering & Design Teams', 'Starts 2:00 PM IST'],
-      link: 'https://www.linkedin.com/search/results/events/?keywords=Belagavi%20Competition',
+      link: '',
       hashtags: ['roboticsexpo', 'productpitch', 'belagavicompetition'],
       price_type: 'free',
       price_amount: 0,
@@ -766,7 +787,7 @@ export async function fetchLiveRealEvents() {
       description: 'City-wide QR riddle trail, campus trivia clues & photo-checkpoint treasure hunt across Fort Area & Camp (#treasurehunt #cirqlein).',
       recent_event_info: 'Team-based afternoon clue hunt spanning Belagavi Fort heritage landmarks and Club Road cafes: teams decode QR ciphers, complete photo prompts, and race to the final checkpoint.',
       event_highlights: ['Team Clue Trail (2–4 Players)', 'QR Cipher & Heritage Checkpoints', '3:30 PM Briefing at Fort Gate', 'Prizes for Fastest Finishers'],
-      link: 'https://www.instagram.com/cirq.lein/',
+      link: '',
       club_url: 'https://www.instagram.com/cirq.lein/',
       hashtags: ['treasurehunt', 'belagavifort', 'cirqlein'],
       price_type: 'free',
@@ -793,7 +814,7 @@ export async function fetchLiveRealEvents() {
       handle: '@cirq.lein',
       logo: '/clubs/cirq_lein.svg',
       description: 'Social & creative community club hosted by @cirq.lein — weekend circles, pop-ups & city meetups (#cirqlein #belagaviclubs).',
-      link: 'https://www.instagram.com/cirq.lein/',
+      link: '',
       club_url: 'https://www.instagram.com/cirq.lein/',
       hashtags: ['cirqlein', 'cirqleinsocial', 'belagaviclubs'],
       price_type: 'free',
@@ -820,7 +841,7 @@ export async function fetchLiveRealEvents() {
       handle: '@ixg_runclub',
       logo: '/clubs/ixg_runclub.svg',
       description: 'Community run club (@ixg_runclub) — weekend social 5K runs, pace groups & post-run coffee hangouts (#ixg_runclub #belagavirunclub).',
-      link: 'https://www.instagram.com/ixg_runclub/',
+      link: '',
       club_url: 'https://www.instagram.com/ixg_runclub/',
       hashtags: ['ixg_runclub', 'ixgrunclub', 'belagaviclubs'],
       price_type: 'free',
@@ -847,7 +868,7 @@ export async function fetchLiveRealEvents() {
       handle: '@belagavibookclub',
       logo: '/clubs/belagavi_bookclub.svg',
       description: 'Open reading & literary community (@belagavibookclub) hosting book discussions, poetry meets & festival readings.',
-      link: 'https://www.instagram.com/belagavibookclub/',
+      link: 'https://belagavibookclub.com/',
       club_url: 'https://www.instagram.com/belagavibookclub/',
       hashtags: ['belagavibookclub', 'belagaviclubs', 'belagavievents'],
       price_type: 'free',
@@ -874,7 +895,7 @@ export async function fetchLiveRealEvents() {
       handle: '@rostrumdiaries',
       logo: '/clubs/rostrum_diaries.svg',
       description: 'Youth creative collective (@rostrumdiaries) hosting spoken-word open mics, poetry nights & storytelling circles.',
-      link: 'https://www.instagram.com/rostrumdiaries/',
+      link: '',
       club_url: 'https://www.instagram.com/rostrumdiaries/',
       hashtags: ['rostrumdiaries', 'belagaviclubs', 'belagavievents'],
       price_type: 'free',
@@ -951,7 +972,7 @@ export async function fetchLiveRealEvents() {
       organiser: 'GDG Belagavi',
       handle: '@gdg_belgaum_',
       description: 'Google Developer Group community updates on Instagram (@gdg_belgaum_) — AI study jams, Android/Flutter sprints & DevFest sessions.',
-      link: 'https://www.instagram.com/gdg_belgaum_/',
+      link: '',
       club_url: 'https://www.instagram.com/gdg_belgaum_/',
       hashtags: ['gdgbelgaum', 'devfestbelagavi', 'belagavitech'],
       price_type: 'free',
@@ -977,7 +998,7 @@ export async function fetchLiveRealEvents() {
       organiser: 'GDG Bengaluru',
       handle: '@gdg_bangalore',
       description: 'Instagram announcements from @gdg_bangalore covering weekend AI demos, Cloud workshops & DevFest speaker lineups.',
-      link: 'https://www.instagram.com/gdg_bangalore/',
+      link: '',
       club_url: 'https://www.instagram.com/gdg_bangalore/',
       hashtags: ['gdgbangalore', 'devfestblr', 'bengalurutech'],
       price_type: 'free',
@@ -1002,7 +1023,7 @@ export async function fetchLiveRealEvents() {
       lng: 74.4985,
       organiser: 'Toastmasters Belagavi',
       description: 'Public speaking, impromptu pitches & leadership meetups shared across local Toastmasters clubs on Instagram (#belagavitoastmasters).',
-      link: 'https://www.instagram.com/explore/tags/belagavitoastmasters/',
+      link: '',
       hashtags: ['belagavitoastmasters', 'toastmasters', 'belagaviclubs'],
       price_type: 'free',
       price_amount: 0,
@@ -1026,7 +1047,7 @@ export async function fetchLiveRealEvents() {
       lng: 74.519,
       organiser: 'Local Photography Collective',
       description: 'Weekend morning photowalks, mobile photography challenges & visual creator meetups (#belagaviphotowalk #belagaviphotographers).',
-      link: 'https://www.instagram.com/explore/tags/belagaviphotowalk/',
+      link: '',
       hashtags: ['belagaviphotowalk', 'belagaviphotographers', 'belagaviclubs'],
       price_type: 'free',
       price_amount: 0,
@@ -1050,7 +1071,7 @@ export async function fetchLiveRealEvents() {
       lng: 74.487,
       organiser: 'GDG Belagavi & Tech Community',
       description: 'LinkedIn event listings for GDG Belagavi tech talks, AI study jams, entrepreneur networking & developer meetups.',
-      link: 'https://www.linkedin.com/search/results/events/?keywords=GDG%20Belagavi%20Belgaum',
+      link: '',
       hashtags: ['gdgbelgaum', 'belagavitech', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
@@ -1074,7 +1095,7 @@ export async function fetchLiveRealEvents() {
       lng: 74.4878,
       organiser: 'KLS Gogte Institute of Technology',
       description: 'Alumni engineering talks, IEEE/ACM workshops, placement panels & project showcases posted on LinkedIn.',
-      link: 'https://www.linkedin.com/school/kls-gogte-institute-of-technology-belagavi/',
+      link: '',
       hashtags: ['klsgit', 'ieeebetagavi', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
@@ -1098,7 +1119,7 @@ export async function fetchLiveRealEvents() {
       lng: 75.121,
       organiser: 'KLE Tech & Deshpande Sandbox',
       description: 'North Karnataka founder fireside chats, hardware/AI demo days & university symposium updates on LinkedIn.',
-      link: 'https://www.linkedin.com/school/kle-technological-university-hubballi/',
+      link: '',
       hashtags: ['kletech', 'hubballidharwad', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
@@ -1122,7 +1143,7 @@ export async function fetchLiveRealEvents() {
       lng: 77.6408,
       organiser: 'Bengaluru Tech & Founder Network',
       description: 'Live LinkedIn Events directory for Bengaluru GenAI builders, product teardowns, demo nights & open-source sprints.',
-      link: 'https://www.linkedin.com/search/results/events/?keywords=Bengaluru%20AI%20Startup%20Meetup',
+      link: '',
       hashtags: ['bengalurutech', 'aimeetup', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
@@ -1146,7 +1167,7 @@ export async function fetchLiveRealEvents() {
       lng: 73.7868,
       organiser: 'Pune Developers & SaaS Circle',
       description: 'LinkedIn community meetups covering cloud architecture, SaaS engineering, and student-founder mixers across Pune.',
-      link: 'https://www.linkedin.com/search/results/events/?keywords=Pune%20Developer%20Startup%20Meetup',
+      link: '',
       hashtags: ['punetech', 'punestartups', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
@@ -1170,7 +1191,7 @@ export async function fetchLiveRealEvents() {
       lng: 73.8278,
       organiser: 'Goa Startup & Tech Collective',
       description: 'Product showcases, remote-worker tech coffees & design talks shared via LinkedIn Events in Goa.',
-      link: 'https://www.linkedin.com/search/results/events/?keywords=Goa%20Startup%20Tech%20Meetup',
+      link: '',
       hashtags: ['goatech', 'goastartups', 'linkedinevents'],
       price_type: 'free',
       price_amount: 0,
