@@ -27,7 +27,7 @@ export default function AppSidebar({
 }) {
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'student', label: 'Community & Chat', icon: MessageSquare, unread: unreadDms },
+    { id: 'student', label: 'Feed & Live Chat', icon: MessageSquare, unread: unreadDms },
     { id: 'events', label: 'Events & Clubs', icon: Compass },
     { id: 'traffic', label: 'Traffic & Routes', icon: Navigation },
     { id: 'environment', label: 'Climate & AQI', icon: Leaf },
@@ -65,7 +65,7 @@ export default function AppSidebar({
         >
           <div
             onClick={() => onSelectTab('student')}
-            title="Return to Community & Chat"
+            title="Return to Feed & Live Chat"
             style={{
               display: 'flex',
               alignItems: 'center',

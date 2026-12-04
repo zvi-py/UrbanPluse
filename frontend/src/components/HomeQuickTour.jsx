@@ -40,28 +40,28 @@ const HOME_TOUR_STEPS = [
       'Start typing a name, hackathon, @username, or area (like Tilakwadi) and pick any result to jump straight there.',
   },
   {
-    id: 'chat',
-    targetId: 'card-chat',
-    tag: 'Tile 1 · Real-Time Chat',
-    title: 'Chat & Friends',
-    accent: '#9A243F',
-    icon: MessageSquare,
-    whatItIs:
-      'Live Discord-style Belagavi chat rooms (#general, #hackathons, #tickets, #projects), online peer list, and 1-on-1 Direct Messages.',
-    howToUse:
-      'Open this tile to join city rooms, follow classmates across colleges, or message peers in real time.',
-  },
-  {
     id: 'feed',
     targetId: 'card-feed',
-    tag: 'Tile 2 · Social Feed',
-    title: 'Community Posts',
+    tag: 'Tile 1 · Social Feed',
+    title: 'Community Feed',
     accent: '#265B9A',
     icon: Users,
     whatItIs:
-      'Share updates, swap extra fest or concert passes, find hackathon teammates, and run smart meetup City Checks.',
+      'Read articles & updates, swap extra fest or concert passes, find hackathon teammates, and run smart meetup City Checks.',
     howToUse:
       'Post updates, filter requests, or click any @username to open their Instagram-style profile and message them.',
+  },
+  {
+    id: 'chat',
+    targetId: 'card-chat',
+    tag: 'Tile 2 · Real-Time Chat',
+    title: 'Live Chat & Friends',
+    accent: '#9A243F',
+    icon: MessageSquare,
+    whatItIs:
+      'Live Discord-style chat rooms (#general, #hackathons, #tickets, #projects), online peer list, and 1-on-1 Direct Messages.',
+    howToUse:
+      'Open this tile to join city rooms, follow classmates across colleges, or message peers in real time.',
   },
   {
     id: 'events',

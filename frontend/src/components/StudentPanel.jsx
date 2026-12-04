@@ -32,6 +32,7 @@ export default function StudentPanel({
 
   const setActiveView = (v) => {
     setInternalView(v)
+    if (v === 'feed' && onClearDmTarget) onClearDmTarget()
     if (onChangeSubView) onChangeSubView(v)
   }
 

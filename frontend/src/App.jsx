@@ -48,8 +48,13 @@ export default function App() {
     } catch {}
     return 'student'
   }) // 'student' | 'events' | 'traffic' | 'environment' | 'home'
-  const handleSelectTab = useCallback((tab) => {
-    setActiveTab(normalizeTab(tab))
+  const handleSelectTab = useCallback((tab, subView = null) => {
+    const nextTab = normalizeTab(tab)
+    if (nextTab === 'student') {
+      setStudentSubView(subView || 'feed')
+      if (subView !== 'dms') setDmTargetUser(null)
+    }
+    setActiveTab(nextTab)
     if (typeof window !== 'undefined') {
       try {
         window.scrollTo({ top: 0, behavior: 'instant' })
@@ -201,6 +206,8 @@ export default function App() {
     setActiveChatAgent(null)
     setShowAgentBrief(false)
     setShowHomeTour(false)
+    setDmTargetUser(null)
+    setStudentSubView('feed')
     setActiveTab('student')
     setCommunityTick((t) => t + 1)
   }, [])
@@ -467,10 +474,10 @@ export default function App() {
             <div className="app-tab-stage" style={{ flex: 1, padding: '24px 28px', overflowY: 'auto' }}>
               <div style={{ marginBottom: '18px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                  Community &amp; Chat
+                  Feed &amp; Live Chat
                 </h2>
                 <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                  Share articles &amp; updates, swap passes, find project partners with City Check, and message peers
+                  Browse articles &amp; updates, swap passes, run City Check, or switch to live peer chat rooms
                 </div>
               </div>
               <StudentPanel
@@ -647,6 +654,8 @@ export default function App() {
       <CreateProfileModal
         isOpen={!currentProfile}
         onComplete={() => {
+          setStudentSubView('feed')
+          setActiveTab('student')
           setCommunityTick((t) => t + 1)
           if (shouldShowIntro()) {
             setShowAgentBrief(true)

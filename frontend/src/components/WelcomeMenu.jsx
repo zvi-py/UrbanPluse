@@ -33,8 +33,21 @@ export default function WelcomeMenu({
 
   const cards = [
     {
+      id: 'feed',
+      title: 'Community Feed',
+      description: 'Read articles & updates, swap extra passes & find project partners.',
+      icon: Users,
+      accent: '#265B9A',
+      tint: 'rgba(38, 91, 154, 0.12)',
+      glow: 'rgba(38, 91, 154, 0.2)',
+      onClick: () => {
+        if (onOpenChatSubView) onOpenChatSubView('feed')
+        onSelectTab('student', 'feed')
+      },
+    },
+    {
       id: 'chat',
-      title: 'Chat & Friends',
+      title: 'Live Chat & Friends',
       description: 'Message classmates, join rooms & connect with friends.',
       icon: MessageSquare,
       accent: '#9A243F',
@@ -43,20 +56,7 @@ export default function WelcomeMenu({
       badge: unreadDms > 0 ? `${unreadDms} unread` : null,
       onClick: () => {
         if (onOpenChatSubView) onOpenChatSubView('chat')
-        onSelectTab('student')
-      },
-    },
-    {
-      id: 'feed',
-      title: 'Community Posts',
-      description: 'Swap extra concert passes, find project partners & meetups.',
-      icon: Users,
-      accent: '#265B9A',
-      tint: 'rgba(38, 91, 154, 0.12)',
-      glow: 'rgba(38, 91, 154, 0.2)',
-      onClick: () => {
-        if (onOpenChatSubView) onOpenChatSubView('feed')
-        onSelectTab('student')
+        onSelectTab('student', 'chat')
       },
     },
     {
