@@ -16,7 +16,7 @@ const COLLEGES = [
 export default function CreateProfileModal({ isOpen, onComplete }) {
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
-  const [college, setCollege] = useState(COLLEGES[0])
+  const [college, setCollege] = useState('Belagavi')
   const [showMore, setShowMore] = useState(false)
   const [branch, setBranch] = useState('Computer Science & Engineering')
   const [year, setYear] = useState('3rd Year')
@@ -168,19 +168,17 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
           </div>
 
           <div>
-            <label htmlFor="cp-college" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Campus / Area
+            <label htmlFor="cp-bio" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              Bio
             </label>
-            <select
-              id="cp-college"
-              value={college}
-              onChange={(e) => setCollege(e.target.value)}
-              style={inputStyle}
-            >
-              {COLLEGES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <textarea
+              id="cp-bio"
+              rows={2}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="A quick line about what you are into, building, or looking for in Belagavi..."
+              style={{ ...inputStyle, resize: 'vertical', minHeight: '58px' }}
+            />
           </div>
 
           {/* Photo + Optional Details Toggle */}
@@ -226,7 +224,7 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                 padding: '4px 6px',
               }}
             >
-              <span>{showMore ? 'Hide details' : 'Add bio & skills'}</span>
+              <span>{showMore ? 'Hide details' : 'Add campus & skills'}</span>
               {showMore ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           </div>
@@ -273,14 +271,17 @@ export default function CreateProfileModal({ isOpen, onComplete }) {
                   style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
                 />
               </div>
-              <input
-                id="cp-bio"
-                type="text"
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Short bio (optional)"
+              <select
+                id="cp-college"
+                value={college}
+                onChange={(e) => setCollege(e.target.value)}
                 style={{ ...inputStyle, backgroundColor: 'var(--bg-surface)', fontSize: '12px' }}
-              />
+              >
+                <option value="Belagavi">Campus / Area (optional)</option>
+                {COLLEGES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </div>
           )}
 
