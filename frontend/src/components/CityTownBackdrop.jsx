@@ -345,7 +345,7 @@ export default function CityTownBackdrop({ theme = 'light' }) {
       const warmHalo = isDark ? 'rgba(255, 180, 72, 0.18)' : 'rgba(242, 162, 70, 0.22)'
       const crimsonAccent = isDark ? 'rgba(214, 92, 92, 0.52)' : 'rgba(147, 4, 0, 0.42)'
 
-      const horizonY = Math.round(height * 0.72)
+      const horizonY = Math.round(height * 0.84)
       const streetTopY = horizonY + 8
       const scaleFactor = Math.max(0.78, Math.min(1.18, width / 1280))
 
@@ -671,11 +671,11 @@ export default function CityTownBackdrop({ theme = 'light' }) {
         zIndex: 0,
         pointerEvents: 'none',
         overflow: 'hidden',
-        opacity: theme === 'dark' ? 0.24 : 0.22,
+        opacity: theme === 'dark' ? 0.28 : 0.25,
         WebkitMaskImage:
-          'linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,1) 82%, rgba(0,0,0,0.55) 100%)',
+          'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.75) 28%, rgba(0,0,0,1) 76%, rgba(0,0,0,0.88) 100%)',
         maskImage:
-          'linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,1) 82%, rgba(0,0,0,0.55) 100%)',
+          'linear-gradient(to bottom, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.75) 28%, rgba(0,0,0,1) 76%, rgba(0,0,0,0.88) 100%)',
       }}
     >
       <canvas
