@@ -518,9 +518,11 @@ export default function ProfileModal({
                   <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '21px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                     {profile.name}
                   </h2>
-                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                    {profile.college}{profile.branch ? ` · ${profile.branch}` : ''}{profile.year ? ` · ${profile.year}` : ''}
-                  </div>
+                  {[profile.college, profile.branch, profile.year].filter(Boolean).length > 0 && (
+                    <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                      {[profile.college, profile.branch, profile.year].filter(Boolean).join(' · ')}
+                    </div>
+                  )}
                 </div>
 
                 {/* Action buttons */}
@@ -658,35 +660,35 @@ export default function ProfileModal({
               </div>
 
               {/* Instagram Counts Row: Posts | Followers | Following | Friends */}
-              <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '12px' }}>
                 <button
                   type="button"
                   onClick={() => {
                     setListView(null)
                     setActiveTab('posts')
                   }}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{userPosts.length}</strong> posts
                 </button>
                 <button
                   type="button"
                   onClick={() => setListView(listView === 'followers' ? null : 'followers')}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{followers.length}</strong> followers
                 </button>
                 <button
                   type="button"
                   onClick={() => setListView(listView === 'following' ? null : 'following')}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{following.length}</strong> following
                 </button>
                 <button
                   type="button"
                   onClick={() => setListView(listView === 'friends' ? null : 'friends')}
-                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, fontSize: '13.5px', color: 'var(--text-secondary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                 >
                   <strong style={{ color: 'var(--text-primary)' }}>{mutualFriends.length}</strong> friends
                 </button>

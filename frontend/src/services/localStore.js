@@ -155,6 +155,8 @@ function buildSeedSnapshot() {
 
 let lastProfileResyncAt = 0
 const deletedLocally = new Set()
+const pendingFollowOverrides = new Map() // key: `${follower}::${following}` -> boolean
+const keyedMutationQueues = new Map()
 const LEGACY_DEMO_USERNAMES = new Set([
   'aarav_k',
   'diya_deshpande',
@@ -211,6 +213,29 @@ function applyServerState(serverState, nextVersion, onlineUsers) {
           ...p,
           online: onlineSet.has(String(p.username || '').toLowerCase()),
         }))
+      }
+      if (field === 'follows' && Array.isArray(nextVal)) {
+        const seenFollows = new Set()
+        const normalized = []
+        nextVal.forEach((f) => {
+          const flw = sanitizeUsername(f?.follower || '')
+          const flg = sanitizeUsername(f?.following || '')
+          if (!flw || !flg || flw === flg) return
+          const key = `${flw}::${flg}`
+          if (seenFollows.has(key)) return
+          seenFollows.add(key)
+          normalized.push({ follower: flw, following: flg })
+        })
+        if (pendingFollowOverrides.size > 0) {
+          pendingFollowOverrides.forEach((desired, key) => {
+            const [flw, flg] = key.split('::')
+            if (!flw || !flg) return
+            const idx = normalized.findIndex((item) => item.follower === flw && item.following === flg)
+            if (desired && idx < 0) normalized.push({ follower: flw, following: flg })
+            if (!desired && idx >= 0) normalized.splice(idx, 1)
+          })
+        }
+        nextVal = normalized
       }
       if (field === 'posts' && Array.isArray(nextVal)) {
         const seenPosts = new Set()
@@ -385,22 +410,44 @@ function sendWsPresence(username) {
   }
 }
 
-async function pushMutation(op, payload = {}, explicitActor = null) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !hasBackendApi()) return
+function pushMutation(op, payload = {}, explicitActor = null, onSettled = null) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined' || !hasBackendApi()) {
+    if (typeof onSettled === 'function') onSettled()
+    return Promise.resolve()
+  }
   const actor = explicitActor !== null ? explicitActor : getTabScopedUsername()
-  try {
-    const res = await fetch(`${API_BASE}/community/mutate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ op, actor: actor || '', payload }),
-    })
-    if (!res.ok) return
-    const data = await res.json()
-    if (data?.ok && data.state) {
-      applyServerState(data.state, data.version, data.online_users)
-      notifyChange(true)
+  const queueKey =
+    op === 'toggle_follow' && payload?.target
+      ? `follow::${actor}::${payload.target}`
+      : op === 'update_profile'
+      ? `profile::${actor}`
+      : 'default'
+
+  const bodyStr = JSON.stringify({ op, actor: actor || '', payload })
+  const run = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/community/mutate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyStr,
+        keepalive: bodyStr.length < 60000,
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (typeof onSettled === 'function') onSettled()
+      if (data?.ok && data.state) {
+        applyServerState(data.state, data.version, data.online_users)
+        notifyChange(true)
+      }
+    } catch {
+    } finally {
+      if (typeof onSettled === 'function') onSettled()
     }
-  } catch {}
+  }
+  const prev = keyedMutationQueues.get(queueKey) || Promise.resolve()
+  const next = prev.then(run, run)
+  keyedMutationQueues.set(queueKey, next)
+  return next
 }
 
 async function sendPresencePing(username) {
@@ -654,7 +701,7 @@ export const localStore = {
       title: `Welcome to UrbanPulse Belagavi, @${newProfile.username}!`,
       body: 'Explore Campus Events, run City Check before planning meetups, or connect with peers.',
       target_id: null,
-    })
+    }, { skipRemote: true })
 
     pushMutation('create_profile', { profile: newProfile, welcomeNotification: welcomeNotif }, newProfile.username)
     sendPresencePing(newProfile.username)
@@ -864,47 +911,73 @@ export const localStore = {
   getFollowers(username) {
     ensureSeeded()
     const clean = sanitizeUsername(username)
+    if (!clean) return []
     const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
-    return follows.filter((f) => f.following === clean).map((f) => f.follower)
+    const set = new Set()
+    follows.forEach((f) => {
+      if (sanitizeUsername(f?.following) === clean) {
+        const flw = sanitizeUsername(f?.follower)
+        if (flw && flw !== clean) set.add(flw)
+      }
+    })
+    return Array.from(set)
   },
 
   getFollowing(username) {
     ensureSeeded()
     const clean = sanitizeUsername(username)
+    if (!clean) return []
     const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
-    return follows.filter((f) => f.follower === clean).map((f) => f.following)
+    const set = new Set()
+    follows.forEach((f) => {
+      if (sanitizeUsername(f?.follower) === clean) {
+        const flg = sanitizeUsername(f?.following)
+        if (flg && flg !== clean) set.add(flg)
+      }
+    })
+    return Array.from(set)
   },
 
   isFollowing(targetUsername) {
     const me = this.getCurrentUsername()
-    if (!me) return false
-    return this.getFollowing(me).includes(sanitizeUsername(targetUsername))
+    const target = sanitizeUsername(targetUsername)
+    if (!me || !target) return false
+    return this.getFollowing(me).includes(target)
   },
 
   toggleFollow(targetUsername) {
     ensureSeeded()
-    const me = this.getCurrentUsername()
+    const me = sanitizeUsername(this.getCurrentUsername())
     const target = sanitizeUsername(targetUsername)
     if (!me || !target || me === target) return false
-    const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS)
-    const idx = follows.findIndex((f) => f.follower === me && f.following === target)
-    let nowFollowing = false
+    const follows = readJson(STORAGE_KEYS.follows, SEED_FOLLOWS).filter((f) => f?.follower && f?.following)
+    const currentlyFollowing = follows.some(
+      (f) => sanitizeUsername(f.follower) === me && sanitizeUsername(f.following) === target
+    )
+    const nowFollowing = !currentlyFollowing
+    const nextFollows = follows.filter(
+      (f) => !(sanitizeUsername(f.follower) === me && sanitizeUsername(f.following) === target)
+    )
     let followNotif = null
-    if (idx >= 0) {
-      follows.splice(idx, 1)
-    } else {
-      follows.push({ follower: me, following: target })
-      nowFollowing = true
-      followNotif = this.addNotification({
-        recipient_username: target,
-        type: 'follow',
-        title: `@${me} started following you`,
-        body: 'Check their profile and shared interests.',
-        target_id: me,
-      })
+    if (nowFollowing) {
+      nextFollows.push({ follower: me, following: target })
+      followNotif = this.addNotification(
+        {
+          recipient_username: target,
+          type: 'follow',
+          title: `@${me} started following you`,
+          body: 'Check their profile and shared interests.',
+          target_id: me,
+        },
+        { skipRemote: true }
+      )
     }
-    writeJson(STORAGE_KEYS.follows, follows)
-    pushMutation('toggle_follow', { target, notification: followNotif }, me)
+    const overrideKey = `${me}::${target}`
+    pendingFollowOverrides.set(overrideKey, nowFollowing)
+    writeJson(STORAGE_KEYS.follows, nextFollows)
+    pushMutation('toggle_follow', { target, follow: nowFollowing, notification: followNotif }, me, () => {
+      pendingFollowOverrides.delete(overrideKey)
+    })
     notifyChange()
     return nowFollowing
   },

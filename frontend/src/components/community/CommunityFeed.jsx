@@ -14,6 +14,8 @@ import {
   Send,
   Check,
   Users,
+  UserPlus,
+  UserCheck,
 } from 'lucide-react'
 import { dataService } from '../../services/dataService.js'
 import UserAvatar from './UserAvatar.jsx'
@@ -284,6 +286,7 @@ export default function CommunityFeed({
           {posts.map((post) => {
             const tm = TYPE_META[post.type] || TYPE_META.ask
             const isOwn = post.author_username === me
+            const authorFollowing = !isOwn && Boolean(me) && dataService.isFollowing(post.author_username)
             const comments = openCommentsFor[post.id] ? dataService.listComments(post.id) : []
             const hasLocationTime = typeof post.lat === 'number' && typeof post.lng === 'number' && Boolean(post.event_time)
             const partnerMatches = post.type === 'project' ? getSuggestedPartnersForPost(post) : []
@@ -307,6 +310,29 @@ export default function CommunityFeed({
                   />
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    {!isOwn && me && post.author_username && (
+                      <button
+                        type="button"
+                        onClick={() => dataService.toggleFollow(post.author_username)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '3px 9px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: authorFollowing ? '1px solid var(--border-hairline)' : '1px solid var(--accent)',
+                          backgroundColor: authorFollowing ? 'var(--bg-surface-raised)' : 'var(--accent)',
+                          color: authorFollowing ? 'var(--text-primary)' : '#FFFFFF',
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {authorFollowing ? <UserCheck size={11} /> : <UserPlus size={11} />}
+                        <span>{authorFollowing ? 'Following' : 'Follow'}</span>
+                      </button>
+                    )}
+
                     <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: 'var(--radius-pill)', backgroundColor: tm.bg, color: tm.color }}>
                       {tm.label}
                     </span>

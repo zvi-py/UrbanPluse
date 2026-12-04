@@ -56,6 +56,15 @@ function normalizeState(raw) {
       if (Array.isArray(raw[k])) s[k] = raw[k]
     }
     s.profiles = dedupByKey(s.profiles, (p) => String(p?.username || '').toLowerCase())
+    s.follows = dedupByKey(
+      (s.follows || [])
+        .filter((f) => f?.follower && f?.following && String(f.follower).toLowerCase() !== String(f.following).toLowerCase())
+        .map((f) => ({
+          follower: String(f.follower).trim().toLowerCase(),
+          following: String(f.following).trim().toLowerCase(),
+        })),
+      (f) => `${f.follower}::${f.following}`
+    )
     s.posts = dedupByKey(s.posts, (p) => p?.id)
     s.comments = dedupByKey(s.comments, (c) => c?.id)
     s.rooms = dedupByKey(s.rooms, (r) => r?.id)
@@ -436,18 +445,24 @@ function applyMutation(state, op, rawActor, payload = {}) {
   }
 
   if (op === 'toggle_follow') {
+    const cleanActor = String(actor || '').trim().toLowerCase()
     const target = String(payload.target || '').trim().toLowerCase()
-    if (!actor || !target || actor === target) return { ok: false, error: 'Invalid follow target' }
-    const idx = state.follows.findIndex((f) => f.follower === actor && f.following === target)
-    let nowFollowing = false
-    if (idx >= 0) {
-      state.follows.splice(idx, 1)
+    if (!cleanActor || !target || cleanActor === target) return { ok: false, error: 'Invalid follow target' }
+    state.follows = (state.follows || []).map((f) => ({
+      follower: String(f?.follower || '').trim().toLowerCase(),
+      following: String(f?.following || '').trim().toLowerCase(),
+    }))
+    const exists = state.follows.some((f) => f.follower === cleanActor && f.following === target)
+    const desired = typeof payload.follow === 'boolean' ? payload.follow : !exists
+    if (desired) {
+      if (!exists) {
+        state.follows.push({ follower: cleanActor, following: target })
+        appendNotification(state, payload.notification)
+      }
     } else {
-      state.follows.push({ follower: actor, following: target })
-      nowFollowing = true
-      appendNotification(state, payload.notification)
+      state.follows = state.follows.filter((f) => !(f.follower === cleanActor && f.following === target))
     }
-    return { ok: true, following: nowFollowing }
+    return { ok: true, following: desired }
   }
 
   if (op === 'create_post') {
@@ -663,29 +678,44 @@ function applyMutation(state, op, rawActor, payload = {}) {
 }
 
 export async function mutateCommunityDb(db, op, actor, payload) {
-  const row = await db.prepare('SELECT version, state_json FROM community_state WHERE id = 1').first()
-  const curVersion = row ? Number(row.version) : 0
+  let result = null
+  let nextVersion = 0
   let state = emptyState()
-  if (row?.state_json) {
-    try {
-      state = normalizeState(JSON.parse(row.state_json))
-    } catch {}
-  }
 
-  const result = applyMutation(state, op, actor, payload)
-  if (!result.ok) {
-    const online_users = await getOnlineUsers(db)
-    return { ok: false, error: result.error, version: curVersion, online_users, state }
-  }
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const row = await db.prepare('SELECT version, state_json FROM community_state WHERE id = 1').first()
+    const curVersion = row ? Number(row.version) : 0
+    state = emptyState()
+    if (row?.state_json) {
+      try {
+        state = normalizeState(JSON.parse(row.state_json))
+      } catch {}
+    }
 
-  const nextVersion = curVersion + 1
-  const nowIso = new Date().toISOString()
-  await db
-    .prepare(
-      'INSERT INTO community_state (id, version, updated_at, state_json) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version, updated_at=excluded.updated_at, state_json=excluded.state_json'
-    )
-    .bind(nextVersion, nowIso, JSON.stringify(state))
-    .run()
+    result = applyMutation(state, op, actor, payload)
+    if (!result.ok) {
+      const online_users = await getOnlineUsers(db)
+      return { ok: false, error: result.error, version: curVersion, online_users, state }
+    }
+
+    nextVersion = curVersion + 1
+    const nowIso = new Date().toISOString()
+    if (!row) {
+      const ins = await db
+        .prepare(
+          'INSERT INTO community_state (id, version, updated_at, state_json) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version, updated_at=excluded.updated_at, state_json=excluded.state_json WHERE community_state.version = 0'
+        )
+        .bind(nextVersion, nowIso, JSON.stringify(state))
+        .run()
+      if ((ins.meta?.changes || 0) > 0) break
+    } else {
+      const upd = await db
+        .prepare('UPDATE community_state SET version = ?, updated_at = ?, state_json = ? WHERE id = 1 AND version = ?')
+        .bind(nextVersion, nowIso, JSON.stringify(state), curVersion)
+        .run()
+      if ((upd.meta?.changes || 0) > 0) break
+    }
+  }
 
   if (actor && op !== 'delete_profile') {
     await db
