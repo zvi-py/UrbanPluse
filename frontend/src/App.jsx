@@ -207,17 +207,30 @@ export default function App() {
   const handleLogout = useCallback(() => {
     dataService.signOutCurrentUser()
     try {
+      sessionStorage.removeItem('urbanpulse_auth')
       sessionStorage.removeItem('up_agent_brief_seen')
       sessionStorage.removeItem('up_home_tour_seen')
+      if (typeof window !== 'undefined' && window.location.search) {
+        window.history.replaceState({}, '', window.location.pathname)
+      }
     } catch {}
+    setIsHostModalOpen(false)
+    setIsPostModalOpen(false)
+    setIsSettingsOpen(false)
+    setIsAssistantModalOpen(false)
+    setIsDataVaultOpen(false)
+    setIsNotificationsOpen(false)
     setProfileModalUsername(null)
     setActiveChatAgent(null)
     setShowAgentBrief(false)
     setShowHomeTour(false)
     setDmTargetUser(null)
+    setGlobalSelectedEvent(null)
+    setGlobalFeedSearch('')
     setStudentSubView('feed')
     setActiveTab('student')
     setCommunityTick((t) => t + 1)
+    setIsAuthenticated(false)
   }, [])
 
   const handleNavigateFromChat = useCallback((href) => {
